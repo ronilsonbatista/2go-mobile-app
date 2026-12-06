@@ -78,8 +78,9 @@ class PreviewDay1Interactions {
   Future<void> openAddLodging(
     BuildContext context, {
     required PlanningPreview preview,
-  }) {
-    final bias = _biasFromPreview(preview);
+  }) async {
+    final bias = await _biasFromPreview(preview);
+    if (!context.mounted) return;
     return showAddAccommodationFlow(
       context,
       controls: TripControls(
@@ -238,7 +239,10 @@ class PreviewDay1Interactions {
     }
   }
 
-  static (double?, double?) _biasFromPreview(PlanningPreview preview) {
+  /// Prefer activity coords; else resolve first destination `providerPlaceId`
+  /// via Places details so hotel autocomplete is biased to the trip city
+  /// (without bias, Core/Google returns unrelated CA/MX hits).
+  Future<(double?, double?)> _biasFromPreview(PlanningPreview preview) async {
     for (final day in preview.visibleDays) {
       for (final activity in day.activities) {
         if (activity.latitude != null && activity.longitude != null) {
@@ -246,6 +250,27 @@ class PreviewDay1Interactions {
         }
       }
     }
+
+    final placeId = _firstDestinationPlaceId(preview);
+    if (placeId == null) return (null, null);
+
+    final result = await dependencies.getPlaceDetailsUseCase(placeId);
+    final place = result.getOrNull();
+    if (place?.latitude != null && place?.longitude != null) {
+      return (place!.latitude, place.longitude);
+    }
     return (null, null);
+  }
+
+  static String? _firstDestinationPlaceId(PlanningPreview preview) {
+    final destinations = preview.summary.destinations;
+    if (destinations.isEmpty) return null;
+    final first = destinations.first;
+    if (first is! Map) return null;
+    for (final key in ['providerPlaceId', 'placeId']) {
+      final raw = first[key]?.toString().trim();
+      if (raw != null && raw.isNotEmpty) return raw;
+    }
+    return null;
   }
 }
