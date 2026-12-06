@@ -99,6 +99,88 @@ void main() {
     expect(find.text('Hotel Diana Roof Garden'), findsOneWidget);
   });
 
+  testWidgets(
+    'previewOnly confirm skips Core saveAccommodation (no Viagem não encontrada)',
+    (tester) async {
+      final trips = _RecordingTrips();
+      var reloads = 0;
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TwoGoTheme.light,
+          home: ConfirmAccommodationPage(
+            controls: TripControls(
+              repository: trips,
+              reloadTrip: () async {
+                reloads++;
+              },
+            ),
+            tripId: 'preview-journey-abc',
+            previewOnly: true,
+            candidate: const AccommodationCandidate(
+              name: 'Hôtel Pullman Paris Montparnasse',
+              address: 'Paris, França',
+            ),
+            onChange: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Selecionar hospedagem'), findsOneWidget);
+      expect(find.text('Viagem não encontrada'), findsNothing);
+
+      await tester.ensureVisible(find.text('Selecionar hospedagem'));
+      await tester.tap(find.text('Selecionar hospedagem'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(trips.saveCalls, 0);
+      expect(reloads, 0);
+      expect(find.text('Viagem não encontrada'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'paid trip confirm still calls saveAccommodation',
+    (tester) async {
+      final trips = _RecordingTrips();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TwoGoTheme.light,
+          home: ConfirmAccommodationPage(
+            controls: TripControls(
+              repository: trips,
+              reloadTrip: () async {},
+            ),
+            tripId: 'trip-real-1',
+            candidate: const AccommodationCandidate(
+              name: 'Hotel Diana Roof Garden',
+              address: 'Roma, Itália',
+              // No lat/lng → avoids Image.network map preview in tests.
+              providerPlaceId: 'p1',
+            ),
+            onChange: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Selecionar hospedagem'));
+      await tester.tap(find.text('Selecionar hospedagem'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(trips.saveCalls, 1);
+      expect(trips.lastTripId, 'trip-real-1');
+    },
+  );
+
   testWidgets('manual address sheet returns candidate', (tester) async {
     AccommodationCandidate? result;
     await tester.pumpWidget(
@@ -137,6 +219,28 @@ void main() {
 }
 
 class _NoopTrips implements TripsRepository {
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RecordingTrips implements TripsRepository {
+  var saveCalls = 0;
+  String? lastTripId;
+
+  @override
+  Future<AccommodationDraft> saveAccommodation(
+    String tripId,
+    AccommodationDraft stay,
+  ) async {
+    saveCalls++;
+    lastTripId = tripId;
+    // Mimic Core/mock failure for fake preview trip ids if ever called.
+    if (tripId.startsWith('preview-') || tripId == 'debug-preview') {
+      throw Exception('Viagem não encontrada');
+    }
+    return stay;
+  }
+
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

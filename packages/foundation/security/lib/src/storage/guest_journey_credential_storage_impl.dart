@@ -30,31 +30,36 @@ class GuestJourneyCredentialStorageImpl
     required String guestToken,
   }) async {
     final key = _storageKey(journeyId);
+    // Always keep an in-process copy. Unsigned Simulator Keychain can report a
+    // successful write and later return null / -34018 on read; clearing memory
+    // on "success" dropped the only usable guest token mid-session (Unlock →
+    // claim).
+    _memoryFallback[key] = guestToken;
     try {
       await _storage.write(key: key, value: guestToken);
-      _memoryFallback.remove(key);
     } on PlatformException {
       // errSecMissingEntitlement (-34018) on unsigned Simulator builds.
-      _memoryFallback[key] = guestToken;
+      // Memory already holds the token for this process.
     }
   }
 
   @override
   Future<String?> readGuestToken(String journeyId) async {
     final key = _storageKey(journeyId);
+    final fallback = _memoryFallback[key];
+    if (fallback != null && fallback.isNotEmpty) {
+      return fallback;
+    }
     try {
       final token = await _storage.read(key: key);
       if (token != null && token.isNotEmpty) {
+        _memoryFallback[key] = token;
         return token;
       }
     } on PlatformException {
-      // Fall through to in-memory session cache.
+      // No Keychain; memory already checked above.
     }
-    final fallback = _memoryFallback[key];
-    if (fallback == null || fallback.isEmpty) {
-      return null;
-    }
-    return fallback;
+    return null;
   }
 
   @override

@@ -7,7 +7,7 @@ import 'package:twogo_security/twogo_security.dart';
 class _ThrowingSecureStorage extends FlutterSecureStorage {
   _ThrowingSecureStorage() : super();
 
-  static const PlatformException missingEntitlement = PlatformException(
+  static final PlatformException missingEntitlement = PlatformException(
     code: 'Unexpected security result code',
     message: 'Code: -34018, Message: A required entitlement isn\'t present.',
     details: -34018,
@@ -66,6 +66,57 @@ class _ThrowingSecureStorage extends FlutterSecureStorage {
   }
 }
 
+/// Write appears to succeed; subsequent reads return null (flaky Keychain).
+class _WriteOkReadEmptySecureStorage extends FlutterSecureStorage {
+  _WriteOkReadEmptySecureStorage() : super();
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {}
+
+  @override
+  Future<String?> read({
+    required String key,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      null;
+
+  @override
+  Future<void> delete({
+    required String key,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {}
+
+  @override
+  Future<Map<String, String>> readAll({
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      {};
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -86,6 +137,23 @@ void main() {
 
       expect(await storage.readGuestToken('journey-1'), 'guest-secret');
     });
+
+    test(
+      'write-through memory survives Keychain write success then empty read',
+      () async {
+        // Simulates unsigned sim where write() does not throw but read() later
+        // returns null — previous impl cleared memory on write "success".
+        final flaky = _WriteOkReadEmptySecureStorage();
+        final storage = GuestJourneyCredentialStorageImpl(storage: flaky);
+
+        await storage.saveGuestToken(
+          journeyId: 'journey-1',
+          guestToken: 'guest-secret',
+        );
+
+        expect(await storage.readGuestToken('journey-1'), 'guest-secret');
+      },
+    );
 
     test('clearGuestToken drops memory fallback', () async {
       await storage.saveGuestToken(
