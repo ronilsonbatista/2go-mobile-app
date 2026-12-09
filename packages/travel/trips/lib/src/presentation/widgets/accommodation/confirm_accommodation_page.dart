@@ -12,12 +12,16 @@ class ConfirmAccommodationPage extends StatefulWidget {
   final AccommodationCandidate candidate;
   final VoidCallback onChange;
 
+  /// Guest / debug Day-1 preview: dismiss without Core `saveAccommodation`.
+  final bool previewOnly;
+
   const ConfirmAccommodationPage({
     super.key,
     required this.controls,
     required this.tripId,
     required this.candidate,
     required this.onChange,
+    this.previewOnly = false,
   });
 
   @override
@@ -29,6 +33,11 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
   var _saving = false;
   String? _error;
 
+  bool get _skipCoreSave =>
+      widget.previewOnly ||
+      widget.tripId == 'debug-preview' ||
+      widget.tripId.startsWith('preview-');
+
   Future<void> _select() async {
     setState(() {
       _saving = true;
@@ -36,7 +45,7 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
     });
     try {
       final c = widget.candidate;
-      if (widget.tripId != 'debug-preview') {
+      if (!_skipCoreSave) {
         await widget.controls.repository.saveAccommodation(
           widget.tripId,
           AccommodationDraft(

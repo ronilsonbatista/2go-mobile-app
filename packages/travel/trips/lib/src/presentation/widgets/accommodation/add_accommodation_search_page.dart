@@ -192,6 +192,7 @@ class _AddAccommodationSearchPageState
           tripId: widget.tripId,
           candidate: candidate,
           onChange: () => Navigator.of(context).pop(),
+          previewOnly: widget.previewOnly,
         ),
       ),
     );
