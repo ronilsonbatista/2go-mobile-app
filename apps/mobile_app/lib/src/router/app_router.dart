@@ -444,6 +444,12 @@ class AppRouter {
                   claimNavigationPath(tripId: tripId, nextAction: nextAction),
                 );
               },
+              onAuthRequired: () async {
+                await dependencies.sessionCubit.onSessionExpired();
+                if (context.mounted) {
+                  context.go('/auth');
+                }
+              },
             );
           },
         ),

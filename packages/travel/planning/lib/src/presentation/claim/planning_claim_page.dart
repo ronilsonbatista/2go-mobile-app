@@ -10,6 +10,7 @@ class PlanningClaimPage extends StatefulWidget {
   final String? productId;
   final PlanningClaimBloc bloc;
   final void Function(String tripId, String nextAction)? onClaimed;
+  final VoidCallback? onAuthRequired;
 
   const PlanningClaimPage({
     super.key,
@@ -17,6 +18,7 @@ class PlanningClaimPage extends StatefulWidget {
     this.productId,
     required this.bloc,
     this.onClaimed,
+    this.onAuthRequired,
   });
 
   @override
@@ -43,6 +45,8 @@ class _PlanningClaimPageState extends State<PlanningClaimPage> {
         listener: (context, state) {
           if (state is PlanningClaimedState) {
             widget.onClaimed?.call(state.tripId, state.nextAction);
+          } else if (state is PlanningClaimAuthRequiredState) {
+            widget.onAuthRequired?.call();
           }
         },
         builder: (context, state) {
@@ -63,7 +67,9 @@ class _PlanningClaimPageState extends State<PlanningClaimPage> {
   }
 
   Widget _buildContent(BuildContext context, PlanningClaimState state) {
-    if (state is PlanningClaimingState || state is PlanningClaimInitialState) {
+    if (state is PlanningClaimingState ||
+        state is PlanningClaimInitialState ||
+        state is PlanningClaimAuthRequiredState) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
