@@ -61,7 +61,20 @@ class PlanningClaimBloc extends Bloc<PlanningClaimEvent, PlanningClaimState> {
       ));
     } else {
       final failure = result.exceptionOrNull()!;
-      if (failure is GuestJourneyExpiredFailure ||
+      if (failure is PlanningAuthRequiredFailure) {
+        await _intentStorage.saveIntent(
+          PostAuthIntent(
+            type: PostAuthIntentType.claimGuestJourney,
+            journeyId: event.journeyId,
+            productId: event.productId,
+            createdAt: DateTime.now(),
+          ),
+        );
+        emit(PlanningClaimAuthRequiredState(
+          journeyId: event.journeyId,
+          failure: failure,
+        ));
+      } else if (failure is GuestJourneyExpiredFailure ||
           failure is GuestJourneyNotFoundFailure) {
         await _credentialStorage.clearGuestToken(event.journeyId);
         await _draftStorage.clearDraft();

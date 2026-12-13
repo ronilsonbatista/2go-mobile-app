@@ -52,3 +52,19 @@ final class PlanningClaimFailedState extends PlanningClaimState {
   @override
   List<Object?> get props => [journeyId, failure, canRetry];
 }
+
+/// Claim got a 401 that is not a guest-journey error (user not authenticated
+/// or session expired). Guest token, draft and post-auth intent are preserved
+/// so the login/OTP flow can resume the claim.
+final class PlanningClaimAuthRequiredState extends PlanningClaimState {
+  final String journeyId;
+  final AppFailure failure;
+
+  const PlanningClaimAuthRequiredState({
+    required this.journeyId,
+    required this.failure,
+  });
+
+  @override
+  List<Object?> get props => [journeyId, failure];
+}

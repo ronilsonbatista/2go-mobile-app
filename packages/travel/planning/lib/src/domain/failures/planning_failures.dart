@@ -27,6 +27,17 @@ class GuestJourneyExpiredFailure extends AppFailure {
       );
 }
 
+/// 401 that is NOT a guest-journey error (e.g. missing/expired user JWT on
+/// `/claim`). The guest token is still valid and must be preserved.
+class PlanningAuthRequiredFailure extends AppFailure {
+  const PlanningAuthRequiredFailure()
+    : super(
+        message: 'Faça login para continuar.',
+        code: 'PLANNING_AUTH_REQUIRED',
+        statusCode: 401,
+      );
+}
+
 class GuestJourneyLockedFailure extends AppFailure {
   const GuestJourneyLockedFailure()
     : super(

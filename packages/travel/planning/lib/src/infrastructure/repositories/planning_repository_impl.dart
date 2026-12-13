@@ -242,7 +242,9 @@ class PlanningRepositoryImpl implements PlanningRepository {
         return const InvalidPlanningDataFailure(_friendlyClientError);
       }
       if (status == 401) {
-        return const GuestJourneyExpiredFailure();
+        // Only the Core envelope code PLANNING_JOURNEY_EXPIRED (handled above)
+        // means the guest journey expired. Any other 401 is a user-auth issue.
+        return const PlanningAuthRequiredFailure();
       }
       if (status == 404) {
         return const GuestJourneyNotFoundFailure();
