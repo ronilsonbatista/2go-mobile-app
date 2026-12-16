@@ -246,6 +246,16 @@ void main() {
       dio.interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
+            if (options.path == '/trips') {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  data: {'success': true, 'data': <dynamic>[]},
+                  statusCode: 200,
+                ),
+              );
+              return;
+            }
             expect(options.path, '/home/trip');
             handler.resolve(
               Response(
@@ -286,7 +296,7 @@ void main() {
   });
 
   group('HomeCubit CRM shell', () {
-    test('paid trip → crm shell; null trip → discovery', () async {
+    test('paid trip → crm shell; authenticated null trip → empty crm', () async {
       final trip = const HomeTripSummaryParser().parseHomeTripResponse(
         _sampleTripJson(),
       )!;
@@ -324,7 +334,8 @@ void main() {
         autoAdvance: false,
       );
       await noTrip.load(isAuthenticated: true, userId: 'u1');
-      expect(noTrip.state.shellMode, HomeShellMode.discovery);
+      expect(noTrip.state.shellMode, HomeShellMode.crm);
+      expect(noTrip.state.crm.hasPaidTrip, isFalse);
       await noTrip.close();
     });
   });

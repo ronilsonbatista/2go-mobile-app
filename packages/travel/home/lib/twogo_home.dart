@@ -2,6 +2,8 @@ library;
 
 export 'src/application/home_cubit.dart';
 export 'src/domain/models/home_crm_cover.dart';
+export 'src/domain/models/home_expired_trip.dart';
+export 'src/infrastructure/home_expired_trips_parser.dart';
 export 'src/domain/models/home_crm_snapshot.dart';
 export 'src/domain/models/home_destination.dart';
 export 'src/domain/models/home_profile.dart';
@@ -22,6 +24,7 @@ export 'src/presentation/widgets/home_destination_image.dart';
 export 'src/infrastructure/remote_home_content_repository.dart';
 export 'src/presentation/home_view.dart';
 export 'src/presentation/widgets/home_crm_body.dart';
+export 'src/presentation/widgets/home_crm_empty_body.dart';
 export 'src/presentation/widgets/home_crm_countdown.dart';
 export 'src/presentation/widgets/home_crm_days_strip.dart';
 export 'src/presentation/widgets/home_crm_outline_cta.dart';
