@@ -97,14 +97,17 @@ class _InterestRow extends StatelessWidget {
                   : FormCourseTokens.label.withValues(alpha: 0.35),
             ),
           ),
-          child: Row(
+          child: SizedBox(
+            height: 72,
+            child: Row(
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 28)),
+              Text(emoji, style: const TextStyle(fontSize: 22)),
               const SizedBox(width: TwoGoSpacing.md),
               Expanded(
                 child: Text(
                   label,
                   style: TwoGoTypography.titleMedium.copyWith(
+                    fontSize: 16,
                     color: FormCourseTokens.black,
                     fontWeight: FontWeight.w600,
                   ),
@@ -112,6 +115,7 @@ class _InterestRow extends StatelessWidget {
               ),
               _InterestCheckbox(selected: selected),
             ],
+            ),
           ),
         ),
       ),

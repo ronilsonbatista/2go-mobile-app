@@ -427,43 +427,52 @@ class _Footer extends StatelessWidget {
             )
           : Row(
               children: [
-                Expanded(
-                  flex: 3,
+                SizedBox(
+                  width: 227,
+                  height: 52,
                   child: OutlinedButton(
                     onPressed: onSubstitute,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: PlaceDetailsTokens.ink,
-                      side: const BorderSide(color: PlaceDetailsTokens.ink),
-                      minimumSize: const Size.fromHeight(52),
+                      side: const BorderSide(
+                        color: Color(0xFF353838),
+                        width: 1.5,
+                      ),
+                      padding: EdgeInsets.zero,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
                       substituteLabel,
-                      style: TwoGoTypography.labelLarge.copyWith(
+                      style: const TextStyle(
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
+                        color: Color(0xFF000000),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
+                const Spacer(),
+                SizedBox(
+                  width: 96,
+                  height: 52,
                   child: OutlinedButton(
                     onPressed: onDelete,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: PlaceDetailsTokens.deleteInk,
                       backgroundColor: PlaceDetailsTokens.deleteFill,
                       side: const BorderSide(
-                        color: PlaceDetailsTokens.deleteBorder,
+                        color: Color(0xFFC62F1B),
+                        width: 1.5,
                       ),
-                      minimumSize: const Size.fromHeight(52),
+                      padding: EdgeInsets.zero,
                       shape: const StadiumBorder(),
                     ),
-                    child: Text(
+                    child: const Text(
                       'Excluir',
-                      style: TwoGoTypography.labelLarge.copyWith(
+                      style: TextStyle(
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: PlaceDetailsTokens.deleteInk,
+                        color: Color(0xFFC62F1B),
                       ),
                     ),
                   ),

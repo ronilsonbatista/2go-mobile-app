@@ -14,7 +14,7 @@ const double _kPreviewCardRadius = 12;
 /// Activity title size — design/user shots read ~15–16pt, not titleSmall (12).
 const TextStyle _kActivityTitleStyle = TextStyle(
   fontFamily: TwoGoTypography.fontFamily,
-  fontSize: 15,
+  fontSize: 16,
   fontWeight: FontWeight.w700,
   height: 1.3,
   color: TwoGoColors.contentPrimary,
@@ -205,8 +205,8 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                     child: Row(
                       children: [
                         Container(
-                          width: 40,
-                          height: 40,
+                          width: 60,
+                          height: 60,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: TwoGoColors.neutral0,
@@ -226,7 +226,7 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                               Text(
                                 'Adicionar hospedagem',
                                 style: _kActivityTitleStyle.copyWith(
-                                  fontSize: 14,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -235,7 +235,7 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                                 'para estimar o deslocamento',
                                 style: TwoGoTypography.labelSmall.copyWith(
                                   color: TwoGoColors.contentSecondary,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
@@ -438,7 +438,7 @@ class _MealCard extends StatelessWidget {
                               activity.timeLabel!,
                               style: TwoGoTypography.labelMedium.copyWith(
                                 color: TwoGoColors.contentSecondary,
-                                fontSize: 12,
+                                fontSize: 14,
                               ),
                             ),
                           Text(
@@ -451,7 +451,7 @@ class _MealCard extends StatelessWidget {
                               style: TwoGoTypography.labelMedium.copyWith(
                                 color: TwoGoColors.info,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12,
+                                fontSize: 14,
                               ),
                             ),
                         ],

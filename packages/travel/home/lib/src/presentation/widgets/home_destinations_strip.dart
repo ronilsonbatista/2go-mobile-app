@@ -31,7 +31,7 @@ class HomeDestinationsStrip extends StatelessWidget {
         ),
         const SizedBox(height: TwoGoSpacing.md),
         SizedBox(
-          height: 196,
+          height: 140,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),

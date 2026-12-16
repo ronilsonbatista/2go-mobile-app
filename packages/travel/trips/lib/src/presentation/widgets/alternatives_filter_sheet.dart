@@ -289,25 +289,26 @@ class _DropdownField extends StatelessWidget {
         Text(
           label,
           style: TwoGoTypography.labelMedium.copyWith(
-            color: TwoGoColors.contentSecondary,
+            fontSize: 18,
+            color: const Color(0xFF000000),
           ),
         ),
         const SizedBox(height: TwoGoSpacing.xs),
         Material(
-          color: TwoGoColors.surfaceSecondary,
-          borderRadius: TwoGoRadius.borderMedium,
+          color: const Color(0xFFF4F2EF),
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            borderRadius: TwoGoRadius.borderMedium,
+            borderRadius: BorderRadius.circular(12),
             onTap: () => _openPicker(context),
             child: Container(
               width: double.infinity,
+              height: 52,
               padding: const EdgeInsets.symmetric(
                 horizontal: TwoGoSpacing.md,
-                vertical: TwoGoSpacing.md,
               ),
               decoration: BoxDecoration(
-                borderRadius: TwoGoRadius.borderMedium,
-                border: Border.all(color: TwoGoColors.borderDefault),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF848A89)),
               ),
               child: Row(
                 children: [

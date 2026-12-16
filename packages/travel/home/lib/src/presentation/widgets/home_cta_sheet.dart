@@ -35,7 +35,9 @@ class HomeCtaSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
+            Center(
+              child: SizedBox(
+              width: 274,
               height: 56,
               child: FilledButton(
                 onPressed: onCreateItinerary,
@@ -49,6 +51,7 @@ class HomeCtaSheet extends StatelessWidget {
                   ),
                 ),
                 child: const Text('Criar novo roteiro'),
+              ),
               ),
             ),
             const SizedBox(height: TwoGoSpacing.md),

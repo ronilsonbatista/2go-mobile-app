@@ -159,43 +159,52 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(
-                    flex: 3,
+                  SizedBox(
+                    width: 227,
+                    height: 52,
                     child: OutlinedButton(
                       onPressed: widget.onSubstitute,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: PlaceDetailsTokens.ink,
-                        side: const BorderSide(color: PlaceDetailsTokens.ink),
-                        minimumSize: const Size.fromHeight(48),
+                        side: const BorderSide(
+                          color: Color(0xFF353838),
+                          width: 1.5,
+                        ),
+                        padding: EdgeInsets.zero,
                         shape: const StadiumBorder(),
                       ),
                       child: Text(
                         data.substituteCtaLabel,
-                        style: TwoGoTypography.labelLarge.copyWith(
+                        style: const TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
+                          color: Color(0xFF000000),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
+                  const Spacer(),
+                  SizedBox(
+                    width: 96,
+                    height: 52,
                     child: OutlinedButton(
                       onPressed: widget.onDelete,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: PlaceDetailsTokens.deleteInk,
                         backgroundColor: PlaceDetailsTokens.deleteFill,
                         side: const BorderSide(
-                          color: PlaceDetailsTokens.deleteBorder,
+                          color: Color(0xFFC62F1B),
+                          width: 1.5,
                         ),
-                        minimumSize: const Size.fromHeight(48),
+                        padding: EdgeInsets.zero,
                         shape: const StadiumBorder(),
                       ),
-                      child: Text(
+                      child: const Text(
                         'Excluir',
-                        style: TwoGoTypography.labelLarge.copyWith(
+                        style: TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: PlaceDetailsTokens.deleteInk,
+                          color: Color(0xFFC62F1B),
                         ),
                       ),
                     ),
@@ -236,8 +245,8 @@ class _SheetSummaryCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: SizedBox(
-              width: 56,
-              height: 56,
+              width: data.isMealSlot ? 60 : 80,
+              height: data.isMealSlot ? 60 : 80,
               child: meal || thumb == null
                   ? Container(
                       color: PlaceDetailsTokens.chipSurface,
@@ -266,7 +275,9 @@ class _SheetSummaryCard extends StatelessWidget {
                 ? Text(
                     data.displayName,
                     style: TwoGoTypography.titleMedium.copyWith(
+                      fontSize: 20,
                       fontWeight: FontWeight.w700,
+                      color: const Color(0xFF000000),
                     ),
                   )
                 : Column(
@@ -277,13 +288,16 @@ class _SheetSummaryCard extends StatelessWidget {
                         Text(
                           data.timeLabel!,
                           style: TwoGoTypography.bodySmall.copyWith(
+                            fontSize: 16,
                             color: PlaceDetailsTokens.muted,
                           ),
                         ),
                       Text(
                         data.displayName,
                         style: TwoGoTypography.titleMedium.copyWith(
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
+                          color: const Color(0xFF000000),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -298,7 +312,9 @@ class _SheetSummaryCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Text(
                               data.rating!.toStringAsFixed(1),
-                              style: TwoGoTypography.labelLarge,
+                              style: TwoGoTypography.labelLarge.copyWith(
+                                fontSize: 18,
+                              ),
                             ),
                             const SizedBox(width: 10),
                           ],

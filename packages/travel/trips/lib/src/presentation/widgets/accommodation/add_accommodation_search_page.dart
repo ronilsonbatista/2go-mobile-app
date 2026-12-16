@@ -238,24 +238,22 @@ class _AddAccommodationSearchPageState
                 ),
               ),
               const SizedBox(height: TwoGoSpacing.sm),
-              TwoGoTextField(
-                key: const Key('hotel-search-field'),
+              _HotelSearchField(
                 controller: _controller,
                 focusNode: _focus,
-                hintText: '',
-                prefixIcon: TwoGoIcons.search,
                 onChanged: _onQueryChanged,
-                autofocus: true,
               ),
               if (showDropdown) ...[
                 const SizedBox(height: TwoGoSpacing.sm),
                 Material(
-                  color: TwoGoColors.surfacePrimary,
-                  elevation: 2,
-                  shadowColor: Colors.black26,
-                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: const BorderSide(color: Color(0xFFDEE0E0)),
+                  ),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
+                    constraints: const BoxConstraints(maxHeight: 200),
                     child: _buildResults(),
                   ),
                 ),
@@ -263,23 +261,28 @@ class _AddAccommodationSearchPageState
                 const SizedBox(height: TwoGoSpacing.md),
                 Align(
                   alignment: Alignment.center,
-                  child: OutlinedButton(
-                    key: const Key('hotel-manual-entry'),
-                    onPressed: _onManual,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: TwoGoColors.contentPrimary,
-                      side: const BorderSide(color: TwoGoColors.neutral900),
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: TwoGoSpacing.lg,
-                        vertical: TwoGoSpacing.sm,
+                  child: SizedBox(
+                    width: 248,
+                    height: 38,
+                    child: OutlinedButton(
+                      key: const Key('hotel-manual-entry'),
+                      onPressed: _onManual,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF000000),
+                        side: const BorderSide(
+                          color: Color(0xFF353838),
+                          width: 1.5,
+                        ),
+                        shape: const StadiumBorder(),
+                        padding: EdgeInsets.zero,
                       ),
-                    ),
-                    child: Text(
-                      'Adicionar endereço manualmente',
-                      style: TwoGoTypography.bodyMedium.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                      child: Text(
+                        'Adicionar endereço manualmente',
+                        style: TwoGoTypography.bodyMedium.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF000000),
+                        ),
                       ),
                     ),
                   ),
@@ -329,19 +332,69 @@ class _AddAccommodationSearchPageState
         return ListTile(
           title: Text(
             place.name,
-            style: TwoGoTypography.titleMedium.copyWith(
+            style: const TextStyle(
+              fontSize: 16,
               fontWeight: FontWeight.w600,
+              color: Color(0xFF000000),
             ),
           ),
-          subtitle: place.formattedAddress == null
-              ? null
-              : Text(
-                  place.formattedAddress!,
-                  style: TwoGoTypography.bodySmall.copyWith(
-                    color: TwoGoColors.contentSecondary,
-                  ),
-                ),
           onTap: () => _onSelectPlace(place),
+        );
+      },
+    );
+  }
+}
+
+class _HotelSearchField extends StatelessWidget {
+  const _HotelSearchField({
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, _) {
+        final focused = focusNode.hasFocus;
+        return SizedBox(
+          height: 52,
+          child: TextField(
+            key: const Key('hotel-search-field'),
+            controller: controller,
+            focusNode: focusNode,
+            autofocus: true,
+            onChanged: onChanged,
+            style: const TextStyle(fontSize: 16, color: Color(0xFF000000)),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: focused
+                  ? const Color(0xFFF8FBE3)
+                  : const Color(0xFFF4F2EF),
+              prefixIcon: const Icon(Icons.search, size: 20),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: Color(0xFF8EA500),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
         );
       },
     );

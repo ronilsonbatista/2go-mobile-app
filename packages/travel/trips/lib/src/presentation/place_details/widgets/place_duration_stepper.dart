@@ -41,6 +41,7 @@ class PlaceDurationStepper extends StatelessWidget {
                 child: Text(
                   'Ajustar duração',
                   style: TwoGoTypography.bodyMedium.copyWith(
+                    fontSize: 16,
                     color: PlaceDetailsTokens.muted,
                   ),
                 ),
@@ -59,6 +60,7 @@ class PlaceDurationStepper extends StatelessWidget {
                 child: Text(
                   formatDurationHm(minutes),
                   style: TwoGoTypography.titleMedium.copyWith(
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: PlaceDetailsTokens.ink,
                   ),
@@ -88,7 +90,8 @@ class PlaceDurationStepper extends StatelessWidget {
             const SizedBox(width: 6),
             Text.rich(
               TextSpan(
-                style: TwoGoTypography.bodySmall.copyWith(
+                  style: TwoGoTypography.bodySmall.copyWith(
+                  fontSize: 14,
                   color: PlaceDetailsTokens.muted,
                 ),
                 children: [
@@ -129,8 +132,8 @@ class _CircleBtn extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: enabled ? onTap : null,
         child: SizedBox(
-          width: 36,
-          height: 36,
+          width: 32,
+          height: 32,
           child: Icon(
             icon,
             size: 18,

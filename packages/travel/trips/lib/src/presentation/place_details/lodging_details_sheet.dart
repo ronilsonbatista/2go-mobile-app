@@ -138,6 +138,7 @@ class LodgingDetailsSheet extends StatelessWidget {
               child: Text(
                 'Alterar hospedagem',
                 style: TwoGoTypography.labelLarge.copyWith(
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -174,30 +175,31 @@ class _LodgingMapBlock extends StatelessWidget {
         if (onDirections != null &&
             (data.latitude != null || (data.mapsUri?.isNotEmpty ?? false)))
           Positioned(
-            right: 12,
-            bottom: 12,
+            right: 8,
+            bottom: 8,
             child: Material(
               color: PlaceDetailsTokens.ink,
               borderRadius: BorderRadius.circular(24),
               child: InkWell(
                 onTap: onDirections,
                 borderRadius: BorderRadius.circular(24),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Text(
-                    'Obter direções',
-                    style: TwoGoTypography.labelLarge.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                child: const SizedBox(
+                    width: 128,
+                    height: 38,
+                    child: Center(
+                      child: Text(
+                        'Obter direções',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
       ],
     );
   }
@@ -235,6 +237,7 @@ class _LodgingInfoCard extends StatelessWidget {
                   Text(
                     name,
                     style: TwoGoTypography.titleMedium.copyWith(
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: PlaceDetailsTokens.ink,
                     ),
@@ -246,6 +249,7 @@ class _LodgingInfoCard extends StatelessWidget {
                   Text(
                     address!,
                     style: TwoGoTypography.bodyMedium.copyWith(
+                      fontSize: 14,
                       color: PlaceDetailsTokens.muted,
                     ),
                   ),

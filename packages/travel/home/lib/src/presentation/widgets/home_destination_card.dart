@@ -9,8 +9,8 @@ class HomeDestinationCard extends StatelessWidget {
   const HomeDestinationCard({
     required this.destination,
     required this.onTap,
-    this.width = 132,
-    this.height = 196,
+    this.width = 140,
+    this.height = 140,
     super.key,
   });
 
@@ -62,6 +62,7 @@ class HomeDestinationCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TwoGoTypography.titleMedium.copyWith(
+                      fontSize: 14,
                       color: TwoGoColors.neutral0,
                       fontWeight: FontWeight.w700,
                     ),

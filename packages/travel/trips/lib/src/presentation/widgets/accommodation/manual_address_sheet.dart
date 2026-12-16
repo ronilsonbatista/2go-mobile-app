@@ -102,7 +102,7 @@ class _ManualAddressFormState extends State<_ManualAddressForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 96,
+                width: 100,
                 child: TwoGoTextField(
                   key: const Key('manual-number'),
                   label: 'Número',

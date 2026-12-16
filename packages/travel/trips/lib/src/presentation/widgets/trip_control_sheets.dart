@@ -1211,12 +1211,17 @@ class _RecommendationCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: TwoGoSpacing.sm),
       child: Material(
         color: TwoGoColors.neutral0,
-        borderRadius: BorderRadius.circular(TwoGoRadius.medium),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TwoGoRadius.medium),
+          side: const BorderSide(color: Color(0xFFDEE0E0)),
+        ),
         child: InkWell(
           onTap: busy || name.isEmpty ? null : onSelect,
           borderRadius: BorderRadius.circular(TwoGoRadius.medium),
-          child: Padding(
-            padding: const EdgeInsets.all(TwoGoSpacing.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 114),
+            child: Padding(
+            padding: const EdgeInsets.all(12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1282,13 +1287,14 @@ class _RecommendationCard extends StatelessWidget {
                           if (meal.rating != null) ...[
                             const Icon(
                               Icons.star_rounded,
-                              size: 16,
+                              size: 14,
                               color: Color(0xFFFCB900),
                             ),
                             const SizedBox(width: 2),
                             Text(
                               meal.rating!.toStringAsFixed(1),
                               style: TwoGoTypography.labelSmall.copyWith(
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1298,6 +1304,7 @@ class _RecommendationCard extends StatelessWidget {
                             Text(
                               price,
                               style: TwoGoTypography.labelSmall.copyWith(
+                                fontSize: 14,
                                 color: TwoGoColors.info,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1318,7 +1325,8 @@ class _RecommendationCard extends StatelessWidget {
                               child: Text(
                                 cuisine,
                                 style: TwoGoTypography.labelSmall.copyWith(
-                                  color: TwoGoColors.contentSecondary,
+                                  fontSize: 14,
+                                  color: const Color(0xFF807E7A),
                                 ),
                               ),
                             ),
@@ -1339,7 +1347,8 @@ class _RecommendationCard extends StatelessWidget {
                               child: Text(
                                 hours,
                                 style: TwoGoTypography.labelSmall.copyWith(
-                                  color: TwoGoColors.contentSecondary,
+                                  fontSize: 14,
+                                  color: const Color(0xFF8EA500),
                                 ),
                               ),
                             ),
@@ -1351,6 +1360,7 @@ class _RecommendationCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

@@ -130,8 +130,10 @@ class TwoGoButton extends StatelessWidget {
         horizontal: TwoGoSpacing.lg,
         vertical: TwoGoSpacing.sm,
       ),
-      shape: const StadiumBorder(),
-      side: borderSide,
+        shape: const StadiumBorder(),
+      side: variant == TwoGoButtonVariant.primary && !isDisabled
+          ? const BorderSide(color: Color(0xFF95A425), width: 2)
+          : borderSide,
     );
 
     Widget result = ElevatedButton(

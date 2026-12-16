@@ -134,6 +134,8 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
         const SizedBox(height: TwoGoSpacing.lg),
         TwoGoButton(
           text: 'Enviar roteiro',
+          height: 56,
+          fontSize: 16,
           loading: _submitting,
           onPressed: _canSubmit ? _submit : null,
         ),

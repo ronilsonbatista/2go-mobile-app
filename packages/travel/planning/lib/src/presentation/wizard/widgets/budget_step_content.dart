@@ -57,9 +57,9 @@ class _StyleRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(FormCourseTokens.rowCardRadius),
         child: Container(
+          height: 73,
           padding: const EdgeInsets.symmetric(
             horizontal: TwoGoSpacing.md,
-            vertical: TwoGoSpacing.md,
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(FormCourseTokens.rowCardRadius),
@@ -78,7 +78,8 @@ class _StyleRow extends StatelessWidget {
                 child: Text(
                   option.label,
                   style: TwoGoTypography.titleMedium.copyWith(
-                    color: FormCourseTokens.label,
+                    fontSize: 18,
+                    color: const Color(0xFF848A89),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
