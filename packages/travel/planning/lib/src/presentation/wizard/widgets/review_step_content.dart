@@ -27,6 +27,10 @@ class ReviewStepContent extends StatelessWidget {
   final String? budgetLevel;
   final ValueChanged<int> onEditSection;
 
+  /// New-dates review shows only the dollar glyphs, without “Toque para editar”.
+  final bool showEditHint;
+  final bool showBudgetLabel;
+
   const ReviewStepContent({
     super.key,
     required this.destinations,
@@ -35,6 +39,8 @@ class ReviewStepContent extends StatelessWidget {
     required this.activityWindow,
     required this.budgetLevel,
     required this.onEditSection,
+    this.showEditHint = true,
+    this.showBudgetLabel = true,
   });
 
   static const _months = [
@@ -99,7 +105,7 @@ class ReviewStepContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final budget = PlanningBudgetOption.fromRaw(budgetLevel);
-    final showEditHint = destinations.isNotEmpty;
+    final showEditHint = this.showEditHint && destinations.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: FormCourseTokens.pageGutter),
@@ -196,14 +202,16 @@ class ReviewStepContent extends StatelessWidget {
                       children: [
                         if (budget != null) ...[
                           FormEstiloDollarGlyph(count: budget.symbol.length),
-                          const SizedBox(height: TwoGoSpacing.xxs),
-                          Text(
-                            budget.label,
-                            style: TwoGoTypography.bodyMedium.copyWith(
-                              color: FormCourseTokens.black,
-                              fontWeight: FontWeight.w600,
+                          if (showBudgetLabel) ...[
+                            const SizedBox(height: TwoGoSpacing.xxs),
+                            Text(
+                              budget.label,
+                              style: TwoGoTypography.bodyMedium.copyWith(
+                                color: FormCourseTokens.black,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
+                          ],
                         ] else
                           Text(
                             '—',

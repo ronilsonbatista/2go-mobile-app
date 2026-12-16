@@ -30,6 +30,9 @@ class DestinationDateTimeSheet extends StatefulWidget {
     required this.initialTime,
     required this.primaryLabel,
     required this.secondaryLabel,
+    this.title,
+    this.onConfirm,
+    this.onCancel,
   });
 
   final DateTime initialDate;
@@ -38,6 +41,11 @@ class DestinationDateTimeSheet extends StatefulWidget {
   final String initialTime;
   final String primaryLabel;
   final String secondaryLabel;
+
+  /// When set, the panel is drawn on the page instead of inside a dialog.
+  final String? title;
+  final ValueChanged<DestinationDateTimeSelection>? onConfirm;
+  final VoidCallback? onCancel;
 
   /// Hours `00:00` … `23:00` for the horizontal pill strip.
   static const hourOptions = <String>[
@@ -202,6 +210,16 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.title != null) ...[
+                    Text(
+                      widget.title!,
+                      style: TwoGoTypography.titleLarge.copyWith(
+                        color: FormCourseTokens.black,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: TwoGoSpacing.sm),
+                  ],
                   Theme(
                     data: Theme.of(context).copyWith(
                       colorScheme: Theme.of(context).colorScheme.copyWith(
@@ -267,7 +285,14 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
               children: [
                 Expanded(
                   child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      final cancel = widget.onCancel;
+                      if (cancel != null) {
+                        cancel();
+                        return;
+                      }
+                      Navigator.of(context).pop();
+                    },
                     child: Text(
                       widget.secondaryLabel,
                       style: TwoGoTypography.titleMedium.copyWith(
@@ -283,12 +308,16 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
                     height: 52,
                     child: FilledButton(
                       onPressed: () {
-                        Navigator.of(context).pop(
-                          DestinationDateTimeSelection(
-                            date: _selectedDate,
-                            time: _selectedTime,
-                          ),
+                        final selection = DestinationDateTimeSelection(
+                          date: _selectedDate,
+                          time: _selectedTime,
                         );
+                        final confirm = widget.onConfirm;
+                        if (confirm != null) {
+                          confirm(selection);
+                          return;
+                        }
+                        Navigator.of(context).pop(selection);
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: FormCourseTokens.lime,

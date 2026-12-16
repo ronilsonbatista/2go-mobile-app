@@ -87,7 +87,9 @@ class HomePage extends StatelessWidget {
           context.go('/app/trips?tripId=${Uri.encodeComponent(trip.id)}');
         },
         onExpiredTripTap: (trip) {
-          context.go('/app/trips?tripId=${Uri.encodeComponent(trip.id)}');
+          context.push(
+            '/planning/new-dates/${Uri.encodeComponent(trip.id)}',
+          );
         },
         onDaySelected: (day) {
           final tripId = homeCubit.state.crm.trip?.id;
