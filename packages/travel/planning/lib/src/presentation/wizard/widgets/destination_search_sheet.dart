@@ -24,9 +24,8 @@ class DestinationSearchSheet extends StatefulWidget {
     return Navigator.of(context).push<PlaceSearchResult>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => DestinationSearchSheet(
-          searchPlacesUseCase: searchPlacesUseCase,
-        ),
+        builder: (_) =>
+            DestinationSearchSheet(searchPlacesUseCase: searchPlacesUseCase),
       ),
     );
   }
@@ -43,6 +42,14 @@ class _DestinationSearchSheetState extends State<DestinationSearchSheet> {
   bool _isLoading = false;
   String? _errorMessage;
   List<PlaceSearchResult> _results = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
@@ -136,13 +143,38 @@ class _DestinationSearchSheetState extends State<DestinationSearchSheet> {
                 FormCourseTokens.pageGutter,
                 TwoGoSpacing.sm,
               ),
-              child: TwoGoTextField(
-                controller: _controller,
-                focusNode: _focus,
-                hintText: 'Digite uma cidade…',
-                prefixIcon: TwoGoIcons.search,
-                onChanged: _onQueryChanged,
-                autofocus: true,
+              child: SizedBox(
+                height: 52,
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focus,
+                  autofocus: true,
+                  onChanged: _onQueryChanged,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: 'Digite uma cidade…',
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    filled: true,
+                    fillColor: _focus.hasFocus
+                        ? const Color(0xFFF8FBE3)
+                        : const Color(0xFFF4F2EF),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFF848A89)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFF848A89)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF8EA500),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             Expanded(
@@ -206,10 +238,7 @@ class _DestinationSearchSheetState extends State<DestinationSearchSheet> {
         final place = _results[index];
         return ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: PlaceThumb(
-            iconUrl: place.iconUrl,
-            placeName: place.name,
-          ),
+          leading: PlaceThumb(iconUrl: place.iconUrl, placeName: place.name),
           title: Text(
             place.name,
             style: TwoGoTypography.titleMedium.copyWith(

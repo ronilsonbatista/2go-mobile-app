@@ -127,16 +127,17 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
           ),
           child: Column(
             children: [
-              const SizedBox(height: TwoGoSpacing.md),
-              Expanded(
+              const SizedBox(height: 48),
+              SizedBox(
+                width: 354,
+                height: 473,
                 child: ClipRRect(
-                  borderRadius:
-                      BorderRadius.circular(ProfileTokens.cropRadius),
+                  borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
                       ColoredBox(
-                        color: TwoGoColors.neutral200,
+                        color: const Color(0xFFD9D9D9),
                         child: InteractiveViewer(
                           transformationController: _transform,
                           minScale: 1,
@@ -159,6 +160,7 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
                   ),
                 ),
               ),
+              const Spacer(),
               const SizedBox(height: TwoGoSpacing.xl),
               TwoGoButton(
                 text: 'Salvar',
@@ -174,7 +176,8 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
                 child: Text(
                   'Cancelar',
                   style: TwoGoTypography.titleMedium.copyWith(
-                    color: TwoGoColors.contentPrimary,
+                    fontSize: 16,
+                    color: const Color(0xFF000000),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -193,8 +196,9 @@ class _DashedCircleCropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.38);
-    final radius = size.width * 0.32;
+    // Circle 198 at x=102 y=240 on a 354×473 photo that starts at x=24 y=180.
+    final center = Offset(78 + 99, 60 + 99);
+    final radius = 99.0;
     final paint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke

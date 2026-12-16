@@ -5,10 +5,12 @@ import 'package:twogo_session/twogo_session.dart';
 
 import '../application/home_cubit.dart';
 import '../domain/models/home_destination.dart';
+import '../domain/models/home_expired_trip.dart';
 import '../domain/models/home_trip_day.dart';
 import '../domain/models/home_trip_summary.dart';
 import '../infrastructure/local_home_content_repository.dart';
 import 'widgets/home_crm_body.dart';
+import 'widgets/home_crm_empty_body.dart';
 import 'widgets/home_cta_sheet.dart';
 import 'widgets/home_destinations_strip.dart';
 import 'widgets/home_hero_carousel.dart';
@@ -26,6 +28,7 @@ class HomeView extends StatefulWidget {
     this.onDaySelected,
     this.inspiredDestinations,
     this.expiredDestinations = const [],
+    this.onExpiredTripTap,
     this.showCrmAccessLink = false,
     this.now,
     super.key,
@@ -51,6 +54,9 @@ class HomeView extends StatefulWidget {
 
   /// Expired promo cards for CRM Home. Empty → empty state (no SP/Paris stubs).
   final List<HomeDestination> expiredDestinations;
+
+  /// Opens an expired paid trip from Home-8 / CRM expired strip.
+  final ValueChanged<HomeExpiredTrip>? onExpiredTripTap;
 
   /// When true, CRM next-trip shows "Acessar roteiros" (Home-2).
   final bool showCrmAccessLink;
@@ -92,7 +98,10 @@ class _HomeViewState extends State<HomeView> {
       child: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           return Scaffold(
-            backgroundColor: TwoGoColors.backgroundPrimary,
+            backgroundColor: state.shellMode == HomeShellMode.crm &&
+                    state.crm.hasPaidTrip
+                ? TwoGoColors.backgroundPrimary
+                : const Color(0xFFEBE9E6),
             body: LayoutBuilder(
               builder: (context, constraints) {
                 if (state.status == HomeStatus.loading ||
@@ -123,6 +132,24 @@ class _HomeViewState extends State<HomeView> {
                   );
                 }
 
+                if (state.shellMode == HomeShellMode.crm &&
+                    !state.crm.hasPaidTrip) {
+                  return HomeCrmEmptyBody(
+                    profile: state.profile,
+                    destinations: state.destinations,
+                    expiredTrips: state.crm.expiredTrips,
+                    onCreateItinerary: widget.onCreateItinerary,
+                    onProfileTap: widget.onProfileTap,
+                    onExpiredTripTap: widget.onExpiredTripTap,
+                    onDestinationTap: (destination) {
+                      context.read<HomeCubit>().selectDestination(
+                            destination.id,
+                          );
+                      widget.onDestinationSelected?.call(destination);
+                    },
+                  );
+                }
+
                 if (state.shellMode == HomeShellMode.crm) {
                   return HomeCrmBody(
                     profile: state.profile,
@@ -131,6 +158,8 @@ class _HomeViewState extends State<HomeView> {
                     inspiredDestinations: widget.inspiredDestinations ??
                         _defaultInspired(state.destinations),
                     expiredDestinations: widget.expiredDestinations,
+                    expiredTrips: state.crm.expiredTrips,
+                    onExpiredTripTap: widget.onExpiredTripTap,
                     onCreateItinerary: widget.onCreateItinerary,
                     onAccessItineraries: widget.onAccessItineraries,
                     onProfileTap: widget.onProfileTap,

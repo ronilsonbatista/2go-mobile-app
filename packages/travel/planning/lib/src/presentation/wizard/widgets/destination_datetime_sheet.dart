@@ -5,10 +5,7 @@ import '../form_course_tokens.dart';
 
 /// Result of the Onde Chegada / Partida sheet (calendar + hour pills).
 class DestinationDateTimeSelection {
-  const DestinationDateTimeSelection({
-    required this.date,
-    required this.time,
-  });
+  const DestinationDateTimeSelection({required this.date, required this.time});
 
   final DateTime date;
 
@@ -30,6 +27,9 @@ class DestinationDateTimeSheet extends StatefulWidget {
     required this.initialTime,
     required this.primaryLabel,
     required this.secondaryLabel,
+    this.title,
+    this.onConfirm,
+    this.onCancel,
   });
 
   final DateTime initialDate;
@@ -38,6 +38,11 @@ class DestinationDateTimeSheet extends StatefulWidget {
   final String initialTime;
   final String primaryLabel;
   final String secondaryLabel;
+
+  /// When set, the panel is drawn on the page instead of inside a dialog.
+  final String? title;
+  final ValueChanged<DestinationDateTimeSelection>? onConfirm;
+  final VoidCallback? onCancel;
 
   /// Hours `00:00` … `23:00` for the horizontal pill strip.
   static const hourOptions = <String>[
@@ -185,7 +190,7 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
   Widget build(BuildContext context) {
     return Material(
       color: FormCourseTokens.surface,
-      borderRadius: BorderRadius.circular(FormCourseTokens.sheetRadius),
+      borderRadius: BorderRadius.circular(11),
       clipBehavior: Clip.antiAlias,
       elevation: 8,
       shadowColor: Colors.black26,
@@ -202,21 +207,21 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Theme(
-                    data: Theme.of(context).copyWith(
-                      colorScheme: Theme.of(context).colorScheme.copyWith(
-                        primary: FormCourseTokens.black,
-                        onPrimary: FormCourseTokens.surface,
+                  if (widget.title != null) ...[
+                    Text(
+                      widget.title!,
+                      style: TwoGoTypography.titleLarge.copyWith(
+                        color: FormCourseTokens.black,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: CalendarDatePicker(
-                      initialDate: _selectedDate,
-                      firstDate: widget.firstDate,
-                      lastDate: widget.lastDate,
-                      onDateChanged: (date) {
-                        setState(() => _selectedDate = date);
-                      },
-                    ),
+                    const SizedBox(height: TwoGoSpacing.sm),
+                  ],
+                  _CourseMonthCalendar(
+                    selected: _selectedDate,
+                    firstDate: widget.firstDate,
+                    lastDate: widget.lastDate,
+                    onSelected: (date) => setState(() => _selectedDate = date),
                   ),
                   const SizedBox(height: TwoGoSpacing.md),
                   Row(
@@ -267,41 +272,54 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
               children: [
                 Expanded(
                   child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      final cancel = widget.onCancel;
+                      if (cancel != null) {
+                        cancel();
+                        return;
+                      }
+                      Navigator.of(context).pop();
+                    },
                     child: Text(
                       widget.secondaryLabel,
-                      style: TwoGoTypography.titleMedium.copyWith(
+                      style: const TextStyle(
+                        fontSize: 14,
                         color: FormCourseTokens.black,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: TwoGoSpacing.sm),
-                Expanded(
-                  child: SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: () {
-                        Navigator.of(context).pop(
-                          DestinationDateTimeSelection(
-                            date: _selectedDate,
-                            time: _selectedTime,
-                          ),
-                        );
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: FormCourseTokens.lime,
-                        foregroundColor: FormCourseTokens.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(TwoGoRadius.full),
-                        ),
-                        textStyle: TwoGoTypography.titleMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                const Spacer(),
+                SizedBox(
+                  width: widget.primaryLabel == 'Salvar' ? 71 : 84,
+                  height: 38,
+                  child: FilledButton(
+                    onPressed: () {
+                      final selection = DestinationDateTimeSelection(
+                        date: _selectedDate,
+                        time: _selectedTime,
+                      );
+                      final confirm = widget.onConfirm;
+                      if (confirm != null) {
+                        confirm(selection);
+                        return;
+                      }
+                      Navigator.of(context).pop(selection);
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: FormCourseTokens.lime,
+                      foregroundColor: FormCourseTokens.black,
+                      padding: EdgeInsets.zero,
+                      side: const BorderSide(
+                        color: Color(0xFF95A425),
+                        width: 2,
                       ),
-                      child: Text(widget.primaryLabel),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(19),
+                      ),
+                      textStyle: const TextStyle(fontSize: 14),
                     ),
+                    child: Text(widget.primaryLabel),
                   ),
                 ),
               ],
@@ -352,6 +370,171 @@ class _HourPill extends StatelessWidget {
                   ? FormCourseTokens.surface
                   : FormCourseTokens.black,
               fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Month grid measured on Form - Onde-2.pdf and Form - Onde-4.pdf.
+/// Day circle 36. Day and weekday size 16. Month size 18.
+class _CourseMonthCalendar extends StatefulWidget {
+  const _CourseMonthCalendar({
+    required this.selected,
+    required this.firstDate,
+    required this.lastDate,
+    required this.onSelected,
+  });
+
+  final DateTime selected;
+  final DateTime firstDate;
+  final DateTime lastDate;
+  final ValueChanged<DateTime> onSelected;
+
+  @override
+  State<_CourseMonthCalendar> createState() => _CourseMonthCalendarState();
+}
+
+class _CourseMonthCalendarState extends State<_CourseMonthCalendar> {
+  late DateTime _month;
+
+  static const _months = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _month = DateTime(widget.selected.year, widget.selected.month);
+  }
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool _inRange(DateTime day) {
+    final first = DateTime(
+      widget.firstDate.year,
+      widget.firstDate.month,
+      widget.firstDate.day,
+    );
+    final last = DateTime(
+      widget.lastDate.year,
+      widget.lastDate.month,
+      widget.lastDate.day,
+    );
+    return !day.isBefore(first) && !day.isAfter(last);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final firstWeekday = DateTime(_month.year, _month.month, 1).weekday % 7;
+    final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
+    final cells = <DateTime?>[
+      for (var i = 0; i < firstWeekday; i++) null,
+      for (var d = 1; d <= daysInMonth; d++)
+        DateTime(_month.year, _month.month, d),
+    ];
+    while (cells.length % 7 != 0) {
+      cells.add(null);
+    }
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => setState(() {
+                _month = DateTime(_month.year, _month.month - 1);
+              }),
+              icon: const Icon(Icons.chevron_left, color: Color(0xFF848A89)),
+            ),
+            Expanded(
+              child: Text(
+                '${_months[_month.month - 1]} ${_month.year}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, color: Color(0xFF353838)),
+              ),
+            ),
+            IconButton(
+              onPressed: () => setState(() {
+                _month = DateTime(_month.year, _month.month + 1);
+              }),
+              icon: const Icon(Icons.chevron_right, color: Color(0xFF848A89)),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            for (final label in const ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'])
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Color(0xFFB2B0AD),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        for (var row = 0; row < cells.length ~/ 7; row++)
+          Row(
+            children: [
+              for (var col = 0; col < 7; col++)
+                Expanded(child: _dayCell(cells[row * 7 + col])),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _dayCell(DateTime? day) {
+    if (day == null) {
+      return const SizedBox(height: 40);
+    }
+    final enabled = _inRange(day);
+    final selected = _sameDay(day, widget.selected);
+    return SizedBox(
+      height: 40,
+      child: Center(
+        child: GestureDetector(
+          onTap: enabled ? () => widget.onSelected(day) : null,
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF000000) : null,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '${day.day}',
+              style: TextStyle(
+                fontSize: 16,
+                color: selected
+                    ? const Color(0xFFFFFFFF)
+                    : enabled
+                    ? const Color(0xFF5C6160)
+                    : const Color(0xFFB2B8B7),
+              ),
             ),
           ),
         ),

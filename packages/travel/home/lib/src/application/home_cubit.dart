@@ -12,10 +12,10 @@ enum HomeStatus { initial, loading, ready, failure }
 
 /// Which Home shell to show.
 enum HomeShellMode {
-  /// Guest / no owned upcoming trip — hero + Destinos em alta (Home-9/10/11).
+  /// Guest — hero + Destinos em alta (Home-9).
   discovery,
 
-  /// Authenticated CRM — próxima viagem / empty suitcase (Home-1…8).
+  /// Authenticated CRM — próxima viagem (Home-1…7) or empty suitcase (Home-8).
   crm,
 }
 
@@ -42,10 +42,12 @@ class HomeState extends Equatable {
     return destinations[index];
   }
 
-  /// Paid-trip CRM only when Core returns `GET /home/trip` → `trip != null`.
-  /// Guests and auth users without a paid trip stay on discovery Home.
+  /// Paid-trip CRM when `GET /home/trip` returns a trip.
+  /// Authenticated users without a next paid trip use the empty-suitcase CRM.
+  /// Guests stay on discovery Home.
   HomeShellMode get shellMode {
     if (crm.hasPaidTrip) return HomeShellMode.crm;
+    if (profile.isAuthenticated) return HomeShellMode.crm;
     return HomeShellMode.discovery;
   }
 

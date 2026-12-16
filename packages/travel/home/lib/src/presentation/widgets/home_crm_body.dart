@@ -3,6 +3,7 @@ import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/models/home_crm_snapshot.dart';
 import '../../domain/models/home_destination.dart';
+import '../../domain/models/home_expired_trip.dart';
 import '../../domain/models/home_profile.dart';
 import '../../domain/models/home_trip_day.dart';
 import '../../domain/models/home_trip_summary.dart';
@@ -30,6 +31,8 @@ class HomeCrmBody extends StatelessWidget {
     this.onDayTap,
     this.inspiredDestinations = const [],
     this.expiredDestinations = const [],
+    this.expiredTrips = const [],
+    this.onExpiredTripTap,
     this.now,
     this.showAccessLink = false,
   });
@@ -50,6 +53,10 @@ class HomeCrmBody extends StatelessWidget {
   /// Optional expired promo cards for Home CRM (design Home-1 / Home_0506).
   /// Empty → centered empty state (never São Paulo/Paris stubs).
   final List<HomeDestination> expiredDestinations;
+
+  /// Paid trips from `GET /trips` whose end date is already past.
+  final List<HomeExpiredTrip> expiredTrips;
+  final ValueChanged<HomeExpiredTrip>? onExpiredTripTap;
   final DateTime Function()? now;
   final bool showAccessLink;
 
@@ -87,14 +94,12 @@ class HomeCrmBody extends StatelessWidget {
                   child: Text(
                     _greeting,
                     style: TwoGoTypography.headlineMedium.copyWith(
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                HomeProfileChip(
-                  profile: profile,
-                  onTap: onProfileTap,
-                ),
+                HomeProfileChip(profile: profile, onTap: onProfileTap),
               ],
             ),
           ),
@@ -143,7 +148,9 @@ class HomeCrmBody extends StatelessWidget {
             padding: const EdgeInsets.only(top: TwoGoSpacing.xl),
             child: _ExpiredPeek(
               destinations: expiredDestinations,
+              trips: expiredTrips,
               onDestinationTap: onDestinationTap,
+              onTripTap: onExpiredTripTap,
             ),
           ),
         ),
@@ -195,11 +202,33 @@ class _NextTripSection extends StatelessWidget {
         const SizedBox(height: TwoGoSpacing.md),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
-          child: HomeCrmTripCard(
-            trip: trip,
-            destinations: destinations,
-            now: now,
-            onTap: onTripTap == null ? null : () => onTripTap!(trip),
+          child: SizedBox(
+            height: 266,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Home-7.pdf: plate 314×236 at x=64 y=222, behind the front card.
+                Positioned(
+                  left: 40,
+                  top: 15,
+                  child: Container(
+                    width: 314,
+                    height: 236,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD9D9D9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                HomeCrmTripCard(
+                  trip: trip,
+                  destinations: destinations,
+                  now: now,
+                  width: 336,
+                  onTap: onTripTap == null ? null : () => onTripTap!(trip),
+                ),
+              ],
+            ),
           ),
         ),
         if (trip.days.isNotEmpty) ...[
@@ -258,8 +287,7 @@ class _DiscoveryPeek extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
             itemCount: destinations.length,
-            separatorBuilder: (_, __) =>
-                const SizedBox(width: TwoGoSpacing.sm),
+            separatorBuilder: (_, __) => const SizedBox(width: TwoGoSpacing.sm),
             itemBuilder: (context, index) {
               final destination = destinations[index];
               return HomeDestinationCard(
@@ -304,8 +332,7 @@ class _InspiredStrip extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
             itemCount: destinations.length,
-            separatorBuilder: (_, __) =>
-                const SizedBox(width: TwoGoSpacing.sm),
+            separatorBuilder: (_, __) => const SizedBox(width: TwoGoSpacing.sm),
             itemBuilder: (context, index) {
               final destination = destinations[index];
               return HomeDestinationCard(
@@ -324,14 +351,20 @@ class _InspiredStrip extends StatelessWidget {
 class _ExpiredPeek extends StatelessWidget {
   const _ExpiredPeek({
     required this.destinations,
+    required this.trips,
     required this.onDestinationTap,
+    this.onTripTap,
   });
 
   final List<HomeDestination> destinations;
+  final List<HomeExpiredTrip> trips;
   final ValueChanged<HomeDestination> onDestinationTap;
+  final ValueChanged<HomeExpiredTrip>? onTripTap;
 
   @override
   Widget build(BuildContext context) {
+    final hasTrips = trips.isNotEmpty;
+    final hasDestinations = destinations.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
       child: Column(
@@ -344,7 +377,7 @@ class _ExpiredPeek extends StatelessWidget {
             ),
           ),
           const SizedBox(height: TwoGoSpacing.sm),
-          if (destinations.isEmpty)
+          if (!hasTrips && !hasDestinations)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: TwoGoSpacing.xl),
               child: Center(
@@ -368,10 +401,25 @@ class _ExpiredPeek extends StatelessWidget {
               height: 168,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: destinations.length,
+                itemCount: hasTrips ? trips.length : destinations.length,
                 separatorBuilder: (_, __) =>
                     const SizedBox(width: TwoGoSpacing.sm),
                 itemBuilder: (context, index) {
+                  if (hasTrips) {
+                    final trip = trips[index];
+                    return HomeDestinationCard(
+                      destination: HomeDestination(
+                        id: trip.id,
+                        name: trip.destination,
+                        country: '',
+                        imageUrl: trip.coverImageUrl,
+                        cardImageUrl: trip.coverImageUrl,
+                      ),
+                      width: 140,
+                      height: 168,
+                      onTap: () => onTripTap?.call(trip),
+                    );
+                  }
                   final destination = destinations[index];
                   return HomeDestinationCard(
                     destination: destination,

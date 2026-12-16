@@ -10,7 +10,7 @@ abstract class TwoGoColors {
   // ---------------------------------------------------------------------------
 
   /// Primary Brand Action Lime Green (from reference prints)
-  static const Color brandLime = Color(0xFFC4E000);
+  static const Color brandLime = Color(0xFFBAD300);
 
   /// Darkened Lime Green for pressed state
   static const Color brandLimePressed = Color(0xFFAEC700);

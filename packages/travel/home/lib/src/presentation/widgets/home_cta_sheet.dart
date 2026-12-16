@@ -19,7 +19,7 @@ class HomeCtaSheet extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: TwoGoColors.backgroundPrimary,
+        color: const Color(0xFFF4F2EF),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(topRadius),
           topRight: Radius.circular(topRadius),
@@ -35,8 +35,10 @@ class HomeCtaSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: 52,
+            Center(
+              child: SizedBox(
+              width: 274,
+              height: 56,
               child: FilledButton(
                 onPressed: onCreateItinerary,
                 style: FilledButton.styleFrom(
@@ -44,10 +46,12 @@ class HomeCtaSheet extends StatelessWidget {
                   foregroundColor: TwoGoColors.neutral0,
                   shape: const StadiumBorder(),
                   textStyle: TwoGoTypography.labelLarge.copyWith(
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 child: const Text('Criar novo roteiro'),
+              ),
               ),
             ),
             const SizedBox(height: TwoGoSpacing.md),
@@ -64,8 +68,9 @@ class HomeCtaSheet extends StatelessWidget {
                 child: Text(
                   'Acessar roteiros',
                   style: TwoGoTypography.labelLarge.copyWith(
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: TwoGoColors.contentPrimary,
+                    color: const Color(0xFF000000),
                   ),
                 ),
               ),

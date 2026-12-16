@@ -29,12 +29,7 @@ void main() {
               ),
             ],
           ),
-          const TripDayEntity(
-            id: 'd2',
-            tripId: 't1',
-            dayNumber: 2,
-            items: [],
-          ),
+          const TripDayEntity(id: 'd2', tripId: 't1', dayNumber: 2, items: []),
         ],
       ),
     );
@@ -42,7 +37,10 @@ void main() {
     expect(preview.lockedDays, isEmpty);
     expect(preview.visibleDays.length, 2);
     expect(preview.visibleDays.first.activities.single.title, 'Coliseu');
-    expect(preview.summary.resolvedCoverImageUrl, 'https://example.com/roma.jpg');
+    expect(
+      preview.summary.resolvedCoverImageUrl,
+      'https://example.com/roma.jpg',
+    );
   });
 
   testWidgets('paid preview shows hero chips and never paywalls empty day 2', (
@@ -106,5 +104,87 @@ void main() {
     expect(find.text('Piazza Venezia'), findsNothing);
     expect(find.text('Adicionar hospedagem'), findsOneWidget);
   });
-}
 
+  testWidgets('transfer day splits into afternoon and night chips', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final trip = TripEntity(
+      id: 'trip-1',
+      userId: 'user-1',
+      title: 'Roma',
+      destination: 'Roma',
+      premiumUnlockedAt: DateTime.utc(2026, 1, 1),
+      preferences: {
+        'destinations': [
+          {
+            'name': 'Roma',
+            'arrivalDate': '2026-07-25',
+            'departureDate': '2026-07-28',
+          },
+          {
+            'name': 'Florença',
+            'arrivalDate': '2026-07-28',
+            'departureDate': '2026-07-30',
+          },
+        ],
+      },
+      days: [
+        TripDayEntity(
+          id: 'day-1',
+          tripId: 'trip-1',
+          dayNumber: 1,
+          date: DateTime.utc(2026, 7, 28),
+          items: const [
+            ItineraryItemEntity(
+              id: 'a1',
+              tripDayId: 'day-1',
+              title: 'Panteão',
+              order: 1,
+              period: 'TARDE',
+              cost: 0,
+            ),
+            ItineraryItemEntity(
+              id: 'a2',
+              tripDayId: 'day-1',
+              title: 'Jantar no Trastevere',
+              order: 2,
+              period: 'Jantar',
+              cost: 0,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PaidTripPreviewView(
+          trip: trip,
+          initialDayNumber: 1,
+          now: () => DateTime.utc(2026, 7, 1, 12),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Ter 28/07'), findsOneWidget);
+    expect(find.text('Ter 28/07 (Tarde)'), findsNothing);
+    expect(find.text('Ter 28/07 (Noite)'), findsNothing);
+    expect(find.text('Panteão'), findsOneWidget);
+    expect(find.text('Jantar no Trastevere'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('transfer-arrow')));
+    await tester.pump();
+    expect(find.text('Ter 28/07 (Tarde)'), findsOneWidget);
+    expect(find.text('Ter 28/07 (Noite)'), findsOneWidget);
+
+    await tester.tap(find.text('Ter 28/07 (Noite)'));
+    await tester.pump();
+    expect(find.text('Jantar no Trastevere'), findsOneWidget);
+    expect(find.text('Panteão'), findsNothing);
+  });
+}

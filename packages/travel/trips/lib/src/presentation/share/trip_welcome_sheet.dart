@@ -102,6 +102,8 @@ class TripWelcomeSheet extends StatelessWidget {
                   child: Text(
                     'Convite',
                     style: TwoGoTypography.headlineSmall.copyWith(
+                      fontSize: 24,
+                      color: const Color(0xFF353838),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -158,6 +160,7 @@ class TripWelcomeSheet extends StatelessWidget {
                             child: Text(
                               destination,
                               style: TwoGoTypography.headlineMedium.copyWith(
+                                fontSize: 36,
                                 color: TwoGoColors.contentInverse,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -168,6 +171,7 @@ class TripWelcomeSheet extends StatelessWidget {
                               dates,
                               textAlign: TextAlign.right,
                               style: TwoGoTypography.bodySmall.copyWith(
+                                fontSize: 14,
                                 color: TwoGoColors.contentInverse,
                               ),
                             ),
@@ -182,7 +186,8 @@ class TripWelcomeSheet extends StatelessWidget {
             Text.rich(
               TextSpan(
                 style: TwoGoTypography.bodyLarge.copyWith(
-                  color: TwoGoColors.contentPrimary,
+                  fontSize: 18,
+                  color: const Color(0xFF5C6160),
                   height: 1.4,
                 ),
                 children: [
@@ -209,7 +214,8 @@ class TripWelcomeSheet extends StatelessWidget {
               child: Text(
                 'Recusar',
                 style: TwoGoTypography.labelLarge.copyWith(
-                  color: TwoGoColors.error,
+                  fontSize: 16,
+                  color: const Color(0xFFC62F1B),
                   fontWeight: FontWeight.w600,
                 ),
               ),

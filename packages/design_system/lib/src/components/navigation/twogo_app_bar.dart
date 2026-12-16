@@ -60,7 +60,8 @@ class TwoGoAppBar extends StatelessWidget implements PreferredSizeWidget {
               ? Text(
                   title!,
                   style: TwoGoTypography.titleLarge.copyWith(
-                    color: TwoGoColors.contentPrimary,
+                    color: const Color(0xFF5C6160),
+                    fontSize: 18,
                   ),
                 )
               : null),

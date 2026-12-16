@@ -12,7 +12,9 @@ import 'package:twogo_trips/trips.dart';
 
 import '../debug/debug_preview_repository.dart';
 import '../di/app_dependencies.dart';
+import '../pages/expired_itineraries_route_page.dart';
 import '../pages/home_page.dart';
+import '../pages/new_dates_route_page.dart';
 import '../pages/launch_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/profile_page.dart';
@@ -306,6 +308,17 @@ class AppRouter {
           },
         ),
         // Q&A Form Course — root navigator, never under AppShell tab bar.
+        GoRoute(
+          path: '/planning/new-dates/:tripId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) {
+            final tripId = state.pathParameters['tripId']!;
+            return NewDatesRoutePage(
+              tripId: tripId,
+              dependencies: dependencies,
+            );
+          },
+        ),
         GoRoute(
           path: '/planning/wizard',
           parentNavigatorKey: rootNavigatorKey,
@@ -618,8 +631,8 @@ class AppRouter {
                         GoRoute(
                           path: 'expired-itineraries',
                           builder: (context, state) =>
-                              ExpiredItinerariesPage(
-                            onBack: () => context.pop(),
+                              ExpiredItinerariesRoutePage(
+                            repository: dependencies.tripsRepository,
                           ),
                         ),
                         GoRoute(

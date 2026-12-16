@@ -15,6 +15,8 @@ class PlanningCourseSheet extends StatelessWidget {
     this.confirmLabel = 'Continuar',
     this.cancelLabel = 'Cancelar',
     this.fullBleed = false,
+    this.titleFontSize,
+    this.bodyFontSize,
   });
 
   final String title;
@@ -22,6 +24,8 @@ class PlanningCourseSheet extends StatelessWidget {
   final String confirmLabel;
   final String cancelLabel;
   final bool fullBleed;
+  final double? titleFontSize;
+  final double? bodyFontSize;
 
   static Future<bool?> show(
     BuildContext context, {
@@ -30,6 +34,8 @@ class PlanningCourseSheet extends StatelessWidget {
     String confirmLabel = 'Continuar',
     String cancelLabel = 'Cancelar',
     bool fullBleed = false,
+    double? titleFontSize,
+    double? bodyFontSize,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -42,6 +48,8 @@ class PlanningCourseSheet extends StatelessWidget {
         confirmLabel: confirmLabel,
         cancelLabel: cancelLabel,
         fullBleed: fullBleed,
+        titleFontSize: titleFontSize,
+        bodyFontSize: bodyFontSize,
       ),
     );
   }
@@ -95,6 +103,7 @@ class PlanningCourseSheet extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: TwoGoTypography.headlineSmall.copyWith(
+                  fontSize: titleFontSize,
                   color: FormCourseTokens.black,
                   fontWeight: FontWeight.w700,
                 ),
@@ -111,6 +120,7 @@ class PlanningCourseSheet extends StatelessWidget {
                   body!,
                   textAlign: TextAlign.center,
                   style: TwoGoTypography.bodyMedium.copyWith(
+                    fontSize: bodyFontSize,
                     color: FormCourseTokens.label,
                   ),
                 ),

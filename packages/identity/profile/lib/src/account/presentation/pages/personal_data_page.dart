@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/account_profile.dart';
-import '../../profile_tokens.dart';
 import '../account_profile_cubit.dart';
 import '../widgets/profile_back_button.dart';
 
@@ -87,61 +86,54 @@ class _PersonalDataPageState extends State<PersonalDataPage> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  ProfileTokens.pageGutter,
-                  TwoGoSpacing.md,
-                  ProfileTokens.pageGutter,
-                  TwoGoSpacing.md,
-                ),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                 child: Container(
-                  padding: const EdgeInsets.all(TwoGoSpacing.md),
+                  height: 464,
+                  padding: const EdgeInsets.fromLTRB(24, 25, 24, 24),
                   decoration: BoxDecoration(
-                    color: TwoGoColors.surfacePrimary,
-                    borderRadius:
-                        BorderRadius.circular(ProfileTokens.cardRadius),
-                    border: Border.all(color: TwoGoColors.borderDefault),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFD6D3CF)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TwoGoTextField(
-                        label: 'Nome completo',
+                      _PersonalField(
+                        label: 'Nome completo:',
                         controller: _name,
                         errorText: _nameError,
-                        textInputAction: TextInputAction.next,
                         onChanged: (_) {
                           if (_nameError != null) {
                             setState(() => _nameError = null);
                           }
                         },
                       ),
-                      const SizedBox(height: ProfileTokens.fieldGap),
-                      TwoGoTextField(
+                      const SizedBox(height: 28),
+                      _PersonalField(
                         label: 'E-mail',
                         controller: _email,
                         enabled: false,
-                        keyboardType: TextInputType.emailAddress,
                       ),
-                      const SizedBox(height: ProfileTokens.fieldGap),
-                      TwoGoTextField(
-                        label: 'Telefone',
+                      const SizedBox(height: 28),
+                      _PersonalField(
+                        label: 'Telefone:',
                         controller: _phone,
                         hint: '(00) 9 1234 5678',
                         keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
                         inputFormatters: const [_PhoneInputFormatter()],
                       ),
-                      const SizedBox(height: ProfileTokens.fieldGap),
-                      TwoGoTextField(
-                        label: 'CPF',
+                      const SizedBox(height: 28),
+                      _PersonalField(
+                        label: 'CPF:',
                         controller: _cpf,
                         enabled: false,
-                        keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                           LengthLimitingTextInputFormatter(11),
                           const _CpfInputFormatter(),
                         ],
+                        fill: const Color(0xFFF2F5F4),
+                        valueColor: const Color(0xFF848A89),
                       ),
                     ],
                   ),
@@ -149,17 +141,85 @@ class _PersonalDataPageState extends State<PersonalDataPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                ProfileTokens.pageGutter,
-                0,
-                ProfileTokens.pageGutter,
-                TwoGoSpacing.lg,
-              ),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: TwoGoButton(text: 'Salvar', onPressed: _save),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PersonalField extends StatelessWidget {
+  const _PersonalField({
+    required this.label,
+    required this.controller,
+    this.enabled = true,
+    this.hint,
+    this.errorText,
+    this.onChanged,
+    this.keyboardType,
+    this.inputFormatters,
+    this.fill = const Color(0xFFF4F2EF),
+    this.valueColor = const Color(0xFF000000),
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final bool enabled;
+  final String? hint;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final Color fill;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 16,
+            color: Color(0xFF5C6160),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 52,
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            onChanged: onChanged,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            style: TextStyle(fontSize: 16, color: valueColor),
+            decoration: InputDecoration(
+              hintText: hint,
+              filled: true,
+              fillColor: fill,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              disabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              errorText: errorText,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

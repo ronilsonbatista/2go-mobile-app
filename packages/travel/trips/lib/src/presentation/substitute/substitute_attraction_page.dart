@@ -50,6 +50,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
   String? _error;
   String? _pendingTitle;
   final _query = TextEditingController();
+  final _searchFocus = FocusNode();
   Timer? _debounce;
   List<PlaceSearchResult> _searchHits = const [];
   var _searching = false;
@@ -60,12 +61,19 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
     super.initState();
     _load();
     _query.addListener(_onQueryChanged);
+    _searchFocus.addListener(_onSearchFocus);
+  }
+
+  void _onSearchFocus() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _query.removeListener(_onQueryChanged);
+    _searchFocus.removeListener(_onSearchFocus);
+    _searchFocus.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -227,7 +235,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
     final showSearchResults = query.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F6F3),
+      backgroundColor: const Color(0xFFF4F2EF),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -246,7 +254,8 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
         title: Text(
           'Substituir por',
           style: TwoGoTypography.titleMedium.copyWith(
-            color: TwoGoColors.contentSecondary,
+            color: const Color(0xFF5C6160),
+            fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -254,7 +263,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
               children: [
                 if (quota != null) _QuotaCard(quota: quota),
                 if (quota != null && !quota.canSubstitute)
@@ -282,6 +291,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                 Text(
                   'Atrações recomendadas',
                   style: TwoGoTypography.titleMedium.copyWith(
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -309,7 +319,8 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                               rating: alt.rating,
                               price: alt.priceLevelDisplay,
                               imageUrl: alt.imageUrl,
-                              enabled: quota?.canSubstitute == true &&
+                              enabled:
+                                  quota?.canSubstitute == true &&
                                   _pendingTitle == null,
                               pending: _pendingTitle == alt.title,
                               onTap: () => _substituteAlternative(alt),
@@ -341,27 +352,34 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                     ),
                   ],
                 ),
-                TextField(
-                  controller: _query,
-                  decoration: InputDecoration(
-                    hintText: '',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: const Color(0xFFF3EFD9),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFF8A8F3C)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFF8A8F3C)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF8A8F3C),
-                        width: 1.4,
+                SizedBox(
+                  height: 52,
+                  child: TextField(
+                    controller: _query,
+                    focusNode: _searchFocus,
+                    style: const TextStyle(fontSize: 16),
+                    decoration: InputDecoration(
+                      hintText: '',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: _searchFocus.hasFocus
+                          ? const Color(0xFFF8FBE3)
+                          : const Color(0xFFF4F2EF),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF848A89)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF848A89)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF8EA500),
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -397,7 +415,8 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                           price: hit.priceLevelDisplay,
                           imageUrl: hit.iconUrl,
                           wide: true,
-                          enabled: quota?.canSubstitute == true &&
+                          enabled:
+                              quota?.canSubstitute == true &&
                               _pendingTitle == null,
                           pending: _pendingTitle == hit.name,
                           onTap: () => _substitutePlace(hit),
@@ -550,7 +569,8 @@ class _AttractionPickCard extends StatelessWidget {
           onTap: enabled ? onTap : null,
           borderRadius: BorderRadius.circular(14),
           child: SizedBox(
-            width: wide ? null : 260,
+            width: wide ? null : 328,
+            height: 84,
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Row(
@@ -558,8 +578,8 @@ class _AttractionPickCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: SizedBox(
-                      width: 56,
-                      height: 56,
+                      width: 60,
+                      height: 60,
                       child: imageUrl != null && imageUrl!.isNotEmpty
                           ? Image.network(
                               imageUrl!,
@@ -580,6 +600,7 @@ class _AttractionPickCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TwoGoTypography.titleSmall.copyWith(
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

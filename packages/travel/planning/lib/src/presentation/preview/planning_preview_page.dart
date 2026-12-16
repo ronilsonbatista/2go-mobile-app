@@ -8,6 +8,9 @@ import 'bloc/planning_preview_bloc.dart';
 import 'bloc/planning_preview_event.dart';
 import 'bloc/planning_preview_state.dart';
 import 'widgets/planning_preview_countdown.dart';
+import '../../domain/day_split.dart';
+import '../map/day_map_page.dart';
+import '../map/navigate_place_sheet.dart';
 import 'widgets/planning_preview_day_chips.dart';
 import 'widgets/planning_preview_upsell_banner.dart';
 import 'widgets/planning_timeline_item.dart';
@@ -69,6 +72,7 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   ImageProvider? _resolvedHeroImage;
   ImageProvider? _resolvedHeroFallback;
   String? _heroResolutionKey;
+  String? _selectedHalf;
 
   @override
   void initState() {
@@ -116,20 +120,29 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   }
 
   void _openMapForDay(PlanningVisibleDay? day) {
-    if (day == null || widget.onOpenUrl == null) return;
-    PlanningVisibleActivity? withCoords;
-    for (final a in day.activities) {
-      if (a.latitude != null && a.longitude != null) {
-        withCoords = a;
-        break;
-      }
-    }
-    final link = PlanningTimelineItem.mapUrl(
-      latitude: withCoords?.latitude,
-      longitude: withCoords?.longitude,
+    if (day == null) return;
+    final preview = _bloc.state;
+    if (preview is! PlanningPreviewLoadedState) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DayMapPage(
+          destinationName: _destinationName(preview.preview.summary),
+          preview: preview.preview,
+          initialDayNumber: day.dayNumber,
+          splitDates: transferSplitDates(preview.preview.summary.destinations),
+          initialHalf: _selectedHalf,
+          onStopTap: (stop) {
+            NavigatePlaceSheet.show(
+              context,
+              address: stop.address ?? stop.title,
+              latitude: stop.latitude,
+              longitude: stop.longitude,
+              onOpenUrl: widget.onOpenUrl,
+            );
+          },
+        ),
+      ),
     );
-    final uri = link == null ? null : Uri.tryParse(link);
-    if (uri != null) widget.onOpenUrl!(uri);
   }
 
   String _destinationName(PlanningPreviewSummary summary) {
@@ -159,10 +172,7 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
       }
     }
 
-    final resolution = resolvePreviewCover(
-      summary: summary,
-      catalog: catalog,
-    );
+    final resolution = resolvePreviewCover(summary: summary, catalog: catalog);
     if (!mounted) return;
 
     ImageProvider? primary;
@@ -170,7 +180,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     final url = resolution?.networkUrl?.trim();
     final asset = resolution?.toAssetImageProvider();
     if (url != null && url.isNotEmpty) {
-      primary = widget.coverImageProviderBuilder?.call(url) ?? NetworkImage(url);
+      primary =
+          widget.coverImageProviderBuilder?.call(url) ?? NetworkImage(url);
       fallback = asset;
     } else {
       primary = asset ?? resolution?.toImageProvider();
@@ -282,7 +293,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                   coverImageFallback: _resolvedHeroFallback,
                   coverImageUrl: summary.resolvedCoverImageUrl,
                   destinationName: destinationName,
-                  onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
+                  onBack:
+                      widget.onBack ?? () => Navigator.of(context).maybePop(),
                   coverImageProviderBuilder: widget.coverImageProviderBuilder,
                   onShare: widget.onShare,
                 ),
@@ -316,13 +328,22 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                       PlanningPreviewDayChips(
                         preview: preview,
                         selectedDayNumber: selectedDay,
+                        splitDates: transferSplitDates(summary.destinations),
+                        selectedHalf: _selectedHalf,
                         onSelectDay: (day) {
+                          setState(() => _selectedHalf = null);
                           _bloc.add(SelectPreviewDayEvent(dayNumber: day));
+                        },
+                        onSelectHalf: (day, half) {
+                          setState(() => _selectedHalf = half);
                         },
                       ),
                       const SizedBox(height: TwoGoSpacing.md),
                       if (visibleDayMatch != null)
-                        _buildTimelineList(visibleDayMatch)
+                        _buildTimelineList(
+                          visibleDayMatch,
+                          summary.destinations,
+                        )
                       else
                         _buildLockedDayCard(lockedDayMatch),
                       const SizedBox(height: 96),
@@ -353,14 +374,21 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     );
   }
 
-  Widget _buildTimelineList(PlanningVisibleDay day) {
-    final activities = [...day.activities]
-      ..sort((a, b) => a.order.compareTo(b.order));
+  Widget _buildTimelineList(
+    PlanningVisibleDay day,
+    List<dynamic> destinations,
+  ) {
+    final half =
+        transferSplitDates(destinations).contains(dayDateKey(day.date) ?? '')
+        ? _selectedHalf
+        : null;
+    final activities = [
+      for (final activity in day.activities)
+        if (activityMatchesHalf(activity, half)) activity,
+    ]..sort((a, b) => a.order.compareTo(b.order));
 
     final children = <Widget>[
-      PlanningLodgingTimelineItem(
-        onTap: widget.onAddLodging,
-      ),
+      PlanningLodgingTimelineItem(onTap: widget.onAddLodging),
     ];
 
     for (var i = 0; i < activities.length; i++) {
@@ -386,8 +414,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                 },
           onRecommendationsTap: activity.isMeal
               ? () {
-                  final open = widget.onMealRecommendationsTap ??
-                      widget.onActivityTap;
+                  final open =
+                      widget.onMealRecommendationsTap ?? widget.onActivityTap;
                   open?.call(activity);
                 }
               : null,
@@ -442,7 +470,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
               color: TwoGoColors.neutral900,
             ),
           ),
-          if (lockedDay?.date != null && lockedDay!.date!.trim().isNotEmpty) ...[
+          if (lockedDay?.date != null &&
+              lockedDay!.date!.trim().isNotEmpty) ...[
             const SizedBox(height: TwoGoSpacing.xs),
             Text(
               PlanningPreviewDayChips.formatDayChipLabel(
@@ -630,8 +659,9 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (iconColor ?? TwoGoColors.neutral900)
-        .withValues(alpha: enabled ? 1 : 0.38);
+    final color = (iconColor ?? TwoGoColors.neutral900).withValues(
+      alpha: enabled ? 1 : 0.38,
+    );
     return Opacity(
       opacity: enabled ? 1 : 0.72,
       child: Material(
@@ -642,11 +672,7 @@ class _RoundIconButton extends StatelessWidget {
           onTap: enabled ? onPressed : null,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Icon(
-              icon,
-              size: 18,
-              color: color,
-            ),
+            child: Icon(icon, size: 18, color: color),
           ),
         ),
       ),

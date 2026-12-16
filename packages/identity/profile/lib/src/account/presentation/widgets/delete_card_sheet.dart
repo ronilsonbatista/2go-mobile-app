@@ -54,14 +54,15 @@ class DeleteCardSheet extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     style: TwoGoTypography.headlineSmall.copyWith(
-                      color: TwoGoColors.contentPrimary,
+                      fontSize: 24,
+                      color: const Color(0xFF000000),
                       fontWeight: FontWeight.w700,
                     ),
                     children: [
                       const TextSpan(text: 'Deseja excluir o cartão com o final '),
                       TextSpan(
                         text: mask,
-                        style: const TextStyle(color: ProfileTokens.accentOrange),
+                        style: const TextStyle(color: Color(0xFFC62F1B)),
                       ),
                       const TextSpan(text: '?'),
                     ],
@@ -71,17 +72,17 @@ class DeleteCardSheet extends StatelessWidget {
               ),
               const SizedBox(height: TwoGoSpacing.lg),
               SizedBox(
-                width: double.infinity,
+                width: 338,
                 height: 52,
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(true),
                   style: FilledButton.styleFrom(
-                    backgroundColor: ProfileTokens.destructiveSoft,
-                    foregroundColor: ProfileTokens.destructiveInk,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(TwoGoRadius.full),
-                    ),
-                    textStyle: TwoGoTypography.titleMedium.copyWith(
+                    backgroundColor: const Color(0xFFFFDCD6),
+                    foregroundColor: const Color(0xFFC62F1B),
+                    side: const BorderSide(color: Color(0xFFC62F1B), width: 1.5),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -94,7 +95,8 @@ class DeleteCardSheet extends StatelessWidget {
                 child: Text(
                   'Cancelar',
                   style: TwoGoTypography.titleMedium.copyWith(
-                    color: TwoGoColors.contentPrimary,
+                    fontSize: 16,
+                    color: const Color(0xFF000000),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

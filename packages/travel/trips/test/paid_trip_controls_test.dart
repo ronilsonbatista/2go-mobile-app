@@ -295,6 +295,9 @@ void main() {
 
     await tester.tap(find.text('Adicionar hospedagem'));
     await _settleSheet(tester);
+    expect(find.text('Hospedagem'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Adicionar hospedagem'));
+    await _settleSheet(tester);
     expect(find.text('Carregando'), findsNothing);
     await tester.enterText(
       find.byKey(const Key('accommodation-name')),
@@ -517,7 +520,7 @@ void main() {
     expect(find.text('12:00-23:00'), findsOneWidget);
     expect(find.textContaining('€'), findsNothing);
 
-    await tester.tap(find.text('Filtrar'));
+    await tester.tap(find.text('Almoço'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jantar'));
     await tester.pumpAndSettle();

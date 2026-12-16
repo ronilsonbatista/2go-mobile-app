@@ -225,7 +225,7 @@ void main() {
     expect(sheet.fullBleed, isTrue);
   });
 
-  testWidgets('Onde dates render short dd/MM without truncation', (
+  testWidgets('Onde dates render long month without truncation', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -248,9 +248,8 @@ void main() {
       ),
     );
 
-    expect(find.text('26/11 - 9:00'), findsOneWidget);
-    expect(find.text('30/11 - 18:00'), findsOneWidget);
-    expect(find.textContaining('novembro'), findsNothing);
+    expect(find.text('26 de novembro - 9:00'), findsOneWidget);
+    expect(find.text('30 de novembro - 18:00'), findsOneWidget);
   });
 
   testWidgets('delete sheet asks realmente excluir', (tester) async {

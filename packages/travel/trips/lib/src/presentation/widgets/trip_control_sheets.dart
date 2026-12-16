@@ -2,12 +2,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_places/places.dart';
+import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/itinerary_item_entity.dart';
+import '../../domain/meal_recommendation_filter.dart';
 import '../../domain/paid_trip_controls.dart';
 import '../../domain/repositories/trips_repository.dart';
 import '../substitute/substitute_attraction_page.dart';
 import 'alternatives_filter_sheet.dart';
+import 'meal_recommendation_filter_sheet.dart';
 
 /// Ações da viagem paga. Sem este objeto a tela só mostra o que o GET já trouxe.
 class TripControls {
@@ -813,6 +816,7 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
   late String? _targetId;
   var _busy = false;
   String? _selectedPlaceId;
+  MealRecommendationFilter _mealFilter = MealRecommendationFilter.empty;
 
   static const _periodOptions = ['Café', 'Almoço', 'Jantar'];
 
@@ -879,6 +883,43 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
     return (match.isNotEmpty ? match.first : widget.items.first).id;
   }
 
+  Future<void> _pickPeriod() async {
+    final next = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final period in _periodOptions)
+                ListTile(
+                  title: Text(period),
+                  trailing: period == _periodLabel
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => Navigator.pop(ctx, period),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (next != null && next != _periodLabel) {
+      await _load(next);
+    }
+  }
+
+  Future<void> _openMealFilters() async {
+    final meals = _result?.recommendations ?? const <MealRecommendation>[];
+    final next = await showMealRecommendationFilterSheet(
+      context,
+      initial: _mealFilter,
+      locations: MealRecommendationFilter.locationOptions(meals),
+    );
+    if (next == null || !mounted) return;
+    setState(() => _mealFilter = next);
+  }
+
   Future<void> _load(String period) async {
     setState(() {
       _loading = true;
@@ -942,23 +983,76 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
     }
   }
 
+  PlanningPreview _mealMapPreview(List<MealRecommendation> meals) {
+    return PlanningPreview(
+      id: widget.dayId,
+      status: GuestJourneyStatus.paid,
+      summary: PlanningPreviewSummary(
+        destinations: [
+          {'name': _result?.destination ?? _periodLabel},
+        ],
+        totalDays: 1,
+      ),
+      policy: const PlanningPreviewPolicy(
+        visibleDayCount: 1,
+        autoPaywallDelaySeconds: 0,
+      ),
+      visibleDays: [
+        PlanningVisibleDay(
+          dayNumber: 1,
+          destination: _result?.destination ?? '',
+          title: _periodLabel,
+          activities: [
+            for (var i = 0; i < meals.length; i++)
+              PlanningVisibleActivity(
+                title: meals[i].name ?? 'Restaurante',
+                category: 'RESTAURANT',
+                cost: 0,
+                order: i,
+                location: meals[i].address,
+                latitude: meals[i].latitude,
+                longitude: meals[i].longitude,
+                sourceType: meals[i].source ?? 'PLACES',
+              ),
+          ],
+        ),
+      ],
+      lockedDays: const [],
+      unlockOffer: const PlanningUnlockOffer(
+        code: 'PAID',
+        name: 'Roteiro completo',
+        price: 0,
+        amount: 0,
+        currency: 'BRL',
+        days: 0,
+        tier: '',
+        available: false,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final result = _result;
     final asset = MealTypeAssets.resolve(title: _periodLabel);
     return Scaffold(
-      backgroundColor: TwoGoColors.backgroundSecondary,
+      backgroundColor: const Color(0xFFF4F2EF),
       appBar: AppBar(
-        backgroundColor: TwoGoColors.backgroundSecondary,
+        backgroundColor: const Color(0xFFF4F2EF),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          _periodLabel,
-          style: TwoGoTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.w700,
+        title: GestureDetector(
+          onTap: _pickPeriod,
+          child: Text(
+            _periodLabel,
+            style: TwoGoTypography.titleMedium.copyWith(
+              fontSize: 18,
+              color: const Color(0xFF5C6160),
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         centerTitle: true,
@@ -966,7 +1060,26 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          // Map surface deferred — list remains primary select path.
+          final meals = (_result?.recommendations ?? const <MealRecommendation>[])
+              .where(_mealFilter.matches)
+              .toList();
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DayMapPage(
+                destinationName: _result?.destination ?? _periodLabel,
+                preview: _mealMapPreview(meals),
+                initialDayNumber: 1,
+                onStopTap: (stop) {
+                  NavigatePlaceSheet.show(
+                    context,
+                    address: stop.address ?? stop.title,
+                    latitude: stop.latitude,
+                    longitude: stop.longitude,
+                  );
+                },
+              ),
+            ),
+          );
         },
         backgroundColor: TwoGoColors.neutral900,
         foregroundColor: TwoGoColors.neutral0,
@@ -978,9 +1091,9 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              TwoGoSpacing.lg,
+              24,
               TwoGoSpacing.sm,
-              TwoGoSpacing.lg,
+              24,
               0,
             ),
             child: Row(
@@ -989,37 +1102,17 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
                   child: Text(
                     'Recomendações',
                     style: TwoGoTypography.titleLarge.copyWith(
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
                 TextButton(
-                  onPressed: () async {
-                    final next = await showModalBottomSheet<String>(
-                      context: context,
-                      builder: (ctx) {
-                        return SafeArea(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final period in _periodOptions)
-                                ListTile(
-                                  title: Text(period),
-                                  trailing: period == _periodLabel
-                                      ? const Icon(Icons.check)
-                                      : null,
-                                  onTap: () => Navigator.pop(ctx, period),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
-                    );
-                    if (next != null && next != _periodLabel) {
-                      await _load(next);
-                    }
-                  },
-                  child: const Text('Filtrar'),
+                  onPressed: _openMealFilters,
+                  child: const Text(
+                    'Filtrar',
+                    style: TextStyle(fontSize: 16, color: Color(0xFF000000)),
+                  ),
                 ),
               ],
             ),
@@ -1055,8 +1148,14 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
                         ),
                       if (result == null || result.recommendations.isEmpty)
                         const Text('Nenhuma sugestão nesta resposta.')
+                      else if (result.recommendations
+                          .where(_mealFilter.matches)
+                          .isEmpty)
+                        const Text('Nenhuma sugestão nesta resposta.')
                       else
-                        for (final meal in result.recommendations)
+                        for (final meal in result.recommendations.where(
+                          _mealFilter.matches,
+                        ))
                           _RecommendationCard(
                             meal: meal,
                             asset: asset,
@@ -1112,20 +1211,25 @@ class _RecommendationCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: TwoGoSpacing.sm),
       child: Material(
         color: TwoGoColors.neutral0,
-        borderRadius: BorderRadius.circular(TwoGoRadius.medium),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TwoGoRadius.medium),
+          side: const BorderSide(color: Color(0xFFDEE0E0)),
+        ),
         child: InkWell(
           onTap: busy || name.isEmpty ? null : onSelect,
           borderRadius: BorderRadius.circular(TwoGoRadius.medium),
-          child: Padding(
-            padding: const EdgeInsets.all(TwoGoSpacing.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 114),
+            child: Padding(
+            padding: const EdgeInsets.all(12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(TwoGoRadius.small),
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 60,
+                    height: 60,
                     child: image != null && image.isNotEmpty
                         ? Image(
                             image: imageProviderBuilder?.call(image) ??
@@ -1155,6 +1259,7 @@ class _RecommendationCard extends StatelessWidget {
                             child: Text(
                               name,
                               style: TwoGoTypography.titleSmall.copyWith(
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1182,13 +1287,14 @@ class _RecommendationCard extends StatelessWidget {
                           if (meal.rating != null) ...[
                             const Icon(
                               Icons.star_rounded,
-                              size: 16,
-                              color: Color(0xFFF5C518),
+                              size: 14,
+                              color: Color(0xFFFCB900),
                             ),
                             const SizedBox(width: 2),
                             Text(
                               meal.rating!.toStringAsFixed(1),
                               style: TwoGoTypography.labelSmall.copyWith(
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1198,6 +1304,7 @@ class _RecommendationCard extends StatelessWidget {
                             Text(
                               price,
                               style: TwoGoTypography.labelSmall.copyWith(
+                                fontSize: 14,
                                 color: TwoGoColors.info,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1218,7 +1325,8 @@ class _RecommendationCard extends StatelessWidget {
                               child: Text(
                                 cuisine,
                                 style: TwoGoTypography.labelSmall.copyWith(
-                                  color: TwoGoColors.contentSecondary,
+                                  fontSize: 14,
+                                  color: const Color(0xFF807E7A),
                                 ),
                               ),
                             ),
@@ -1239,7 +1347,8 @@ class _RecommendationCard extends StatelessWidget {
                               child: Text(
                                 hours,
                                 style: TwoGoTypography.labelSmall.copyWith(
-                                  color: TwoGoColors.contentSecondary,
+                                  fontSize: 14,
+                                  color: const Color(0xFF8EA500),
                                 ),
                               ),
                             ),
@@ -1251,6 +1360,7 @@ class _RecommendationCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

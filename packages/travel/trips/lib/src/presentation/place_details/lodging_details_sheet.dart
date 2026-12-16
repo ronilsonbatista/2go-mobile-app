@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/trip_accommodation.dart';
 import '../../domain/place_details_view_data.dart';
@@ -55,34 +55,13 @@ class LodgingDetailsSheet extends StatelessWidget {
 
   bool get _showName => data.kind == PlaceDetailsKind.hotel;
 
-  void _openDirections(BuildContext context) {
-    final maps = data.mapsUri?.trim();
-    if (maps != null && maps.isNotEmpty) {
-      final uri = Uri.tryParse(maps);
-      if (uri != null) {
-        onOpenUrl?.call(uri);
-        return;
-      }
-    }
-    if (data.latitude != null && data.longitude != null) {
-      final uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1'
-        '&destination=${data.latitude},${data.longitude}',
-      );
-      onOpenUrl?.call(uri);
-    }
-  }
-
-  Future<void> _copyAddress(BuildContext context) async {
-    final address = data.address?.trim();
-    if (address == null || address.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: address));
-    if (!context.mounted) return;
-    TwoGoSnackbar.show(
+  void _openNavigateSheet(BuildContext context) {
+    NavigatePlaceSheet.show(
       context,
-      message: 'Endereço copiado',
-      variant: TwoGoSnackbarVariant.success,
-      duration: const Duration(seconds: 2),
+      address: data.address,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      onOpenUrl: onOpenUrl,
     );
   }
 
@@ -97,7 +76,7 @@ class LodgingDetailsSheet extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,8 +87,9 @@ class LodgingDetailsSheet extends StatelessWidget {
                   child: Text(
                     'Detalhes',
                     style: TwoGoTypography.titleLarge.copyWith(
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: PlaceDetailsTokens.ink,
+                      color: const Color(0xFF353838),
                     ),
                   ),
                 ),
@@ -132,7 +112,7 @@ class LodgingDetailsSheet extends StatelessWidget {
             _LodgingMapBlock(
               data: data,
               imageProviderBuilder: imageProviderBuilder,
-              onDirections: () => _openDirections(context),
+              onDirections: () => _openNavigateSheet(context),
             ),
             const SizedBox(height: 16),
             _LodgingInfoCard(
@@ -141,7 +121,7 @@ class LodgingDetailsSheet extends StatelessWidget {
               address: address,
               onCopy: address == null || address.isEmpty
                   ? null
-                  : () => _copyAddress(context),
+                  : () => _openNavigateSheet(context),
             ),
             const SizedBox(height: 20),
             OutlinedButton(
@@ -158,6 +138,7 @@ class LodgingDetailsSheet extends StatelessWidget {
               child: Text(
                 'Alterar hospedagem',
                 style: TwoGoTypography.labelLarge.copyWith(
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -194,30 +175,31 @@ class _LodgingMapBlock extends StatelessWidget {
         if (onDirections != null &&
             (data.latitude != null || (data.mapsUri?.isNotEmpty ?? false)))
           Positioned(
-            right: 12,
-            bottom: 12,
+            right: 8,
+            bottom: 8,
             child: Material(
               color: PlaceDetailsTokens.ink,
               borderRadius: BorderRadius.circular(24),
               child: InkWell(
                 onTap: onDirections,
                 borderRadius: BorderRadius.circular(24),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Text(
-                    'Obter direções',
-                    style: TwoGoTypography.labelLarge.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                child: const SizedBox(
+                    width: 128,
+                    height: 38,
+                    child: Center(
+                      child: Text(
+                        'Obter direções',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
       ],
     );
   }
@@ -255,6 +237,7 @@ class _LodgingInfoCard extends StatelessWidget {
                   Text(
                     name,
                     style: TwoGoTypography.titleMedium.copyWith(
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: PlaceDetailsTokens.ink,
                     ),
@@ -266,6 +249,7 @@ class _LodgingInfoCard extends StatelessWidget {
                   Text(
                     address!,
                     style: TwoGoTypography.bodyMedium.copyWith(
+                      fontSize: 14,
                       color: PlaceDetailsTokens.muted,
                     ),
                   ),

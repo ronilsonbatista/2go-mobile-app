@@ -85,14 +85,15 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
         title: Text(
           'Adicionar hospedagem',
           style: TwoGoTypography.titleMedium.copyWith(
-            color: TwoGoColors.contentPrimary,
+            color: const Color(0xFF5C6160),
+            fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -102,11 +103,12 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
                 longitude: c.longitude,
               ),
               const SizedBox(height: TwoGoSpacing.lg),
-              const Text('🏨', style: TextStyle(fontSize: 28)),
+              const Text('🏨', style: TextStyle(fontSize: 24)),
               const SizedBox(height: TwoGoSpacing.sm),
               Text(
                 c.name,
                 style: TwoGoTypography.headlineSmall.copyWith(
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -115,7 +117,8 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
                 Text(
                   c.address!,
                   style: TwoGoTypography.bodyMedium.copyWith(
-                    color: TwoGoColors.contentSecondary,
+                    fontSize: 16,
+                    color: const Color(0xFF5C6160),
                   ),
                 ),
               ],
@@ -140,7 +143,8 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
                 child: Text(
                   'Alterar hospedagem',
                   style: TwoGoTypography.titleMedium.copyWith(
-                    color: TwoGoColors.contentPrimary,
+                    fontSize: 16,
+                    color: const Color(0xFF000000),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -201,8 +205,8 @@ class _MapPreview extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: AspectRatio(
-        aspectRatio: 16 / 10,
+      child: SizedBox(
+        height: 200,
         child: Stack(
           fit: StackFit.expand,
           children: [

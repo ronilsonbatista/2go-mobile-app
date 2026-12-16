@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../tokens/colors.dart';
-import '../../tokens/radius.dart';
-import '../../tokens/sizing.dart';
 import '../../tokens/spacing.dart';
 import '../../tokens/typography.dart';
 import '../indicators/twogo_loading_indicator.dart';
@@ -15,6 +13,8 @@ class TwoGoButton extends StatelessWidget {
   final TwoGoButtonVariant variant;
   final bool loading;
   final bool fullWidth;
+  final double? height;
+  final double? fontSize;
   final Widget? leadingIcon;
   final Widget? trailingIcon;
 
@@ -25,6 +25,8 @@ class TwoGoButton extends StatelessWidget {
     this.variant = TwoGoButtonVariant.primary,
     this.loading = false,
     this.fullWidth = true,
+    this.height,
+    this.fontSize,
     Widget? leadingIcon,
     IconData? icon,
     this.trailingIcon,
@@ -98,7 +100,8 @@ class TwoGoButton extends StatelessWidget {
               text,
               style: TwoGoTypography.labelLarge.copyWith(
                 color: foregroundColor,
-                fontWeight: FontWeight.bold,
+                fontSize: fontSize ?? 16,
+                fontWeight: FontWeight.w700,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -121,16 +124,16 @@ class TwoGoButton extends StatelessWidget {
       elevation: 0,
       minimumSize: Size(
         fullWidth ? double.infinity : 0,
-        TwoGoSizing.buttonHeight,
+        height ?? 56,
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: TwoGoSpacing.lg,
         vertical: TwoGoSpacing.sm,
       ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: TwoGoRadius.borderLarge,
-      ),
-      side: borderSide,
+        shape: const StadiumBorder(),
+      side: variant == TwoGoButtonVariant.primary && !isDisabled
+          ? const BorderSide(color: Color(0xFF95A425), width: 2)
+          : borderSide,
     );
 
     Widget result = ElevatedButton(

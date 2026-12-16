@@ -19,6 +19,7 @@ export 'src/domain/repositories/trips_repository.dart';
 export 'src/domain/trip_share_models.dart';
 export 'src/domain/trip_to_planning_preview.dart';
 export 'src/presentation/bloc/trips_cubit.dart';
+export 'src/presentation/place_details/empty_lodging_details_sheet.dart';
 export 'src/presentation/place_details/lodging_details_sheet.dart';
 export 'src/presentation/place_details/place_details_page.dart';
 export 'src/presentation/place_details/place_details_sheet.dart';

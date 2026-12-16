@@ -117,7 +117,8 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
           child: IgnorePointer(
             child: Text(
               current.caption,
-              style: TwoGoTypography.titleMedium.copyWith(
+                style: TwoGoTypography.titleMedium.copyWith(
+                fontSize: 12,
                 color: TwoGoColors.neutral0,
                 fontWeight: FontWeight.w500,
                 shadows: const [

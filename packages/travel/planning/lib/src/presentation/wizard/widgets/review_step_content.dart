@@ -22,10 +22,15 @@ class ReviewStepContent extends StatelessWidget {
   final List<PlanningDestination> destinations;
   final PlanningTravelers travelers;
   final List<PlanningInterest> interests;
+
   /// Kept for wizard wiring; course Revisao screenshots omit horário row.
   final PlanningActivityWindow activityWindow;
   final String? budgetLevel;
   final ValueChanged<int> onEditSection;
+
+  /// New-dates review shows only the dollar glyphs, without “Toque para editar”.
+  final bool showEditHint;
+  final bool showBudgetLabel;
 
   const ReviewStepContent({
     super.key,
@@ -35,6 +40,8 @@ class ReviewStepContent extends StatelessWidget {
     required this.activityWindow,
     required this.budgetLevel,
     required this.onEditSection,
+    this.showEditHint = true,
+    this.showBudgetLabel = true,
   });
 
   static const _months = [
@@ -90,25 +97,26 @@ class ReviewStepContent extends StatelessWidget {
   }
 
   int get _tripDays => TripDurationPricing.daysFromDestinationRanges(
-        destinations.map((d) => (d.arrivalDate, d.departureDate)),
-      );
+    destinations.map((d) => (d.arrivalDate, d.departureDate)),
+  );
 
-  String get _estimatedPriceLabel =>
-      TripDurationPricing.formatBrl(TripDurationPricing.amountForDays(_tripDays));
+  String get _estimatedPriceLabel => TripDurationPricing.formatBrl(
+    TripDurationPricing.amountForDays(_tripDays),
+  );
 
   @override
   Widget build(BuildContext context) {
     final budget = PlanningBudgetOption.fromRaw(budgetLevel);
-    final showEditHint = destinations.isNotEmpty;
+    final showEditHint = this.showEditHint && destinations.isNotEmpty;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: FormCourseTokens.pageGutter),
+      padding: const EdgeInsets.symmetric(
+        horizontal: FormCourseTokens.pageGutter,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionLabel(
-            destinations.length > 1 ? 'Destinos' : 'Destino',
-          ),
+          _SectionLabel(destinations.length > 1 ? 'Destinos' : 'Destino'),
           const SizedBox(height: FormCourseTokens.labelToCardGap),
           _SummaryCard(
             onTap: () => onEditSection(1),
@@ -135,13 +143,9 @@ class ReviewStepContent extends StatelessWidget {
           // Labels row + equal-height cards (design: Viajantes | Estilo).
           Row(
             children: [
-              Expanded(
-                child: _SectionLabel('Viajantes'),
-              ),
+              Expanded(child: _SectionLabel('Viajantes')),
               const SizedBox(width: FormCourseTokens.cardGutter),
-              Expanded(
-                child: _SectionLabel('Estilo de viagem'),
-              ),
+              Expanded(child: _SectionLabel('Estilo de viagem')),
             ],
           ),
           const SizedBox(height: FormCourseTokens.labelToCardGap),
@@ -196,14 +200,16 @@ class ReviewStepContent extends StatelessWidget {
                       children: [
                         if (budget != null) ...[
                           FormEstiloDollarGlyph(count: budget.symbol.length),
-                          const SizedBox(height: TwoGoSpacing.xxs),
-                          Text(
-                            budget.label,
-                            style: TwoGoTypography.bodyMedium.copyWith(
-                              color: FormCourseTokens.black,
-                              fontWeight: FontWeight.w600,
+                          if (showBudgetLabel) ...[
+                            const SizedBox(height: TwoGoSpacing.xxs),
+                            Text(
+                              budget.label,
+                              style: TwoGoTypography.bodyMedium.copyWith(
+                                color: FormCourseTokens.black,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
+                          ],
                         ] else
                           Text(
                             '—',
@@ -387,13 +393,13 @@ class _DestinationSummary extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: FormCourseTokens.ink,
-                        borderRadius:
-                            BorderRadius.circular(TwoGoRadius.full),
+                        borderRadius: BorderRadius.circular(TwoGoRadius.full),
                       ),
                       child: Text(
                         '💡 Toque para editar',
                         style: TwoGoTypography.labelSmall.copyWith(
                           color: FormCourseTokens.surface,
+                          fontSize: 14,
                         ),
                       ),
                     ),

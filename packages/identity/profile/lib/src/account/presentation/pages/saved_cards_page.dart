@@ -66,51 +66,109 @@ class SavedCardsPage extends StatelessWidget {
   }
 }
 
-class _SavedCardTile extends StatelessWidget {
+class _SavedCardTile extends StatefulWidget {
   const _SavedCardTile({required this.card, required this.onDelete});
 
   final SavedCard card;
   final VoidCallback onDelete;
 
   @override
+  State<_SavedCardTile> createState() => _SavedCardTileState();
+}
+
+class _SavedCardTileState extends State<_SavedCardTile> {
+  /// Modal PDF shifts the label from x=48 to x=162 and puts the trash at x=51.
+  static const double _reveal = 114;
+  double _dx = 0;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.md),
-      decoration: BoxDecoration(
-        color: TwoGoColors.surfacePrimary,
-        borderRadius: BorderRadius.circular(ProfileTokens.cardRadius),
-        border: Border.all(color: TwoGoColors.borderDefault),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    card.maskedLabel,
-                    style: TwoGoTypography.titleMedium.copyWith(
-                      color: TwoGoColors.contentSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+    final open = _dx > _reveal / 2;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(ProfileTokens.cardRadius),
+      child: SizedBox(
+        height: 65,
+        child: Stack(
+          children: [
+            if (open)
+              Positioned(
+                left: 27,
+                top: 22,
+                child: IconButton(
+                  onPressed: widget.onDelete,
+                  tooltip: 'Excluir cartão',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 18,
+                    height: 20,
+                  ),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 20,
+                    color: Color(0xFFC62F1B),
                   ),
                 ),
-                const SizedBox(width: TwoGoSpacing.xs),
-                _BrandMark(brand: card.brand),
-              ],
+              ),
+            Transform.translate(
+              offset: Offset(_dx, 0),
+              child: GestureDetector(
+                onHorizontalDragUpdate: (details) {
+                  setState(() {
+                    _dx = (_dx + details.delta.dx).clamp(0, _reveal);
+                  });
+                },
+                onHorizontalDragEnd: (_) {
+                  setState(() => _dx = _dx > _reveal / 2 ? _reveal : 0);
+                },
+                child: Container(
+                  height: 65,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TwoGoSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TwoGoColors.surfacePrimary,
+                    borderRadius: BorderRadius.circular(
+                      ProfileTokens.cardRadius,
+                    ),
+                    border: Border.all(color: const Color(0xFFD6D3CF)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                widget.card.maskedLabel,
+                                style: TwoGoTypography.titleMedium.copyWith(
+                                  color: const Color(0xFF848A89),
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: TwoGoSpacing.xs),
+                            _BrandMark(brand: widget.card.brand),
+                          ],
+                        ),
+                      ),
+                      if (!open)
+                        IconButton(
+                          onPressed: widget.onDelete,
+                          tooltip: 'Excluir cartão',
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Color(0xFFC62F1B),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: onDelete,
-            tooltip: 'Excluir cartão',
-            icon: const Icon(
-              Icons.delete_outline_rounded,
-              color: ProfileTokens.destructiveInk,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -16,6 +16,8 @@ class PlanningConfirmationSheet {
       confirmLabel: 'Continuar',
       cancelLabel: 'Cancelar',
       fullBleed: true,
+      titleFontSize: 24,
+      bodyFontSize: 18,
     );
   }
 }

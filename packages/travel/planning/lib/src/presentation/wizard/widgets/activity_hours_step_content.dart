@@ -108,6 +108,7 @@ class _HoursCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TwoGoTypography.titleMedium.copyWith(
+                    fontSize: 18,
                     color: FormCourseTokens.black,
                     fontWeight: FontWeight.w600,
                   ),
@@ -157,10 +158,10 @@ class _TimeChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TwoGoSpacing.md,
-            vertical: TwoGoSpacing.sm,
-          ),
+          width: 66,
+          height: 28,
+          alignment: Alignment.center,
+          padding: EdgeInsets.zero,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
@@ -172,6 +173,7 @@ class _TimeChip extends StatelessWidget {
           child: Text(
             label,
             style: TwoGoTypography.labelLarge.copyWith(
+              fontSize: 16,
               color: selected
                   ? FormCourseTokens.surface
                   : FormCourseTokens.black,
