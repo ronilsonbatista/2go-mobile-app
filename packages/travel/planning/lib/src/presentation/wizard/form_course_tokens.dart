@@ -76,6 +76,12 @@ abstract final class FormCourseTokens {
   /// Vertical gap between Principais interesses / Interesses rows.
   static const double interestRowGap = 12;
 
+  /// Form - Interesses.pdf: card 354×72 at x=24, gap 8, checkbox 24.
+  static const double interestCardHeight = 72;
+  static const double interestCardGap = 8;
+  static const double interestCheckboxSize = 24;
+  static const double interestCardInset = 24;
+
   /// Back chevron circle — design ≈ 39pt.
   static const double backCircleSize = 40;
 

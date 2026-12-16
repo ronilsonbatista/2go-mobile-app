@@ -52,7 +52,7 @@ class InterestsStepContent extends StatelessWidget {
               selected: selectedInterests.contains(interest),
               onTap: () => onToggleInterest(interest),
             ),
-            const SizedBox(height: FormCourseTokens.interestRowGap),
+            const SizedBox(height: FormCourseTokens.interestCardGap),
           ],
           const SizedBox(height: TwoGoSpacing.lg),
         ],
@@ -85,9 +85,10 @@ class _InterestRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(FormCourseTokens.rowCardRadius),
         child: Container(
+          width: double.infinity,
+          height: FormCourseTokens.interestCardHeight,
           padding: const EdgeInsets.symmetric(
-            horizontal: TwoGoSpacing.md,
-            vertical: TwoGoSpacing.md,
+            horizontal: FormCourseTokens.interestCardInset,
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(FormCourseTokens.rowCardRadius),
@@ -97,9 +98,7 @@ class _InterestRow extends StatelessWidget {
                   : FormCourseTokens.label.withValues(alpha: 0.35),
             ),
           ),
-          child: SizedBox(
-            height: 72,
-            child: Row(
+          child: Row(
             children: [
               Text(emoji, style: const TextStyle(fontSize: 22)),
               const SizedBox(width: TwoGoSpacing.md),
@@ -115,7 +114,6 @@ class _InterestRow extends StatelessWidget {
               ),
               _InterestCheckbox(selected: selected),
             ],
-            ),
           ),
         ),
       ),
@@ -131,8 +129,8 @@ class _InterestCheckbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 22,
-      height: 22,
+      width: FormCourseTokens.interestCheckboxSize,
+      height: FormCourseTokens.interestCheckboxSize,
       decoration: BoxDecoration(
         color: selected ? FormCourseTokens.lime : FormCourseTokens.surface,
         borderRadius: BorderRadius.circular(TwoGoRadius.small),

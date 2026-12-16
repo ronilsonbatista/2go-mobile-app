@@ -341,6 +341,26 @@ void main() {
       expect(attached.cardAssetPath, isEmpty);
     });
 
+    test('Capadócia uses the packaged balloon photo instead of the Core URL', () {
+      const remote = HomeDestination(
+        id: 'capadocia',
+        name: 'Capadócia',
+        country: 'Turquia',
+        imageUrl:
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Cappadocia_Balloon_Inflating_Wikimedia_Commons.JPG/1920px-Cappadocia_Balloon_Inflating_Wikimedia_Commons.JPG',
+        cardImageUrl:
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Cappadocia_Balloon_Inflating_Wikimedia_Commons.JPG/960px-Cappadocia_Balloon_Inflating_Wikimedia_Commons.JPG',
+        providerPlaceId: 'places/ChIJcapa',
+      );
+
+      final attached = attachLocalDestinationAsset(remote);
+      expect(attached.imageUrl, isNull);
+      expect(attached.cardImageUrl, isNull);
+      expect(attached.heroAssetPath, 'assets/destinations/capadocia-wide.jpg');
+      expect(attached.cardAssetPath, 'assets/destinations/capadocia.jpg');
+      expect(attached.providerPlaceId, remote.providerPlaceId);
+    });
+
     test('fetchDestinations propagates DioException', () async {
       final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
       dio.interceptors.add(
