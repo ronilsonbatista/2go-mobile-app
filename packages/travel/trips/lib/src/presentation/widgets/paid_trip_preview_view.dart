@@ -9,6 +9,7 @@ import '../../domain/entities/trip_entity.dart';
 import '../../domain/place_details_view_data.dart';
 import '../../domain/trip_to_planning_preview.dart';
 import '../insert/insert_activity_page.dart';
+import '../place_details/empty_lodging_details_sheet.dart';
 import '../place_details/lodging_details_sheet.dart';
 import '../place_details/place_details_sheet.dart';
 import 'accommodation/add_accommodation_flow.dart';
@@ -275,6 +276,14 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     }
   }
 
+  Future<void> _openEmptyLodgingSheet() async {
+    if (widget.controls == null) return;
+    await EmptyLodgingDetailsSheet.show(
+      context,
+      onAddLodging: _openAddOrEditAccommodation,
+    );
+  }
+
   Future<void> _openAddOrEditAccommodation() async {
     final c = widget.controls;
     if (c == null) return;
@@ -457,9 +466,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     final children = <Widget>[
       if (stay == null)
         PlanningLodgingTimelineItem(
-          onTap: widget.controls == null
-              ? null
-              : _openAddOrEditAccommodation,
+          onTap: widget.controls == null ? null : _openEmptyLodgingSheet,
         )
       else
         _LodgingSummaryCard(
