@@ -254,7 +254,10 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(19),
                 ),
-                textStyle: const TextStyle(fontSize: 14),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontFamily: TwoGoTypography.fontFamily,
+                ),
               ),
               child: Text(widget.primaryLabel),
             ),

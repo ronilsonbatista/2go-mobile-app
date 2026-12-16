@@ -235,6 +235,7 @@ class _MealFilterSheetState extends State<_MealFilterSheet> {
                         textStyle: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
+                          fontFamily: TwoGoTypography.fontFamily,
                         ),
                       ),
                       child: const Text('Aplicar'),
