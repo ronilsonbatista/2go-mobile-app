@@ -50,10 +50,18 @@ class PaidTripPreviewView extends StatefulWidget {
 
 class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   late int _selectedDay;
+  String? _selectedHalf;
   late PlanningPreview _preview;
   ImageProvider? _resolvedHeroImage;
   ImageProvider? _resolvedHeroFallback;
   String? _heroResolutionKey;
+
+  Set<String> get _splitDates {
+    final prefs = widget.trip.preferences;
+    final raw = prefs == null ? null : prefs['destinations'];
+    if (raw is List && raw.isNotEmpty) return transferSplitDates(raw);
+    return transferSplitDates(_preview.summary.destinations);
+  }
 
   @override
   void initState() {
@@ -329,6 +337,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           destinationName: widget.trip.destination,
           preview: _preview,
           initialDayNumber: day.dayNumber,
+          splitDates: _splitDates,
+          initialHalf: _selectedHalf,
           onStopTap: (stop) {
             NavigatePlaceSheet.show(
               context,
@@ -389,8 +399,16 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                       PlanningPreviewDayChips(
                         preview: _preview,
                         selectedDayNumber: _selectedDay,
+                        splitDates: _splitDates,
+                        selectedHalf: _selectedHalf,
                         onSelectDay: (day) {
-                          setState(() => _selectedDay = day);
+                          setState(() {
+                            _selectedDay = day;
+                            _selectedHalf = null;
+                          });
+                        },
+                        onSelectHalf: (day, half) {
+                          setState(() => _selectedHalf = half);
                         },
                       ),
                       const SizedBox(height: TwoGoSpacing.md),
@@ -456,8 +474,13 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   }
 
   Widget _buildTimeline(PlanningVisibleDay day, TripDayEntity tripDay) {
-    final activities = [...day.activities]
-      ..sort((a, b) => a.order.compareTo(b.order));
+    final half = _splitDates.contains(dayDateKey(day.date) ?? '')
+        ? (_selectedHalf ?? 'tarde')
+        : null;
+    final activities = [
+      for (final activity in day.activities)
+        if (activityMatchesHalf(activity, half)) activity,
+    ]..sort((a, b) => a.order.compareTo(b.order));
     final itemById = <String, ItineraryItemEntity>{
       for (final item in tripDay.items) item.id: item,
     };

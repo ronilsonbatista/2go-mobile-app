@@ -8,6 +8,7 @@ import 'bloc/planning_preview_bloc.dart';
 import 'bloc/planning_preview_event.dart';
 import 'bloc/planning_preview_state.dart';
 import 'widgets/planning_preview_countdown.dart';
+import '../../domain/day_split.dart';
 import '../map/day_map_page.dart';
 import '../map/navigate_place_sheet.dart';
 import 'widgets/planning_preview_day_chips.dart';
@@ -71,6 +72,7 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   ImageProvider? _resolvedHeroImage;
   ImageProvider? _resolvedHeroFallback;
   String? _heroResolutionKey;
+  String? _selectedHalf;
 
   @override
   void initState() {
@@ -127,6 +129,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
           destinationName: _destinationName(preview.preview.summary),
           preview: preview.preview,
           initialDayNumber: day.dayNumber,
+          splitDates: transferSplitDates(preview.preview.summary.destinations),
+          initialHalf: _selectedHalf,
           onStopTap: (stop) {
             NavigatePlaceSheet.show(
               context,
@@ -325,13 +329,22 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                       PlanningPreviewDayChips(
                         preview: preview,
                         selectedDayNumber: selectedDay,
+                        splitDates: transferSplitDates(summary.destinations),
+                        selectedHalf: _selectedHalf,
                         onSelectDay: (day) {
+                          setState(() => _selectedHalf = null);
                           _bloc.add(SelectPreviewDayEvent(dayNumber: day));
+                        },
+                        onSelectHalf: (day, half) {
+                          setState(() => _selectedHalf = half);
                         },
                       ),
                       const SizedBox(height: TwoGoSpacing.md),
                       if (visibleDayMatch != null)
-                        _buildTimelineList(visibleDayMatch)
+                        _buildTimelineList(
+                          visibleDayMatch,
+                          summary.destinations,
+                        )
                       else
                         _buildLockedDayCard(lockedDayMatch),
                       const SizedBox(height: 96),
@@ -362,9 +375,19 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     );
   }
 
-  Widget _buildTimelineList(PlanningVisibleDay day) {
-    final activities = [...day.activities]
-      ..sort((a, b) => a.order.compareTo(b.order));
+  Widget _buildTimelineList(
+    PlanningVisibleDay day,
+    List<dynamic> destinations,
+  ) {
+    final half = transferSplitDates(destinations).contains(
+          dayDateKey(day.date) ?? '',
+        )
+        ? (_selectedHalf ?? 'tarde')
+        : null;
+    final activities = [
+      for (final activity in day.activities)
+        if (activityMatchesHalf(activity, half)) activity,
+    ]..sort((a, b) => a.order.compareTo(b.order));
 
     final children = <Widget>[
       PlanningLodgingTimelineItem(

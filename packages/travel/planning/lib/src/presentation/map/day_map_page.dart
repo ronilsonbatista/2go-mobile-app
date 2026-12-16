@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../domain/day_split.dart';
 import '../../domain/models/planning_preview.dart';
 import '../preview/widgets/planning_preview_day_chips.dart';
 
@@ -35,16 +36,25 @@ class DayMapPage extends StatefulWidget {
     required this.preview,
     required this.initialDayNumber,
     this.onStopTap,
+    this.splitDates = const {},
+    this.initialHalf,
   });
 
   final String destinationName;
   final PlanningPreview preview;
   final int initialDayNumber;
   final ValueChanged<DayMapStop>? onStopTap;
+  final Set<String> splitDates;
+  final String? initialHalf;
 
-  static List<DayMapStop> stopsForDay(PlanningVisibleDay day) {
-    final activities = [...day.activities]
-      ..sort((a, b) => a.order.compareTo(b.order));
+  static List<DayMapStop> stopsForDay(
+    PlanningVisibleDay day, {
+    String? half,
+  }) {
+    final activities = [
+      for (final activity in day.activities)
+        if (activityMatchesHalf(activity, half)) activity,
+    ]..sort((a, b) => a.order.compareTo(b.order));
     return [
       for (final activity in activities)
         if (!activity.isTransport)
@@ -64,11 +74,13 @@ class DayMapPage extends StatefulWidget {
 
 class _DayMapPageState extends State<DayMapPage> {
   late int _dayNumber;
+  String? _half;
 
   @override
   void initState() {
     super.initState();
     _dayNumber = widget.initialDayNumber;
+    _half = widget.initialHalf;
   }
 
   PlanningVisibleDay? get _day {
@@ -83,7 +95,13 @@ class _DayMapPageState extends State<DayMapPage> {
   @override
   Widget build(BuildContext context) {
     final day = _day;
-    final stops = day == null ? const <DayMapStop>[] : DayMapPage.stopsForDay(day);
+    final half = day != null &&
+            widget.splitDates.contains(dayDateKey(day.date) ?? '')
+        ? (_half ?? 'tarde')
+        : null;
+    final stops = day == null
+        ? const <DayMapStop>[]
+        : DayMapPage.stopsForDay(day, half: half);
     final mapped = stops.where((s) => s.hasCoordinates).toList();
 
     return Scaffold(
@@ -133,7 +151,13 @@ class _DayMapPageState extends State<DayMapPage> {
                 PlanningPreviewDayChips(
                   preview: widget.preview,
                   selectedDayNumber: _dayNumber,
-                  onSelectDay: (day) => setState(() => _dayNumber = day),
+                  splitDates: widget.splitDates,
+                  selectedHalf: _half,
+                  onSelectDay: (day) => setState(() {
+                    _dayNumber = day;
+                    _half = null;
+                  }),
+                  onSelectHalf: (day, half) => setState(() => _half = half),
                 ),
                 const SizedBox(height: 20),
                 if (stops.isEmpty)

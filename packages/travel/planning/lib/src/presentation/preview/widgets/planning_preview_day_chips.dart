@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 
+import '../../../domain/day_split.dart';
 import '../../../domain/models/planning_preview.dart';
 
 /// Horizontal day pills — selected black, locked grey + padlock.
@@ -10,11 +11,17 @@ class PlanningPreviewDayChips extends StatelessWidget {
     required this.preview,
     required this.selectedDayNumber,
     required this.onSelectDay,
+    this.splitDates = const {},
+    this.selectedHalf,
+    this.onSelectHalf,
   });
 
   final PlanningPreview preview;
   final int selectedDayNumber;
   final ValueChanged<int> onSelectDay;
+  final Set<String> splitDates;
+  final String? selectedHalf;
+  final void Function(int dayNumber, String half)? onSelectHalf;
 
   @override
   Widget build(BuildContext context) {
@@ -41,12 +48,40 @@ class PlanningPreviewDayChips extends StatelessWidget {
       child: Row(
         children: [
           for (final entry in entries) ...[
-            _DayChip(
-              label: formatDayChipLabel(entry.date, entry.dayNumber),
-              selected: entry.dayNumber == selectedDayNumber,
-              locked: entry.locked,
-              onTap: () => onSelectDay(entry.dayNumber),
-            ),
+            if (!entry.locked &&
+                splitDates.contains(dayDateKey(entry.date) ?? '')) ...[
+              _DayChip(
+                label:
+                    '${formatDayChipLabel(entry.date, entry.dayNumber)} (Tarde)',
+                selected: entry.dayNumber == selectedDayNumber &&
+                    selectedHalf != 'noite',
+                locked: false,
+                onTap: () {
+                  onSelectDay(entry.dayNumber);
+                  onSelectHalf?.call(entry.dayNumber, 'tarde');
+                },
+              ),
+              const SizedBox(width: TwoGoSpacing.sm),
+              const _TransferArrow(),
+              const SizedBox(width: TwoGoSpacing.sm),
+              _DayChip(
+                label:
+                    '${formatDayChipLabel(entry.date, entry.dayNumber)} (Noite)',
+                selected: entry.dayNumber == selectedDayNumber &&
+                    selectedHalf == 'noite',
+                locked: false,
+                onTap: () {
+                  onSelectDay(entry.dayNumber);
+                  onSelectHalf?.call(entry.dayNumber, 'noite');
+                },
+              ),
+            ] else
+              _DayChip(
+                label: formatDayChipLabel(entry.date, entry.dayNumber),
+                selected: entry.dayNumber == selectedDayNumber,
+                locked: entry.locked,
+                onTap: () => onSelectDay(entry.dayNumber),
+              ),
             const SizedBox(width: TwoGoSpacing.sm),
           ],
         ],
@@ -76,6 +111,24 @@ class _DayEntry {
   final int dayNumber;
   final String? date;
   final bool locked;
+}
+
+class _TransferArrow extends StatelessWidget {
+  const _TransferArrow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Color(0xFFBAD300),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(Icons.arrow_forward, size: 16, color: Colors.black),
+    );
+  }
 }
 
 class _DayChip extends StatelessWidget {
