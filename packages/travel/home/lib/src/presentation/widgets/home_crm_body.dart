@@ -99,10 +99,7 @@ class HomeCrmBody extends StatelessWidget {
                     ),
                   ),
                 ),
-                HomeProfileChip(
-                  profile: profile,
-                  onTap: onProfileTap,
-                ),
+                HomeProfileChip(profile: profile, onTap: onProfileTap),
               ],
             ),
           ),
@@ -205,11 +202,33 @@ class _NextTripSection extends StatelessWidget {
         const SizedBox(height: TwoGoSpacing.md),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
-          child: HomeCrmTripCard(
-            trip: trip,
-            destinations: destinations,
-            now: now,
-            onTap: onTripTap == null ? null : () => onTripTap!(trip),
+          child: SizedBox(
+            height: 266,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Home-7.pdf: plate 314×236 at x=64 y=222, behind the front card.
+                Positioned(
+                  left: 40,
+                  top: 15,
+                  child: Container(
+                    width: 314,
+                    height: 236,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD9D9D9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                HomeCrmTripCard(
+                  trip: trip,
+                  destinations: destinations,
+                  now: now,
+                  width: 336,
+                  onTap: onTripTap == null ? null : () => onTripTap!(trip),
+                ),
+              ],
+            ),
           ),
         ),
         if (trip.days.isNotEmpty) ...[
@@ -268,8 +287,7 @@ class _DiscoveryPeek extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
             itemCount: destinations.length,
-            separatorBuilder: (_, __) =>
-                const SizedBox(width: TwoGoSpacing.sm),
+            separatorBuilder: (_, __) => const SizedBox(width: TwoGoSpacing.sm),
             itemBuilder: (context, index) {
               final destination = destinations[index];
               return HomeDestinationCard(
@@ -314,8 +332,7 @@ class _InspiredStrip extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
             itemCount: destinations.length,
-            separatorBuilder: (_, __) =>
-                const SizedBox(width: TwoGoSpacing.sm),
+            separatorBuilder: (_, __) => const SizedBox(width: TwoGoSpacing.sm),
             itemBuilder: (context, index) {
               final destination = destinations[index];
               return HomeDestinationCard(

@@ -70,10 +70,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   void initState() {
     super.initState();
     _preview = tripToPlanningPreview(widget.trip);
-    _selectedDay = _resolveInitialDay(
-      widget.initialDayNumber,
-      _preview,
-    );
+    _selectedDay = _resolveInitialDay(widget.initialDayNumber, _preview);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _resolveHeroCover(_preview.summary);
     });
@@ -107,7 +104,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
         if (d.dayNumber == requested) return requested;
       }
     }
-    final sorted = [...days]..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
+    final sorted = [...days]
+      ..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
     return sorted.first.dayNumber;
   }
 
@@ -130,10 +128,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       }
     }
 
-    final resolution = resolvePreviewCover(
-      summary: summary,
-      catalog: catalog,
-    );
+    final resolution = resolvePreviewCover(summary: summary, catalog: catalog);
     if (!mounted) return;
 
     ImageProvider? primary;
@@ -277,12 +272,14 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   void _insertAtDeletedSlot(TripDayEntity tripDay) {
     final controls = widget.controls;
     if (controls == null) return;
-    final items = [...tripDay.items]..sort((a, b) => a.order.compareTo(b.order));
+    final items = [...tripDay.items]
+      ..sort((a, b) => a.order.compareTo(b.order));
     InsertActivityPage.open(
       context,
       controls: controls,
       dayId: tripDay.id,
-      nextOrder: _deletedSlotOrder ??
+      nextOrder:
+          _deletedSlotOrder ??
           (items.isEmpty
               ? 1
               : items.map((i) => i.order).reduce((a, b) => a > b ? a : b) + 1),
@@ -350,11 +347,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       );
       return;
     }
-    await showAccommodationSheet(
-      context,
-      controls: c,
-      tripId: trip.id,
-    );
+    await showAccommodationSheet(context, controls: c, tripId: trip.id);
   }
 
   Future<void> _openLodgingDetails({
@@ -476,9 +469,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
             right: 0,
             bottom: 28,
             child: Center(
-              child: _MapFab(
-                onPressed: () => _openMapForDay(visibleDay),
-              ),
+              child: _MapFab(onPressed: () => _openMapForDay(visibleDay)),
             ),
           ),
         ],
@@ -488,7 +479,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
 
   Widget _buildTimeline(PlanningVisibleDay day, TripDayEntity tripDay) {
     final half = _splitDates.contains(dayDateKey(day.date) ?? '')
-        ? (_selectedHalf ?? 'tarde')
+        ? _selectedHalf
         : null;
     final activities = [
       for (final activity in day.activities)
@@ -507,10 +498,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       else
         _LodgingSummaryCard(
           stay: stay,
-          onTap: () => _openLodgingDetails(
-            stay: stay,
-            kind: PlaceDetailsKind.hotel,
-          ),
+          onTap: () =>
+              _openLodgingDetails(stay: stay, kind: PlaceDetailsKind.hotel),
         ),
     ];
 
@@ -527,15 +516,12 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           mode: item.transitMode,
         );
         if (transit != null && transit.isNotEmpty) {
-          children.add(
-            PlanningTransitLabel(label: 'Deslocamento: $transit'),
-          );
+          children.add(PlanningTransitLabel(label: 'Deslocamento: $transit'));
         }
       } else if (i > 0) {
         final prev = activities[i - 1];
         if (!prev.isTransport && !activity.isTransport) {
-          final computed =
-              PlanningTimelineItem.transitBetween(prev, activity);
+          final computed = PlanningTimelineItem.transitBetween(prev, activity);
           if (computed != null) {
             children.add(PlanningTransitLabel(label: computed));
           }
@@ -579,10 +565,12 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       }
 
       if (_deletedSlotDayId == tripDay.id && _deletedSlotIndex == i) {
-        children.add(_DeletedActivitySlot(
-          onReorder: _showReorderSoon,
-          onInsert: () => _insertAtDeletedSlot(tripDay),
-        ));
+        children.add(
+          _DeletedActivitySlot(
+            onReorder: _showReorderSoon,
+            onInsert: () => _insertAtDeletedSlot(tripDay),
+          ),
+        );
       }
 
       children.add(card);
@@ -591,10 +579,12 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     if (_deletedSlotDayId == tripDay.id &&
         _deletedSlotIndex != null &&
         _deletedSlotIndex! >= activities.length) {
-      children.add(_DeletedActivitySlot(
-        onReorder: _showReorderSoon,
-        onInsert: () => _insertAtDeletedSlot(tripDay),
-      ));
+      children.add(
+        _DeletedActivitySlot(
+          onReorder: _showReorderSoon,
+          onInsert: () => _insertAtDeletedSlot(tripDay),
+        ),
+      );
     }
 
     if (stay != null) {
@@ -606,8 +596,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       final label = place.isNotEmpty
           ? place
           : ((stay.name?.trim().isNotEmpty ?? false)
-              ? stay.name!.trim()
-              : 'Retorno à hospedagem');
+                ? stay.name!.trim()
+                : 'Retorno à hospedagem');
       children.add(
         Padding(
           padding: const EdgeInsets.only(top: TwoGoSpacing.sm),
@@ -755,10 +745,7 @@ class _PaidHeroHeader extends StatelessWidget {
             right: TwoGoSpacing.sm,
             child: Row(
               children: [
-                _RoundIconButton(
-                  icon: Icons.close_rounded,
-                  onPressed: onClose,
-                ),
+                _RoundIconButton(icon: Icons.close_rounded, onPressed: onClose),
                 const Spacer(),
                 if (onShare != null) ...[
                   _RoundIconButton(
@@ -841,10 +828,7 @@ class _PaidHeroHeader extends StatelessWidget {
 }
 
 class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    required this.icon,
-    this.onPressed,
-  });
+  const _RoundIconButton({required this.icon, this.onPressed});
 
   final IconData icon;
   final VoidCallback? onPressed;
@@ -908,10 +892,7 @@ class _MapFab extends StatelessWidget {
 }
 
 class _LodgingSummaryCard extends StatelessWidget {
-  const _LodgingSummaryCard({
-    required this.stay,
-    required this.onTap,
-  });
+  const _LodgingSummaryCard({required this.stay, required this.onTap});
 
   final TripAccommodation stay;
   final VoidCallback onTap;
@@ -951,9 +932,7 @@ class _LodgingSummaryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name != null && name.isNotEmpty
-                            ? name
-                            : 'Hospedagem',
+                        name != null && name.isNotEmpty ? name : 'Hospedagem',
                         style: TwoGoTypography.titleSmall.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -984,10 +963,7 @@ class _LodgingSummaryCard extends StatelessWidget {
 }
 
 class _DeletedActivitySlot extends StatelessWidget {
-  const _DeletedActivitySlot({
-    required this.onReorder,
-    required this.onInsert,
-  });
+  const _DeletedActivitySlot({required this.onReorder, required this.onInsert});
 
   final VoidCallback onReorder;
   final VoidCallback onInsert;
@@ -1059,10 +1035,7 @@ class _SlotAction extends StatelessWidget {
               ),
               Text(
                 line2,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF000000),
-                ),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF000000)),
               ),
             ],
           ),
@@ -1083,10 +1056,7 @@ class _DashedSlotBorder extends CustomPainter {
       ..strokeWidth = 1;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(12),
-        ),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)),
       );
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
@@ -1169,7 +1139,10 @@ class _SwipeDeleteItemState extends State<_SwipeDeleteItem> {
                   fontWeight: FontWeight.w700,
                 ),
               )
-            : const Icon(Icons.delete_outline_rounded, color: Color(0xFFC62F1B)),
+            : const Icon(
+                Icons.delete_outline_rounded,
+                color: Color(0xFFC62F1B),
+              ),
       ),
       child: widget.child,
     );

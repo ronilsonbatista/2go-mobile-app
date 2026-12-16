@@ -50,6 +50,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
   String? _error;
   String? _pendingTitle;
   final _query = TextEditingController();
+  final _searchFocus = FocusNode();
   Timer? _debounce;
   List<PlaceSearchResult> _searchHits = const [];
   var _searching = false;
@@ -60,12 +61,19 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
     super.initState();
     _load();
     _query.addListener(_onQueryChanged);
+    _searchFocus.addListener(_onSearchFocus);
+  }
+
+  void _onSearchFocus() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _query.removeListener(_onQueryChanged);
+    _searchFocus.removeListener(_onSearchFocus);
+    _searchFocus.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -311,7 +319,8 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                               rating: alt.rating,
                               price: alt.priceLevelDisplay,
                               imageUrl: alt.imageUrl,
-                              enabled: quota?.canSubstitute == true &&
+                              enabled:
+                                  quota?.canSubstitute == true &&
                                   _pendingTitle == null,
                               pending: _pendingTitle == alt.title,
                               onTap: () => _substituteAlternative(alt),
@@ -347,12 +356,15 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                   height: 52,
                   child: TextField(
                     controller: _query,
+                    focusNode: _searchFocus,
                     style: const TextStyle(fontSize: 16),
                     decoration: InputDecoration(
                       hintText: '',
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
-                      fillColor: const Color(0xFFF4F2EF),
+                      fillColor: _searchFocus.hasFocus
+                          ? const Color(0xFFF8FBE3)
+                          : const Color(0xFFF4F2EF),
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -403,7 +415,8 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                           price: hit.priceLevelDisplay,
                           imageUrl: hit.iconUrl,
                           wide: true,
-                          enabled: quota?.canSubstitute == true &&
+                          enabled:
+                              quota?.canSubstitute == true &&
                               _pendingTitle == null,
                           pending: _pendingTitle == hit.name,
                           onTap: () => _substitutePlace(hit),

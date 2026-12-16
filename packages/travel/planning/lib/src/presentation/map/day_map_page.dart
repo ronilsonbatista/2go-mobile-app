@@ -47,10 +47,7 @@ class DayMapPage extends StatefulWidget {
   final Set<String> splitDates;
   final String? initialHalf;
 
-  static List<DayMapStop> stopsForDay(
-    PlanningVisibleDay day, {
-    String? half,
-  }) {
+  static List<DayMapStop> stopsForDay(PlanningVisibleDay day, {String? half}) {
     final activities = [
       for (final activity in day.activities)
         if (activityMatchesHalf(activity, half)) activity,
@@ -95,9 +92,9 @@ class _DayMapPageState extends State<DayMapPage> {
   @override
   Widget build(BuildContext context) {
     final day = _day;
-    final half = day != null &&
-            widget.splitDates.contains(dayDateKey(day.date) ?? '')
-        ? (_half ?? 'tarde')
+    final half =
+        day != null && widget.splitDates.contains(dayDateKey(day.date) ?? '')
+        ? _half
         : null;
     final stops = day == null
         ? const <DayMapStop>[]
@@ -320,7 +317,10 @@ class _DayMapCanvas extends StatelessWidget {
               ),
             ),
             for (var i = 0; i < stops.length; i++)
-              _pin(view.project(stops[i].latitude!, stops[i].longitude!), i + 1),
+              _pin(
+                view.project(stops[i].latitude!, stops[i].longitude!),
+                i + 1,
+              ),
           ],
         );
       },
@@ -407,7 +407,11 @@ class _DashPainter extends CustomPainter {
       ..strokeWidth = 2;
     var y = 0.0;
     while (y < size.height) {
-      canvas.drawLine(Offset(size.width / 2, y), Offset(size.width / 2, y + 3), paint);
+      canvas.drawLine(
+        Offset(size.width / 2, y),
+        Offset(size.width / 2, y + 3),
+        paint,
+      );
       y += 6;
     }
   }
@@ -486,16 +490,16 @@ class DayMapProjection {
     final latRad = lat * math.pi / 180;
     final y =
         (1 - math.log(math.tan(latRad) + 1 / math.cos(latRad)) / math.pi) /
-            2 *
-            world;
+        2 *
+        world;
     final cx = (centerLng + 180) / 360 * world;
     final centerLatRad = centerLat * math.pi / 180;
     final cy =
         (1 -
-                math.log(math.tan(centerLatRad) + 1 / math.cos(centerLatRad)) /
-                    math.pi) /
-            2 *
-            world;
+            math.log(math.tan(centerLatRad) + 1 / math.cos(centerLatRad)) /
+                math.pi) /
+        2 *
+        world;
     return Offset(width / 2 + (x - cx), height / 2 + (y - cy));
   }
 }

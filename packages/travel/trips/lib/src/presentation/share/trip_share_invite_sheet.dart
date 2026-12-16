@@ -11,7 +11,7 @@ class TripShareInviteSheet extends StatefulWidget {
   });
 
   final Future<void> Function({required String name, required String email})
-      onSubmit;
+  onSubmit;
   final String initialName;
   final String initialEmail;
 
@@ -20,7 +20,8 @@ class TripShareInviteSheet extends StatefulWidget {
     required Future<void> Function({
       required String name,
       required String email,
-    }) onSubmit,
+    })
+    onSubmit,
   }) {
     return TwoGoBottomSheet.show<bool>(
       context,
@@ -114,14 +115,14 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TwoGoTextField(
+        _InviteField(
           label: 'Nome:',
           controller: _nameController,
           errorText: _nameError,
           textInputAction: TextInputAction.next,
         ),
-        const SizedBox(height: TwoGoSpacing.md),
-        TwoGoTextField(
+        const SizedBox(height: 16),
+        _InviteField(
           label: 'E-mail:',
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
@@ -139,6 +140,74 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
           loading: _submitting,
           onPressed: _canSubmit ? _submit : null,
         ),
+      ],
+    );
+  }
+}
+
+/// Field from Roma. - compartilhar - Modal.pdf: 354×52, fill #F4F2EF,
+/// border #848A89, label 16. Corner walk on the 72 dpi render is about 10 pt.
+class _InviteField extends StatelessWidget {
+  const _InviteField({
+    required this.label,
+    required this.controller,
+    this.errorText,
+    this.keyboardType,
+    this.textInputAction,
+    this.onSubmitted,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? errorText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 16, color: Color(0xFF5C6160)),
+        ),
+        const SizedBox(height: 11),
+        SizedBox(
+          height: 52,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            onSubmitted: onSubmitted,
+            style: const TextStyle(fontSize: 16, color: Color(0xFF353838)),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: const Color(0xFFF4F2EF),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+            ),
+          ),
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: const TextStyle(fontSize: 12, color: Color(0xFFC62F1B)),
+          ),
+        ],
       ],
     );
   }

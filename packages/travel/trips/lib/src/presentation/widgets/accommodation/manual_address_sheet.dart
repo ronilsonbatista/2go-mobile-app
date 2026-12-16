@@ -4,9 +4,7 @@ import 'package:twogo_design_system/design_system.dart';
 import 'accommodation_candidate.dart';
 
 /// Design: Endereço da hospedagem — CEP, logradouro, número, bairro.
-Future<AccommodationCandidate?> showManualAddressSheet(
-  BuildContext context,
-) {
+Future<AccommodationCandidate?> showManualAddressSheet(BuildContext context) {
   return TwoGoBottomSheet.show<AccommodationCandidate>(
     context,
     title: 'Endereço da hospedagem',
@@ -85,34 +83,33 @@ class _ManualAddressFormState extends State<_ManualAddressForm> {
             ),
             const SizedBox(height: TwoGoSpacing.sm),
           ],
-          TwoGoTextField(
+          _ManualField(
             key: const Key('manual-zip'),
             label: 'Código postal',
             controller: _zip,
-            keyboardType: TextInputType.text,
           ),
-          const SizedBox(height: TwoGoSpacing.md),
-          TwoGoTextField(
+          const SizedBox(height: 17),
+          _ManualField(
             key: const Key('manual-street'),
             label: 'Logradouro',
             controller: _street,
           ),
-          const SizedBox(height: TwoGoSpacing.md),
+          const SizedBox(height: 17),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
                 width: 100,
-                child: TwoGoTextField(
+                child: _ManualField(
                   key: const Key('manual-number'),
                   label: 'Número',
                   controller: _number,
-                  keyboardType: TextInputType.text,
                 ),
               ),
-              const SizedBox(width: TwoGoSpacing.sm),
-              Expanded(
-                child: TwoGoTextField(
+              const SizedBox(width: 24),
+              SizedBox(
+                width: 230,
+                child: _ManualField(
                   key: const Key('manual-neighborhood'),
                   label: 'Bairro',
                   controller: _neighborhood,
@@ -123,10 +120,63 @@ class _ManualAddressFormState extends State<_ManualAddressForm> {
           const SizedBox(height: TwoGoSpacing.lg),
           TwoGoButton(
             text: 'Salvar endereço',
+            height: 56,
+            fontSize: 16,
             onPressed: _save,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Field from Adcionar hotel - Manualmente.pdf: height 52, fill #F4F2EF,
+/// border #848A89, label 16. Corner walk on the 72 dpi render is about 10 pt.
+class _ManualField extends StatelessWidget {
+  const _ManualField({
+    super.key,
+    required this.label,
+    required this.controller,
+  });
+
+  final String label;
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 16, color: Color(0xFF5C6160)),
+        ),
+        const SizedBox(height: 11),
+        SizedBox(
+          height: 52,
+          child: TextField(
+            controller: controller,
+            style: const TextStyle(fontSize: 16, color: Color(0xFF353838)),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: const Color(0xFFF4F2EF),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF848A89)),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

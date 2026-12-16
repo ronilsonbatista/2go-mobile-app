@@ -172,10 +172,7 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
       }
     }
 
-    final resolution = resolvePreviewCover(
-      summary: summary,
-      catalog: catalog,
-    );
+    final resolution = resolvePreviewCover(summary: summary, catalog: catalog);
     if (!mounted) return;
 
     ImageProvider? primary;
@@ -183,7 +180,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     final url = resolution?.networkUrl?.trim();
     final asset = resolution?.toAssetImageProvider();
     if (url != null && url.isNotEmpty) {
-      primary = widget.coverImageProviderBuilder?.call(url) ?? NetworkImage(url);
+      primary =
+          widget.coverImageProviderBuilder?.call(url) ?? NetworkImage(url);
       fallback = asset;
     } else {
       primary = asset ?? resolution?.toImageProvider();
@@ -295,7 +293,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                   coverImageFallback: _resolvedHeroFallback,
                   coverImageUrl: summary.resolvedCoverImageUrl,
                   destinationName: destinationName,
-                  onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
+                  onBack:
+                      widget.onBack ?? () => Navigator.of(context).maybePop(),
                   coverImageProviderBuilder: widget.coverImageProviderBuilder,
                   onShare: widget.onShare,
                 ),
@@ -379,10 +378,9 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     PlanningVisibleDay day,
     List<dynamic> destinations,
   ) {
-    final half = transferSplitDates(destinations).contains(
-          dayDateKey(day.date) ?? '',
-        )
-        ? (_selectedHalf ?? 'tarde')
+    final half =
+        transferSplitDates(destinations).contains(dayDateKey(day.date) ?? '')
+        ? _selectedHalf
         : null;
     final activities = [
       for (final activity in day.activities)
@@ -390,9 +388,7 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     ]..sort((a, b) => a.order.compareTo(b.order));
 
     final children = <Widget>[
-      PlanningLodgingTimelineItem(
-        onTap: widget.onAddLodging,
-      ),
+      PlanningLodgingTimelineItem(onTap: widget.onAddLodging),
     ];
 
     for (var i = 0; i < activities.length; i++) {
@@ -418,8 +414,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                 },
           onRecommendationsTap: activity.isMeal
               ? () {
-                  final open = widget.onMealRecommendationsTap ??
-                      widget.onActivityTap;
+                  final open =
+                      widget.onMealRecommendationsTap ?? widget.onActivityTap;
                   open?.call(activity);
                 }
               : null,
@@ -474,7 +470,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
               color: TwoGoColors.neutral900,
             ),
           ),
-          if (lockedDay?.date != null && lockedDay!.date!.trim().isNotEmpty) ...[
+          if (lockedDay?.date != null &&
+              lockedDay!.date!.trim().isNotEmpty) ...[
             const SizedBox(height: TwoGoSpacing.xs),
             Text(
               PlanningPreviewDayChips.formatDayChipLabel(
@@ -662,8 +659,9 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (iconColor ?? TwoGoColors.neutral900)
-        .withValues(alpha: enabled ? 1 : 0.38);
+    final color = (iconColor ?? TwoGoColors.neutral900).withValues(
+      alpha: enabled ? 1 : 0.38,
+    );
     return Opacity(
       opacity: enabled ? 1 : 0.72,
       child: Material(
@@ -674,11 +672,7 @@ class _RoundIconButton extends StatelessWidget {
           onTap: enabled ? onPressed : null,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Icon(
-              icon,
-              size: 18,
-              color: color,
-            ),
+            child: Icon(icon, size: 18, color: color),
           ),
         ),
       ),

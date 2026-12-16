@@ -30,7 +30,7 @@ class HomeDestinationCard extends StatelessWidget {
           width: width,
           height: height,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(8),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -46,10 +46,7 @@ class HomeDestinationCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0x00000000),
-                        Color(0x99000000),
-                      ],
+                      colors: [Color(0x00000000), Color(0x99000000)],
                     ),
                   ),
                 ),

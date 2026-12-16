@@ -17,7 +17,7 @@ class HomeCrmTripCard extends StatelessWidget {
     this.showCountdown = true,
     this.now,
     this.width,
-    this.height = 220,
+    this.height = 266,
   });
 
   final HomeTripSummary trip;
@@ -36,21 +36,18 @@ class HomeCrmTripCard extends StatelessWidget {
     final titleSize = lines.length <= 1
         ? 36.0
         : lines.any((line) => line.contains('mais'))
-            ? 24.0
-            : 32.0;
+        ? 24.0
+        : 32.0;
     final datePrimary = trip.dateRangePrimary;
     final dateSecondary = trip.dateRangeSecondary;
-    final cover = resolveHomeCrmCover(
-      trip: trip,
-      destinations: destinations,
-    );
+    final cover = resolveHomeCrmCover(trip: trip, destinations: destinations);
 
     return SizedBox(
       width: width,
       height: height,
       child: Material(
         color: TwoGoColors.neutral200,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

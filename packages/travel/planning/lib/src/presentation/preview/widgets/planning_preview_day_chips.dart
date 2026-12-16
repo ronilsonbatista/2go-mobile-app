@@ -5,7 +5,7 @@ import '../../../domain/day_split.dart';
 import '../../../domain/models/planning_preview.dart';
 
 /// Horizontal day pills — selected black, locked grey + padlock.
-class PlanningPreviewDayChips extends StatelessWidget {
+class PlanningPreviewDayChips extends StatefulWidget {
   const PlanningPreviewDayChips({
     super.key,
     required this.preview,
@@ -24,21 +24,42 @@ class PlanningPreviewDayChips extends StatelessWidget {
   final void Function(int dayNumber, String half)? onSelectHalf;
 
   @override
+  State<PlanningPreviewDayChips> createState() =>
+      _PlanningPreviewDayChipsState();
+
+  /// e.g. `Sáb 25/07` from ISO date; falls back to `Dia N`.
+  static String formatDayChipLabel(String? isoDate, int dayNumber) {
+    final parsed = isoDate == null ? null : DateTime.tryParse(isoDate.trim());
+    if (parsed == null) return 'Dia $dayNumber';
+    const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    final wd = weekdays[parsed.weekday - 1];
+    final dd = parsed.day.toString().padLeft(2, '0');
+    final mm = parsed.month.toString().padLeft(2, '0');
+    return '$wd $dd/$mm';
+  }
+}
+
+class _PlanningPreviewDayChipsState extends State<PlanningPreviewDayChips> {
+  /// Transfer days start whole, as in Mjultimos Destinos.pdf.
+  /// The arrow opens Tarde/Noite, the state drawn in Mjultimos Destinos-1.pdf.
+  /// Neither PDF draws the control that switches the strip; the arrow is the
+  /// only control that sits on the transfer in both frames.
+  final Set<String> _expanded = {};
+
+  @override
   Widget build(BuildContext context) {
+    final preview = widget.preview;
+    final selectedDayNumber = widget.selectedDayNumber;
+    final splitDates = widget.splitDates;
+    final selectedHalf = widget.selectedHalf;
+    final onSelectDay = widget.onSelectDay;
+    final onSelectHalf = widget.onSelectHalf;
     final entries = <_DayEntry>[
       ...preview.visibleDays.map(
-        (d) => _DayEntry(
-          dayNumber: d.dayNumber,
-          date: d.date,
-          locked: false,
-        ),
+        (d) => _DayEntry(dayNumber: d.dayNumber, date: d.date, locked: false),
       ),
       ...preview.lockedDays.map(
-        (d) => _DayEntry(
-          dayNumber: d.dayNumber,
-          date: d.date,
-          locked: true,
-        ),
+        (d) => _DayEntry(dayNumber: d.dayNumber, date: d.date, locked: true),
       ),
     ]..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
 
@@ -49,11 +70,13 @@ class PlanningPreviewDayChips extends StatelessWidget {
         children: [
           for (final entry in entries) ...[
             if (!entry.locked &&
-                splitDates.contains(dayDateKey(entry.date) ?? '')) ...[
+                splitDates.contains(dayDateKey(entry.date) ?? '') &&
+                _expanded.contains(dayDateKey(entry.date) ?? '')) ...[
               _DayChip(
                 label:
-                    '${formatDayChipLabel(entry.date, entry.dayNumber)} (Tarde)',
-                selected: entry.dayNumber == selectedDayNumber &&
+                    '${PlanningPreviewDayChips.formatDayChipLabel(entry.date, entry.dayNumber)} (Tarde)',
+                selected:
+                    entry.dayNumber == selectedDayNumber &&
                     selectedHalf != 'noite',
                 locked: false,
                 onTap: () {
@@ -66,8 +89,9 @@ class PlanningPreviewDayChips extends StatelessWidget {
               const SizedBox(width: TwoGoSpacing.sm),
               _DayChip(
                 label:
-                    '${formatDayChipLabel(entry.date, entry.dayNumber)} (Noite)',
-                selected: entry.dayNumber == selectedDayNumber &&
+                    '${PlanningPreviewDayChips.formatDayChipLabel(entry.date, entry.dayNumber)} (Noite)',
+                selected:
+                    entry.dayNumber == selectedDayNumber &&
                     selectedHalf == 'noite',
                 locked: false,
                 onTap: () {
@@ -75,9 +99,30 @@ class PlanningPreviewDayChips extends StatelessWidget {
                   onSelectHalf?.call(entry.dayNumber, 'noite');
                 },
               ),
+            ] else if (!entry.locked &&
+                splitDates.contains(dayDateKey(entry.date) ?? '')) ...[
+              _DayChip(
+                label: PlanningPreviewDayChips.formatDayChipLabel(
+                  entry.date,
+                  entry.dayNumber,
+                ),
+                selected: entry.dayNumber == selectedDayNumber,
+                locked: false,
+                onTap: () => onSelectDay(entry.dayNumber),
+              ),
+              const SizedBox(width: TwoGoSpacing.sm),
+              _TransferArrow(
+                onTap: () {
+                  final key = dayDateKey(entry.date) ?? '';
+                  setState(() => _expanded.add(key));
+                },
+              ),
             ] else
               _DayChip(
-                label: formatDayChipLabel(entry.date, entry.dayNumber),
+                label: PlanningPreviewDayChips.formatDayChipLabel(
+                  entry.date,
+                  entry.dayNumber,
+                ),
                 selected: entry.dayNumber == selectedDayNumber,
                 locked: entry.locked,
                 onTap: () => onSelectDay(entry.dayNumber),
@@ -87,17 +132,6 @@ class PlanningPreviewDayChips extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// e.g. `Sáb 25/07` from ISO date; falls back to `Dia N`.
-  static String formatDayChipLabel(String? isoDate, int dayNumber) {
-    final parsed = isoDate == null ? null : DateTime.tryParse(isoDate.trim());
-    if (parsed == null) return 'Dia $dayNumber';
-    const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-    final wd = weekdays[parsed.weekday - 1];
-    final dd = parsed.day.toString().padLeft(2, '0');
-    final mm = parsed.month.toString().padLeft(2, '0');
-    return '$wd $dd/$mm';
   }
 }
 
@@ -114,11 +148,13 @@ class _DayEntry {
 }
 
 class _TransferArrow extends StatelessWidget {
-  const _TransferArrow();
+  const _TransferArrow({this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final circle = Container(
       width: 40,
       height: 40,
       alignment: Alignment.center,
@@ -127,6 +163,12 @@ class _TransferArrow extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: const Icon(Icons.arrow_forward, size: 16, color: Colors.black),
+    );
+    if (onTap == null) return circle;
+    return GestureDetector(
+      key: const Key('transfer-arrow'),
+      onTap: onTap,
+      child: circle,
     );
   }
 }
@@ -162,30 +204,32 @@ class _DayChip extends StatelessWidget {
         child: SizedBox(
           height: 40,
           child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TwoGoTypography.labelMedium.copyWith(
-                  color: fg,
-                  fontSize: 16,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TwoGoTypography.labelMedium.copyWith(
+                    color: fg,
+                    fontSize: 16,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
-              ),
-              if (locked) ...[
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.lock_rounded,
-                  size: 13,
-                  color: selected ? TwoGoColors.contentInverse : TwoGoColors.neutral500,
-                ),
+                if (locked) ...[
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.lock_rounded,
+                    size: 13,
+                    color: selected
+                        ? TwoGoColors.contentInverse
+                        : TwoGoColors.neutral500,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
         ),
       ),
     );

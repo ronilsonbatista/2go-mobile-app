@@ -29,12 +29,7 @@ void main() {
               ),
             ],
           ),
-          const TripDayEntity(
-            id: 'd2',
-            tripId: 't1',
-            dayNumber: 2,
-            items: [],
-          ),
+          const TripDayEntity(id: 'd2', tripId: 't1', dayNumber: 2, items: []),
         ],
       ),
     );
@@ -42,7 +37,10 @@ void main() {
     expect(preview.lockedDays, isEmpty);
     expect(preview.visibleDays.length, 2);
     expect(preview.visibleDays.first.activities.single.title, 'Coliseu');
-    expect(preview.summary.resolvedCoverImageUrl, 'https://example.com/roma.jpg');
+    expect(
+      preview.summary.resolvedCoverImageUrl,
+      'https://example.com/roma.jpg',
+    );
   });
 
   testWidgets('paid preview shows hero chips and never paywalls empty day 2', (
@@ -173,10 +171,16 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.text('Ter 28/07'), findsOneWidget);
+    expect(find.text('Ter 28/07 (Tarde)'), findsNothing);
+    expect(find.text('Ter 28/07 (Noite)'), findsNothing);
+    expect(find.text('Panteão'), findsOneWidget);
+    expect(find.text('Jantar no Trastevere'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('transfer-arrow')));
+    await tester.pump();
     expect(find.text('Ter 28/07 (Tarde)'), findsOneWidget);
     expect(find.text('Ter 28/07 (Noite)'), findsOneWidget);
-    expect(find.text('Panteão'), findsOneWidget);
-    expect(find.text('Jantar no Trastevere'), findsNothing);
 
     await tester.tap(find.text('Ter 28/07 (Noite)'));
     await tester.pump();
@@ -184,4 +188,3 @@ void main() {
     expect(find.text('Panteão'), findsNothing);
   });
 }
-
