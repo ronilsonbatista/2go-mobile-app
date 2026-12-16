@@ -17,6 +17,8 @@ class TwoGoBottomSheet extends StatelessWidget {
   final Widget? secondaryAction;
   final bool showCloseButton;
   final bool keyboardAware;
+  final double? titleFontSize;
+  final Color? titleColor;
 
   const TwoGoBottomSheet({
     super.key,
@@ -26,6 +28,8 @@ class TwoGoBottomSheet extends StatelessWidget {
     this.secondaryAction,
     this.showCloseButton = true,
     this.keyboardAware = true,
+    this.titleFontSize,
+    this.titleColor,
   });
 
   /// Helper to show a modal bottom sheet with [TwoGoBottomSheet].
@@ -38,6 +42,8 @@ class TwoGoBottomSheet extends StatelessWidget {
     bool showCloseButton = true,
     bool keyboardAware = true,
     bool isDismissible = true,
+    double? titleFontSize,
+    Color? titleColor,
   }) {
     return showModalBottomSheet<T>(
       context: context,
@@ -46,6 +52,8 @@ class TwoGoBottomSheet extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) => TwoGoBottomSheet(
         title: title,
+        titleFontSize: titleFontSize,
+        titleColor: titleColor,
         primaryAction: primaryAction,
         secondaryAction: secondaryAction,
         showCloseButton: showCloseButton,
@@ -108,7 +116,8 @@ class TwoGoBottomSheet extends StatelessWidget {
                                 ? Text(
                                     title!,
                                     style: TwoGoTypography.titleLarge.copyWith(
-                                      color: TwoGoColors.contentPrimary,
+                                      fontSize: titleFontSize,
+                                      color: titleColor ?? TwoGoColors.contentPrimary,
                                     ),
                                   )
                                 : const SizedBox.shrink(),

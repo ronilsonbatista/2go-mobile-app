@@ -15,8 +15,8 @@ class ProfileBackButton extends StatelessWidget {
       icon: TwoGoIcons.back,
       variant: TwoGoIconButtonVariant.secondary,
       size: 20,
-      backgroundColor: TwoGoColors.neutral100,
-      iconColor: TwoGoColors.contentPrimary,
+      backgroundColor: const Color(0xFFF4F2EF),
+      iconColor: const Color(0xFF353838),
       onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
       tooltip: 'Voltar',
     );

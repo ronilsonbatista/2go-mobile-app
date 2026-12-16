@@ -208,23 +208,24 @@ class _AddAccommodationSearchPageState
         hasQuery && (_loading || _error != null || _results.isNotEmpty);
 
     return Scaffold(
-      backgroundColor: TwoGoColors.surfacePrimary,
+      backgroundColor: const Color(0xFFF4F2EF),
       appBar: AppBar(
-        backgroundColor: TwoGoColors.surfacePrimary,
+        backgroundColor: const Color(0xFFF4F2EF),
         elevation: 0,
         centerTitle: true,
         leading: _CircleBack(onPressed: () => Navigator.of(context).pop()),
         title: Text(
           'Adicionar hospedagem',
           style: TwoGoTypography.titleMedium.copyWith(
-            color: TwoGoColors.contentPrimary,
+            color: const Color(0xFF5C6160),
+            fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -232,7 +233,8 @@ class _AddAccommodationSearchPageState
               Text(
                 'Buscar por nome da hospedagem',
                 style: TwoGoTypography.bodyMedium.copyWith(
-                  color: TwoGoColors.contentSecondary,
+                  fontSize: 16,
+                  color: const Color(0xFF5C6160),
                 ),
               ),
               const SizedBox(height: TwoGoSpacing.sm),
@@ -260,7 +262,7 @@ class _AddAccommodationSearchPageState
               ] else ...[
                 const SizedBox(height: TwoGoSpacing.md),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: Alignment.center,
                   child: OutlinedButton(
                     key: const Key('hotel-manual-entry'),
                     onPressed: _onManual,
@@ -276,6 +278,7 @@ class _AddAccommodationSearchPageState
                     child: Text(
                       'Adicionar endereço manualmente',
                       style: TwoGoTypography.bodyMedium.copyWith(
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

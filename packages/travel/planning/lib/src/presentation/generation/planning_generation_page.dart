@@ -59,7 +59,7 @@ class _PlanningGenerationPageState extends State<PlanningGenerationPage>
     return BlocProvider.value(
       value: _bloc,
       child: Scaffold(
-        backgroundColor: TwoGoColors.surfacePrimary,
+        backgroundColor: const Color(0xFFEBE9E6),
         body: SafeArea(
           child: BlocConsumer<PlanningGenerationBloc, PlanningGenerationState>(
             listener: (context, state) {
@@ -97,13 +97,14 @@ class _PlanningGenerationPageState extends State<PlanningGenerationPage>
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const Spacer(flex: 2),
-          const GerandoRoteiroHero(size: 240),
+          const GerandoRoteiroHero(size: 244),
           const SizedBox(height: 28),
           Text(
             'Gerando seu roteiro...',
             style: theme.textTheme.headlineMedium?.copyWith(
+              fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: TwoGoColors.contentPrimary,
+              color: const Color(0xFF000000),
             ),
             textAlign: TextAlign.center,
           ),

@@ -227,7 +227,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
     final showSearchResults = query.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F6F3),
+      backgroundColor: const Color(0xFFF4F2EF),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -246,7 +246,8 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
         title: Text(
           'Substituir por',
           style: TwoGoTypography.titleMedium.copyWith(
-            color: TwoGoColors.contentSecondary,
+            color: const Color(0xFF5C6160),
+            fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -254,7 +255,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
               children: [
                 if (quota != null) _QuotaCard(quota: quota),
                 if (quota != null && !quota.canSubstitute)
@@ -282,6 +283,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                 Text(
                   'Atrações recomendadas',
                   style: TwoGoTypography.titleMedium.copyWith(
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

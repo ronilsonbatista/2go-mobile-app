@@ -1036,9 +1036,9 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
     final result = _result;
     final asset = MealTypeAssets.resolve(title: _periodLabel);
     return Scaffold(
-      backgroundColor: TwoGoColors.backgroundSecondary,
+      backgroundColor: const Color(0xFFF4F2EF),
       appBar: AppBar(
-        backgroundColor: TwoGoColors.backgroundSecondary,
+        backgroundColor: const Color(0xFFF4F2EF),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
@@ -1049,6 +1049,8 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
           child: Text(
             _periodLabel,
             style: TwoGoTypography.titleMedium.copyWith(
+              fontSize: 18,
+              color: const Color(0xFF5C6160),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1089,9 +1091,9 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              TwoGoSpacing.lg,
+              24,
               TwoGoSpacing.sm,
-              TwoGoSpacing.lg,
+              24,
               0,
             ),
             child: Row(
@@ -1100,13 +1102,17 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
                   child: Text(
                     'Recomendações',
                     style: TwoGoTypography.titleLarge.copyWith(
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
                 TextButton(
                   onPressed: _openMealFilters,
-                  child: const Text('Filtrar'),
+                  child: const Text(
+                    'Filtrar',
+                    style: TextStyle(fontSize: 16, color: Color(0xFF000000)),
+                  ),
                 ),
               ],
             ),
@@ -1217,8 +1223,8 @@ class _RecommendationCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(TwoGoRadius.small),
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 60,
+                    height: 60,
                     child: image != null && image.isNotEmpty
                         ? Image(
                             image: imageProviderBuilder?.call(image) ??
@@ -1248,6 +1254,7 @@ class _RecommendationCard extends StatelessWidget {
                             child: Text(
                               name,
                               style: TwoGoTypography.titleSmall.copyWith(
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1276,7 +1283,7 @@ class _RecommendationCard extends StatelessWidget {
                             const Icon(
                               Icons.star_rounded,
                               size: 16,
-                              color: Color(0xFFF5C518),
+                              color: Color(0xFFFCB900),
                             ),
                             const SizedBox(width: 2),
                             Text(

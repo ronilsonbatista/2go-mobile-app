@@ -51,10 +51,10 @@ class PhotoActionSheet extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        ProfileTokens.pageGutter,
+        8,
         0,
-        ProfileTokens.pageGutter,
-        ProfileTokens.pageGutter / 2 + bottom,
+        8,
+        32 + bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -107,7 +107,7 @@ class _SheetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: TwoGoColors.neutral100,
+      color: Colors.white,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
@@ -132,13 +132,13 @@ class _ActionRow extends StatelessWidget {
       onTap: onTap,
       child: SizedBox(
         width: double.infinity,
-        height: 52,
+        height: 56,
         child: Center(
           child: Text(
             label,
             style: TextStyle(
               color: ProfileTokens.actionBlue,
-              fontSize: 18,
+                    fontSize: 20,
               fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
             ),
           ),

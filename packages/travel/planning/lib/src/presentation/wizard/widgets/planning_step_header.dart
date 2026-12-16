@@ -59,6 +59,7 @@ class PlanningStepHeader extends StatelessWidget {
               '$currentStep de $totalSteps',
               style: TwoGoTypography.labelMedium.copyWith(
                 color: FormCourseTokens.label,
+                fontSize: 16,
               ),
             ),
           ],
@@ -67,6 +68,7 @@ class PlanningStepHeader extends StatelessWidget {
         Text(
           title,
           style: TwoGoTypography.headlineMedium.copyWith(
+            fontSize: 24,
             color: FormCourseTokens.black,
             fontWeight: FontWeight.w700,
           ),

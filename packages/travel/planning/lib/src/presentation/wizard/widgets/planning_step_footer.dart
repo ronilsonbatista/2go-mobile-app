@@ -28,7 +28,7 @@ class PlanningStepFooter extends StatelessWidget {
         ),
         child: SizedBox(
           width: double.infinity,
-          height: 56,
+          height: 52,
           // Keep lime fill while loading so the spinner never reads as a
           // broken glyph on the grey disabled surface (iPhone 16 Revisao QA).
           child: FilledButton(
@@ -46,6 +46,7 @@ class PlanningStepFooter extends StatelessWidget {
                 borderRadius: BorderRadius.circular(TwoGoRadius.full),
               ),
               textStyle: TwoGoTypography.titleMedium.copyWith(
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),

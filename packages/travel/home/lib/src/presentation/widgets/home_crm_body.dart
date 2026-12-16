@@ -94,6 +94,7 @@ class HomeCrmBody extends StatelessWidget {
                   child: Text(
                     _greeting,
                     style: TwoGoTypography.headlineMedium.copyWith(
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

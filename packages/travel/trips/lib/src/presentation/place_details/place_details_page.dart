@@ -122,9 +122,9 @@ class _PlaceDetailsPageState extends State<PlaceDetailsPage> {
                     const SizedBox(height: 10),
                     _MetaRow(
                       icon: Icons.restaurant_outlined,
-                      iconColor: PlaceDetailsTokens.muted,
+                      iconColor: const Color(0xFF807E7A),
                       text: data.cuisineTags!,
-                      textColor: PlaceDetailsTokens.muted,
+                      textColor: const Color(0xFF807E7A),
                     ),
                   ],
                   if (data.openingHoursText != null &&
@@ -143,6 +143,7 @@ class _PlaceDetailsPageState extends State<PlaceDetailsPage> {
                     Text(
                       data.description!,
                       style: TwoGoTypography.bodyMedium.copyWith(
+                        fontSize: 14,
                         color: PlaceDetailsTokens.muted,
                         height: 1.45,
                       ),
@@ -237,7 +238,8 @@ class _Header extends StatelessWidget {
             Text(
               'Detalhes',
               style: TwoGoTypography.titleMedium.copyWith(
-                color: PlaceDetailsTokens.muted,
+                color: const Color(0xFF5C6160),
+                fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -263,6 +265,7 @@ class _TitleRow extends StatelessWidget {
           child: Text(
             name,
             style: TwoGoTypography.headlineSmall.copyWith(
+              fontSize: 24,
               fontWeight: FontWeight.w700,
               color: PlaceDetailsTokens.ink,
             ),
@@ -270,11 +273,13 @@ class _TitleRow extends StatelessWidget {
         ),
         if (rating != null) ...[
           const SizedBox(width: 8),
-          const Icon(Icons.star_rounded, color: PlaceDetailsTokens.star, size: 20),
+          const Icon(Icons.star_rounded, color: PlaceDetailsTokens.star, size: 17),
           const SizedBox(width: 4),
           Text(
             rating!.toStringAsFixed(rating! % 1 == 0 ? 1 : 1),
             style: TwoGoTypography.titleSmall.copyWith(
+              fontSize: 18,
+              color: const Color(0xFF353838),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -306,7 +311,10 @@ class _MetaRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: TwoGoTypography.bodyMedium.copyWith(color: textColor),
+            style: TwoGoTypography.bodyMedium.copyWith(
+              fontSize: 16,
+              color: textColor,
+            ),
           ),
         ),
       ],
@@ -339,6 +347,7 @@ class _PriceLinkRow extends StatelessWidget {
           Text(
             'Preço',
             style: TwoGoTypography.bodyMedium.copyWith(
+              fontSize: 16,
               color: PlaceDetailsTokens.muted,
             ),
           ),
@@ -361,6 +370,7 @@ class _PriceLinkRow extends StatelessWidget {
                 Text(
                   linkLabel!,
                   style: TwoGoTypography.labelLarge.copyWith(
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: PlaceDetailsTokens.ink,
                   ),

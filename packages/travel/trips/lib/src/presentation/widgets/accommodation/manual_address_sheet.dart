@@ -10,6 +10,8 @@ Future<AccommodationCandidate?> showManualAddressSheet(
   return TwoGoBottomSheet.show<AccommodationCandidate>(
     context,
     title: 'Endereço da hospedagem',
+    titleFontSize: 24,
+    titleColor: const Color(0xFF353838),
     child: const _ManualAddressForm(),
   );
 }

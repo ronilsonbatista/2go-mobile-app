@@ -66,7 +66,8 @@ class TwoGoCounter extends StatelessWidget {
                   Text(
                     label!,
                     style: TwoGoTypography.titleSmall.copyWith(
-                      color: TwoGoColors.textPrimary,
+                      fontSize: 20,
+                      color: const Color(0xFF000000),
                     ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -74,7 +75,8 @@ class TwoGoCounter extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: TwoGoTypography.bodySmall.copyWith(
-                        color: TwoGoColors.textSecondary,
+                        fontSize: 14,
+                        color: const Color(0xFF848A89),
                       ),
                     ),
                   ],
@@ -102,7 +104,8 @@ class TwoGoCounter extends StatelessWidget {
                     '$value',
                     textAlign: TextAlign.center,
                     style: TwoGoTypography.titleMedium.copyWith(
-                      color: TwoGoColors.textPrimary,
+                      fontSize: 20,
+                      color: const Color(0xFF000000),
                     ),
                   ),
                 ),

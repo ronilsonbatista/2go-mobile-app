@@ -101,7 +101,7 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,8 +112,9 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
                   child: Text(
                     'Detalhes',
                     style: TwoGoTypography.titleLarge.copyWith(
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: PlaceDetailsTokens.ink,
+                      color: const Color(0xFF353838),
                     ),
                   ),
                 ),

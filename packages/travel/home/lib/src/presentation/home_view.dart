@@ -98,7 +98,10 @@ class _HomeViewState extends State<HomeView> {
       child: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           return Scaffold(
-            backgroundColor: TwoGoColors.backgroundPrimary,
+            backgroundColor: state.shellMode == HomeShellMode.crm &&
+                    state.crm.hasPaidTrip
+                ? TwoGoColors.backgroundPrimary
+                : const Color(0xFFEBE9E6),
             body: LayoutBuilder(
               builder: (context, constraints) {
                 if (state.status == HomeStatus.loading ||

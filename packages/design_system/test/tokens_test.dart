@@ -6,7 +6,7 @@ void main() {
     test(
       'TwoGoColors contains expected primitive and semantic brand colors',
       () {
-        expect(TwoGoColors.brandLime.value, 0xFFC4E000);
+        expect(TwoGoColors.brandLime.value, 0xFFBAD300);
         expect(TwoGoColors.actionPrimary, TwoGoColors.brandLime);
         expect(TwoGoColors.backgroundPrimary, TwoGoColors.neutral0);
         expect(TwoGoColors.contentPrimary, TwoGoColors.neutral900);

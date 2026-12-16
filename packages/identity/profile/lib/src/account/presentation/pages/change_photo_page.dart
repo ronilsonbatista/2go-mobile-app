@@ -174,7 +174,8 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
                 child: Text(
                   'Cancelar',
                   style: TwoGoTypography.titleMedium.copyWith(
-                    color: TwoGoColors.contentPrimary,
+                    fontSize: 16,
+                    color: const Color(0xFF000000),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

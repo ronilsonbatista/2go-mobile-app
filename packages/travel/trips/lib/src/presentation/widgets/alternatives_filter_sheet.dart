@@ -107,6 +107,7 @@ class _AlternativesFilterSheetState extends State<_AlternativesFilterSheet> {
                     child: Text(
                       'Filtrar por',
                       style: TwoGoTypography.titleLarge.copyWith(
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -228,6 +229,7 @@ class _AlternativesFilterSheetState extends State<_AlternativesFilterSheet> {
                         child: Text(
                           'Limpar filtros',
                           style: TwoGoTypography.labelLarge.copyWith(
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: TwoGoColors.contentPrimary,
                           ),
@@ -237,11 +239,14 @@ class _AlternativesFilterSheetState extends State<_AlternativesFilterSheet> {
                   ),
                   const SizedBox(width: TwoGoSpacing.sm),
                   SizedBox(
-                    width: 128,
+                    width: 78,
+                    height: 38,
                     child: TwoGoButton(
                       key: const Key('filter-apply'),
                       text: 'Aplicar',
                       fullWidth: true,
+                      height: 38,
+                      fontSize: 14,
                       onPressed: () => Navigator.pop(context, _current),
                     ),
                   ),

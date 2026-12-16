@@ -110,13 +110,13 @@ class _DayMapPageState extends State<DayMapPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.46,
+            height: 300,
             child: Stack(
               children: [
                 Positioned.fill(child: _DayMapCanvas(stops: mapped)),
                 Positioned(
-                  top: MediaQuery.paddingOf(context).top + 8,
-                  left: 16,
+                  top: 74,
+                  left: 26,
                   child: Material(
                     color: Colors.white,
                     shape: const CircleBorder(),
@@ -137,17 +137,17 @@ class _DayMapPageState extends State<DayMapPage> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
               children: [
                 Text(
                   widget.destinationName,
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF111111),
+                    color: Color(0xFF000000),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 22),
                 PlanningPreviewDayChips(
                   preview: widget.preview,
                   selectedDayNumber: _dayNumber,
@@ -208,23 +208,32 @@ class _StopRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 28,
+            width: 34,
             child: Column(
               children: [
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: 34,
+                  height: 34,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFE24B3B),
+                    color: Color(0xFFFFDCD6),
                     shape: BoxShape.circle,
                   ),
-                  child: Text(
-                    '$index',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFC62F1B),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$index',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -238,7 +247,7 @@ class _StopRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 16),
@@ -247,7 +256,7 @@ class _StopRow extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF111111),
+                  color: Color(0xFF000000),
                 ),
               ),
             ),
@@ -320,21 +329,31 @@ class _DayMapCanvas extends StatelessWidget {
 
   Widget _pin(Offset point, int index) {
     return Positioned(
-      left: point.dx - 16,
-      top: point.dy - 16,
+      left: point.dx - 17,
+      top: point.dy - 17,
       child: Container(
-        width: 32,
-        height: 32,
+        width: 34,
+        height: 34,
         alignment: Alignment.center,
         decoration: const BoxDecoration(
-          color: Color(0xFFE24B3B),
+          color: Color(0xFFFFDCD6),
           shape: BoxShape.circle,
         ),
-        child: Text(
-          '$index',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+        child: Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: Color(0xFFC62F1B),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            '$index',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -351,7 +370,7 @@ class _RoutePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
     final paint = Paint()
-      ..color = const Color(0xFFE24B3B)
+      ..color = const Color(0xFFC62F1B)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     for (var i = 0; i < points.length - 1; i++) {
@@ -384,7 +403,7 @@ class _DashPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFE24B3B)
+      ..color = const Color(0xFFC62F1B)
       ..strokeWidth = 2;
     var y = 0.0;
     while (y < size.height) {

@@ -119,8 +119,8 @@ class _TransferArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 32,
-      height: 32,
+      width: 40,
+      height: 40,
       alignment: Alignment.center,
       decoration: const BoxDecoration(
         color: Color(0xFFBAD300),
@@ -146,29 +146,32 @@ class _DayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected
-        ? TwoGoColors.neutral900
-        : TwoGoColors.neutral100;
-    final fg = selected
-        ? TwoGoColors.contentInverse
-        : TwoGoColors.contentSecondary;
+    final bg = selected ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+    final fg = selected ? const Color(0xFFFFFFFF) : const Color(0xFF353838);
 
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(999),
+      shape: StadiumBorder(
+        side: selected
+            ? BorderSide.none
+            : const BorderSide(color: Color(0xFFC7C4C1)),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        customBorder: const StadiumBorder(),
+        child: SizedBox(
+          height: 40,
+          child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 label,
                 style: TwoGoTypography.labelMedium.copyWith(
                   color: fg,
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -182,6 +185,7 @@ class _DayChip extends StatelessWidget {
               ],
             ],
           ),
+        ),
         ),
       ),
     );

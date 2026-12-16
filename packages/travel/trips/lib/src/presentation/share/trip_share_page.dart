@@ -187,7 +187,7 @@ class _TripSharePageState extends State<TripSharePage> {
     final cover = widget.coverImageUrl?.trim();
 
     return Scaffold(
-      backgroundColor: TwoGoColors.backgroundSecondary,
+      backgroundColor: const Color(0xFFF4F2EF),
       body: Column(
         children: [
           SizedBox(
@@ -248,6 +248,7 @@ class _TripSharePageState extends State<TripSharePage> {
                           widget.destinationName,
                           style: TwoGoTypography.headlineLarge.copyWith(
                             color: TwoGoColors.contentInverse,
+                            fontSize: 36,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -258,6 +259,7 @@ class _TripSharePageState extends State<TripSharePage> {
                           textAlign: TextAlign.right,
                           style: TwoGoTypography.bodyMedium.copyWith(
                             color: TwoGoColors.contentInverse,
+                            fontSize: 14,
                           ),
                         ),
                     ],
@@ -269,23 +271,25 @@ class _TripSharePageState extends State<TripSharePage> {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                TwoGoSpacing.lg,
-                TwoGoSpacing.lg,
-                TwoGoSpacing.lg,
+                24,
+                24,
+                24,
                 TwoGoSpacing.xl,
               ),
               children: [
                 Text.rich(
                   TextSpan(
                     style: TwoGoTypography.titleLarge.copyWith(
-                      color: TwoGoColors.contentSecondary,
+                      color: const Color(0xFF5C6160),
+                      fontSize: 18,
                       height: 1.35,
                     ),
                     children: [
                       TextSpan(
                         text: 'Compartilhe o roteiro',
                         style: TwoGoTypography.titleLarge.copyWith(
-                          color: TwoGoColors.contentPrimary,
+                          color: const Color(0xFF353838),
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -405,10 +409,10 @@ class _AddTravelerTile extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: const BoxDecoration(
-                  color: TwoGoColors.brandLime,
+                  color: Color(0xFFD8E766),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.add, color: TwoGoColors.neutral900),
@@ -417,6 +421,7 @@ class _AddTravelerTile extends StatelessWidget {
               Text(
                 'Adicionar viajantes',
                 style: TwoGoTypography.titleMedium.copyWith(
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -470,10 +475,10 @@ class _ParticipantTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: TwoGoSpacing.lg),
         decoration: BoxDecoration(
-          color: TwoGoColors.errorLight,
+          color: const Color(0xFFFFDCD6),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(Icons.delete_outline, color: TwoGoColors.error),
+        child: const Icon(Icons.delete_outline, color: Color(0xFFC62F1B)),
       ),
       child: Material(
         color: TwoGoColors.surfacePrimary,

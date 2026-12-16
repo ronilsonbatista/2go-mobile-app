@@ -75,12 +75,12 @@ class _SavedCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 64,
+      height: 65,
       padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.md),
       decoration: BoxDecoration(
         color: TwoGoColors.surfacePrimary,
         borderRadius: BorderRadius.circular(ProfileTokens.cardRadius),
-        border: Border.all(color: TwoGoColors.borderDefault),
+        border: Border.all(color: const Color(0xFFD6D3CF)),
       ),
       child: Row(
         children: [
@@ -91,7 +91,8 @@ class _SavedCardTile extends StatelessWidget {
                   child: Text(
                     card.maskedLabel,
                     style: TwoGoTypography.titleMedium.copyWith(
-                      color: TwoGoColors.contentSecondary,
+                      color: const Color(0xFF848A89),
+                      fontSize: 18,
                       fontWeight: FontWeight.w500,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -107,7 +108,7 @@ class _SavedCardTile extends StatelessWidget {
             tooltip: 'Excluir cartão',
             icon: const Icon(
               Icons.delete_outline_rounded,
-              color: ProfileTokens.destructiveInk,
+              color: Color(0xFFC62F1B),
             ),
           ),
         ],

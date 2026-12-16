@@ -42,7 +42,8 @@ class ExpiredItinerariesPage extends StatelessWidget {
                     Text(
                       'Vai viajar novamente para esses destinos?',
                       style: TwoGoTypography.headlineSmall.copyWith(
-                        color: TwoGoColors.contentPrimary,
+                        color: const Color(0xFF000000),
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -50,7 +51,8 @@ class ExpiredItinerariesPage extends StatelessWidget {
                     Text(
                       'Aproveite a promoção e reative o roteiro com uma nova data.',
                       style: TwoGoTypography.bodyMedium.copyWith(
-                        color: TwoGoColors.contentSecondary,
+                        fontSize: 16,
+                        color: const Color(0xFF5C6160),
                       ),
                     ),
                     const SizedBox(height: TwoGoSpacing.lg),
@@ -80,7 +82,8 @@ class ExpiredItinerariesPage extends StatelessWidget {
                     Text(
                       'Sobre desconto:',
                       style: TwoGoTypography.titleMedium.copyWith(
-                        color: ProfileTokens.accentOrange,
+                        color: const Color(0xFFE65F4C),
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -89,7 +92,8 @@ class ExpiredItinerariesPage extends StatelessWidget {
                       'Desconto é valido apenas para novas datas. Outras alterações '
                       'criarão um novo roteiro, retornando ao valor original.',
                       style: TwoGoTypography.bodyMedium.copyWith(
-                        color: TwoGoColors.contentSecondary,
+                        fontSize: 16,
+                        color: const Color(0xFF5C6160),
                       ),
                     ),
                   ],

@@ -25,6 +25,8 @@ class TripShareInviteSheet extends StatefulWidget {
     return TwoGoBottomSheet.show<bool>(
       context,
       title: 'Compartilhar roteiro',
+      titleFontSize: 24,
+      titleColor: const Color(0xFF353838),
       child: TripShareInviteSheet(onSubmit: onSubmit),
     );
   }

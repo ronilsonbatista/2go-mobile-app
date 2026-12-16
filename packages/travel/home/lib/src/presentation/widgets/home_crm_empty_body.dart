@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/models/home_destination.dart';
 import '../../domain/models/home_expired_trip.dart';
@@ -36,7 +35,9 @@ class HomeCrmEmptyBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
 
-    return CustomScrollView(
+    return ColoredBox(
+      color: const Color(0xFFEBE9E6),
+      child: CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
@@ -114,6 +115,7 @@ class HomeCrmEmptyBody extends StatelessWidget {
           ),
         ),
       ],
+    ),
     );
   }
 }

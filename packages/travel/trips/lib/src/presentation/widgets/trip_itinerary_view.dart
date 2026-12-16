@@ -742,18 +742,21 @@ class _SwipeDeleteItemState extends State<_SwipeDeleteItem> {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
-          color: const Color(0xFFE85A5A),
+          color: _deletedLabel
+              ? const Color(0xFFFFA496)
+              : const Color(0xFFFFDCD6),
           borderRadius: BorderRadius.circular(12),
         ),
         child: _deletedLabel
             ? Text(
                 'Excluído',
                 style: TwoGoTypography.titleSmall.copyWith(
-                  color: Colors.white,
+                  color: const Color(0xFF000000),
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               )
-            : const Icon(Icons.delete_outline_rounded, color: Colors.white),
+            : const Icon(Icons.delete_outline_rounded, color: Color(0xFFC62F1B)),
       ),
       child: widget.child,
     );

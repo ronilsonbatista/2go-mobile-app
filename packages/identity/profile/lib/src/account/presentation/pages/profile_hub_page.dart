@@ -141,7 +141,8 @@ class _ProfileHubPageState extends State<ProfileHubPage> {
                     child: Text(
                       'Precisa de ajuda?',
                       style: TwoGoTypography.titleMedium.copyWith(
-                        color: TwoGoColors.contentPrimary,
+                        color: const Color(0xFF000000),
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -212,7 +213,8 @@ class _MenuCard extends StatelessWidget {
                         child: Text(
                           items[i].$1,
                           style: TwoGoTypography.titleMedium.copyWith(
-                            color: TwoGoColors.contentPrimary,
+                            color: const Color(0xFF21231E),
+                            fontSize: 16,
                             fontWeight: FontWeight.w500,
                           ),
                         ),

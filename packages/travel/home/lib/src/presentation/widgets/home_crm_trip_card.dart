@@ -33,6 +33,11 @@ class HomeCrmTripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = trip.stackedDestinationLines;
+    final titleSize = lines.length <= 1
+        ? 36.0
+        : lines.any((line) => line.contains('mais'))
+            ? 24.0
+            : 32.0;
     final datePrimary = trip.dateRangePrimary;
     final dateSecondary = trip.dateRangeSecondary;
     final cover = resolveHomeCrmCover(
@@ -100,7 +105,7 @@ class HomeCrmTripCard extends StatelessWidget {
                               style: TwoGoTypography.headlineSmall.copyWith(
                                 color: TwoGoColors.neutral0,
                                 fontWeight: FontWeight.w800,
-                                fontSize: i == 0 ? 28 : 22,
+                                fontSize: titleSize,
                                 height: 1.05,
                                 shadows: const [
                                   Shadow(

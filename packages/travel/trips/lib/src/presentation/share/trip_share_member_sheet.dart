@@ -27,6 +27,8 @@ class TripShareMemberSheet extends StatelessWidget {
     return TwoGoBottomSheet.show<void>(
       context,
       title: 'Detalhes',
+      titleFontSize: 24,
+      titleColor: const Color(0xFF353838),
       child: TripShareMemberSheet(
         participant: participant,
         onResend: onResend,

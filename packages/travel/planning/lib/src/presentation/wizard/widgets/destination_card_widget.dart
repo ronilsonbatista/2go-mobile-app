@@ -114,14 +114,26 @@ class DestinationCardWidget extends StatelessWidget {
     }
   }
 
-  /// Short course date: `26/11` (+ optional compact time).
+  /// Layout date: `25 de julho - 9:00`.
   String _formatShortDateTime(String isoDate, String time) {
     if (isoDate.isEmpty) return 'Selecionar';
     final dt = DateTime.tryParse(isoDate);
     if (dt == null) return 'Selecionar';
-    final day = dt.day.toString().padLeft(2, '0');
-    final month = dt.month.toString().padLeft(2, '0');
-    final datePart = '$day/$month';
+    const months = [
+      'janeiro',
+      'fevereiro',
+      'março',
+      'abril',
+      'maio',
+      'junho',
+      'julho',
+      'agosto',
+      'setembro',
+      'outubro',
+      'novembro',
+      'dezembro',
+    ];
+    final datePart = '${dt.day} de ${months[dt.month - 1]}';
     if (time.trim().isEmpty) return datePart;
     return '$datePart - ${_formatTimeDisplay(time)}';
   }
