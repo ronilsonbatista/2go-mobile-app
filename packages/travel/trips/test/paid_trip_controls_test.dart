@@ -295,6 +295,9 @@ void main() {
 
     await tester.tap(find.text('Adicionar hospedagem'));
     await _settleSheet(tester);
+    expect(find.text('Hospedagem'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Adicionar hospedagem'));
+    await _settleSheet(tester);
     expect(find.text('Carregando'), findsNothing);
     await tester.enterText(
       find.byKey(const Key('accommodation-name')),
