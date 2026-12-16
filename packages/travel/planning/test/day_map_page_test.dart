@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_planning/twogo_planning.dart';
+
+PlanningPreview _preview({required bool withMeal}) {
+  return PlanningPreview(
+    id: 'trip',
+    status: GuestJourneyStatus.paid,
+    summary: const PlanningPreviewSummary(
+      destinations: [
+        {'name': 'Roma'},
+      ],
+      totalDays: 1,
+    ),
+    policy: const PlanningPreviewPolicy(
+      visibleDayCount: 1,
+      autoPaywallDelaySeconds: 0,
+    ),
+    visibleDays: [
+      PlanningVisibleDay(
+        dayNumber: 1,
+        date: '2026-07-25',
+        destination: 'Roma',
+        title: 'Dia 1',
+        activities: [
+          const PlanningVisibleActivity(
+            title: 'Piazza Venezia',
+            category: 'TOURIST_ATTRACTION',
+            cost: 0,
+            order: 1,
+            latitude: 41.8958,
+            longitude: 12.4823,
+            sourceType: 'BASE_TRIP',
+          ),
+          if (withMeal)
+            const PlanningVisibleActivity(
+              title: 'Tornatello',
+              category: 'RESTAURANT',
+              period: 'Almoço',
+              cost: 0,
+              order: 2,
+              latitude: 41.889,
+              longitude: 12.47,
+              sourceType: 'BASE_TRIP',
+            ),
+        ],
+      ),
+    ],
+    lockedDays: const [],
+    unlockOffer: const PlanningUnlockOffer(
+      code: 'PAID',
+      name: 'Roteiro',
+      price: 0,
+      amount: 0,
+      currency: 'BRL',
+      days: 0,
+      tier: '',
+      available: false,
+    ),
+  );
+}
+
+void main() {
+  testWidgets('day map lists stops and includes a meal when present', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: DayMapPage(
+          destinationName: 'Roma',
+          preview: _preview(withMeal: true),
+          initialDayNumber: 1,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Roma'), findsOneWidget);
+    expect(find.text('Piazza Venezia'), findsOneWidget);
+    expect(find.textContaining('Tornatello'), findsOneWidget);
+    expect(find.text('Sáb 25/07'), findsOneWidget);
+  });
+
+  test('projection keeps the center coordinate in the middle of the canvas', () {
+    const view = DayMapProjection(
+      centerLat: 41.9,
+      centerLng: 12.5,
+      zoom: 14,
+      width: 400,
+      height: 300,
+    );
+    final point = view.project(41.9, 12.5);
+    expect(point.dx, closeTo(200, 0.01));
+    expect(point.dy, closeTo(150, 0.01));
+  });
+}

@@ -8,6 +8,7 @@ import 'bloc/planning_preview_bloc.dart';
 import 'bloc/planning_preview_event.dart';
 import 'bloc/planning_preview_state.dart';
 import 'widgets/planning_preview_countdown.dart';
+import '../map/day_map_page.dart';
 import 'widgets/planning_preview_day_chips.dart';
 import 'widgets/planning_preview_upsell_banner.dart';
 import 'widgets/planning_timeline_item.dart';
@@ -116,20 +117,18 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   }
 
   void _openMapForDay(PlanningVisibleDay? day) {
-    if (day == null || widget.onOpenUrl == null) return;
-    PlanningVisibleActivity? withCoords;
-    for (final a in day.activities) {
-      if (a.latitude != null && a.longitude != null) {
-        withCoords = a;
-        break;
-      }
-    }
-    final link = PlanningTimelineItem.mapUrl(
-      latitude: withCoords?.latitude,
-      longitude: withCoords?.longitude,
+    if (day == null) return;
+    final preview = _bloc.state;
+    if (preview is! PlanningPreviewLoadedState) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DayMapPage(
+          destinationName: _destinationName(preview.preview.summary),
+          preview: preview.preview,
+          initialDayNumber: day.dayNumber,
+        ),
+      ),
     );
-    final uri = link == null ? null : Uri.tryParse(link);
-    if (uri != null) widget.onOpenUrl!(uri);
   }
 
   String _destinationName(PlanningPreviewSummary summary) {

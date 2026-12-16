@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_places/places.dart';
+import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/itinerary_item_entity.dart';
 import '../../domain/paid_trip_controls.dart';
@@ -942,6 +943,54 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
     }
   }
 
+  PlanningPreview _mealMapPreview(List<MealRecommendation> meals) {
+    return PlanningPreview(
+      id: widget.dayId,
+      status: GuestJourneyStatus.paid,
+      summary: PlanningPreviewSummary(
+        destinations: [
+          {'name': _result?.destination ?? _periodLabel},
+        ],
+        totalDays: 1,
+      ),
+      policy: const PlanningPreviewPolicy(
+        visibleDayCount: 1,
+        autoPaywallDelaySeconds: 0,
+      ),
+      visibleDays: [
+        PlanningVisibleDay(
+          dayNumber: 1,
+          destination: _result?.destination ?? '',
+          title: _periodLabel,
+          activities: [
+            for (var i = 0; i < meals.length; i++)
+              PlanningVisibleActivity(
+                title: meals[i].name ?? 'Restaurante',
+                category: 'RESTAURANT',
+                cost: 0,
+                order: i,
+                location: meals[i].address,
+                latitude: meals[i].latitude,
+                longitude: meals[i].longitude,
+                sourceType: meals[i].source ?? 'PLACES',
+              ),
+          ],
+        ),
+      ],
+      lockedDays: const [],
+      unlockOffer: const PlanningUnlockOffer(
+        code: 'PAID',
+        name: 'Roteiro completo',
+        price: 0,
+        amount: 0,
+        currency: 'BRL',
+        days: 0,
+        tier: '',
+        available: false,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final result = _result;
@@ -966,7 +1015,16 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          // Map surface deferred — list remains primary select path.
+          final meals = _result?.recommendations ?? const <MealRecommendation>[];
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DayMapPage(
+                destinationName: _result?.destination ?? _periodLabel,
+                preview: _mealMapPreview(meals),
+                initialDayNumber: 1,
+              ),
+            ),
+          );
         },
         backgroundColor: TwoGoColors.neutral900,
         foregroundColor: TwoGoColors.neutral0,

@@ -313,20 +313,16 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   }
 
   void _openMapForDay(PlanningVisibleDay? day) {
-    if (day == null || widget.onOpenUrl == null) return;
-    PlanningVisibleActivity? withCoords;
-    for (final a in day.activities) {
-      if (a.latitude != null && a.longitude != null) {
-        withCoords = a;
-        break;
-      }
-    }
-    final link = PlanningTimelineItem.mapUrl(
-      latitude: withCoords?.latitude,
-      longitude: withCoords?.longitude,
+    if (day == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DayMapPage(
+          destinationName: widget.trip.destination,
+          preview: _preview,
+          initialDayNumber: day.dayNumber,
+        ),
+      ),
     );
-    final uri = link == null ? null : Uri.tryParse(link);
-    if (uri != null) widget.onOpenUrl!(uri);
   }
 
   @override
