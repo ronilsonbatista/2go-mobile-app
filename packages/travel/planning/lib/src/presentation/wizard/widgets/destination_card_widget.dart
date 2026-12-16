@@ -10,6 +10,8 @@ import 'destination_datetime_sheet.dart';
 import 'place_thumb.dart';
 import 'planning_course_sheet.dart';
 
+enum _DatePicker { none, arrival, departure }
+
 class DestinationCardWidget extends StatefulWidget {
   final int index;
   final PlanningDestination destination;
@@ -17,6 +19,7 @@ class DestinationCardWidget extends StatefulWidget {
   final SearchPlacesUseCase? searchPlacesUseCase;
   final ValueChanged<PlanningDestination> onChanged;
   final VoidCallback? onRemove;
+  final ValueChanged<bool>? onPickerChanged;
 
   const DestinationCardWidget({
     super.key,
@@ -26,6 +29,7 @@ class DestinationCardWidget extends StatefulWidget {
     this.searchPlacesUseCase,
     required this.onChanged,
     this.onRemove,
+    this.onPickerChanged,
   });
 
   @override
@@ -40,6 +44,7 @@ class _DestinationCardWidgetState extends State<DestinationCardWidget> {
   var _loading = false;
   String? _error;
   List<PlaceSearchResult> _results = const [];
+  _DatePicker _picker = _DatePicker.none;
 
   @override
   void initState() {
@@ -123,57 +128,19 @@ class _DestinationCardWidgetState extends State<DestinationCardWidget> {
     });
   }
 
-  Future<void> _selectArrivalDateTime(BuildContext context) async {
-    final now = DateTime.now();
-    final first = DateTime(now.year, now.month, now.day);
-    final initial =
-        DateTime.tryParse(widget.destination.arrivalDate) ??
-        now.add(const Duration(days: 7));
-    final picked = await DestinationDateTimeSheet.show(
-      context,
-      initialDate: initial.isBefore(first) ? first : initial,
-      firstDate: first,
-      lastDate: now.add(const Duration(days: 730)),
-      initialTime: widget.destination.arrivalTime.isEmpty
-          ? '09:00'
-          : widget.destination.arrivalTime,
-      primaryLabel: 'Próximo',
-      secondaryLabel: 'Fechar',
-    );
-    if (picked == null) return;
-    widget.onChanged(
-      widget.destination.copyWith(
-        arrivalDate: picked.date.toIso8601String().split('T').first,
-        arrivalTime: picked.time,
-      ),
-    );
+  void _setPicker(_DatePicker picker) {
+    setState(() => _picker = picker);
+    widget.onPickerChanged?.call(picker != _DatePicker.none);
   }
 
-  Future<void> _selectDepartureDateTime(BuildContext context) async {
-    final arrival =
-        DateTime.tryParse(widget.destination.arrivalDate) ?? DateTime.now();
-    final arrivalDay = DateTime(arrival.year, arrival.month, arrival.day);
-    final initial =
-        DateTime.tryParse(widget.destination.departureDate) ??
-        arrival.add(const Duration(days: 4));
-    final picked = await DestinationDateTimeSheet.show(
-      context,
-      initialDate: initial.isBefore(arrivalDay) ? arrivalDay : initial,
-      firstDate: arrivalDay,
-      lastDate: DateTime.now().add(const Duration(days: 730)),
-      initialTime: widget.destination.departureTime.isEmpty
-          ? '23:00'
-          : widget.destination.departureTime,
-      primaryLabel: 'Salvar',
-      secondaryLabel: 'Voltar',
-    );
-    if (picked == null) return;
-    widget.onChanged(
-      widget.destination.copyWith(
-        departureDate: picked.date.toIso8601String().split('T').first,
-        departureTime: picked.time,
-      ),
-    );
+  void _openArrival() {
+    setState(() => _searching = false);
+    _setPicker(_DatePicker.arrival);
+  }
+
+  void _openDeparture() {
+    setState(() => _searching = false);
+    _setPicker(_DatePicker.departure);
   }
 
   Future<void> _confirmRemove(BuildContext context) async {
@@ -237,85 +204,173 @@ class _DestinationCardWidgetState extends State<DestinationCardWidget> {
     );
     final focused = _focus.hasFocus;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: FormCourseTokens.surface,
-        borderRadius: BorderRadius.circular(FormCourseTokens.cardRadius),
-      ),
-      child: Column(
-        children: [
-          _DestinationRow(
-            label: 'Onde',
-            trailing: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    hasName ? destination.name : 'Selecionar',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: TwoGoTypography.titleMedium.copyWith(
-                      color: FormCourseTokens.black,
-                      fontWeight: FontWeight.w600,
-                    ),
+    return Column(
+      children: [
+        _DestinationSurface(
+          child: Column(
+            children: [
+              SizedBox(
+                height: hasName
+                    ? FormCourseTokens.destinationFilledHeight
+                    : FormCourseTokens.destinationRowHeight,
+                child: _DestinationRow(
+                  label: 'Onde',
+                  trailing: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          hasName ? destination.name : 'Selecionar',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: TwoGoTypography.titleMedium.copyWith(
+                            color: FormCourseTokens.black,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (hasName) ...[
+                        const SizedBox(width: TwoGoSpacing.sm),
+                        PlaceThumb(
+                          iconUrl: destination.coverImage,
+                          placeName: destination.name,
+                          size: 36,
+                        ),
+                      ],
+                      if (widget.canRemove) ...[
+                        const SizedBox(width: TwoGoSpacing.xs),
+                        TwoGoIconButton(
+                          icon: TwoGoIcons.trash,
+                          onPressed: () => _confirmRemove(context),
+                          variant: TwoGoIconButtonVariant.ghost,
+                        ),
+                      ],
+                    ],
                   ),
+                  onTap: _openSearch,
                 ),
-                if (hasName) ...[
-                  const SizedBox(width: TwoGoSpacing.sm),
-                  PlaceThumb(
-                    iconUrl: destination.coverImage,
-                    placeName: destination.name,
-                    size: 36,
-                  ),
-                ],
-                if (widget.canRemove) ...[
-                  const SizedBox(width: TwoGoSpacing.xs),
-                  TwoGoIconButton(
-                    icon: TwoGoIcons.trash,
-                    onPressed: () => _confirmRemove(context),
-                    variant: TwoGoIconButtonVariant.ghost,
-                  ),
-                ],
-              ],
-            ),
-            onTap: _openSearch,
-          ),
-          if (_searching) _searchPanel(focused),
-          const Divider(height: 1, color: FormCourseTokens.summaryCard),
-          _DestinationRow(
-            label: 'Chegada',
-            trailing: Text(
-              arrivalLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: TwoGoTypography.bodyMedium.copyWith(
-                color: FormCourseTokens.black,
-                fontWeight: FontWeight.w500,
               ),
-            ),
-            onTap: () => _selectArrivalDateTime(context),
-            leadingIcon: const Text('🗓️', style: TextStyle(fontSize: 18)),
+              if (_searching) _searchPanel(focused),
+            ],
           ),
-          const Divider(height: 1, color: FormCourseTokens.summaryCard),
-          _DestinationRow(
+        ),
+        if (_picker == _DatePicker.none) ...[
+          const SizedBox(height: FormCourseTokens.destinationCardGap),
+          _dateCard(label: 'Chegada', value: arrivalLabel, onTap: _openArrival),
+          const SizedBox(height: FormCourseTokens.dateCardGap),
+          _dateCard(
             label: 'Partida',
-            trailing: Text(
-              departureLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: TwoGoTypography.bodyMedium.copyWith(
-                color: FormCourseTokens.black,
-                fontWeight: FontWeight.w500,
-              ),
+            value: departureLabel,
+            onTap: _openDeparture,
+          ),
+        ] else ...[
+          const SizedBox(height: FormCourseTokens.destinationCardGap),
+          if (_picker == _DatePicker.departure) ...[
+            _dateCard(
+              label: 'Chegada',
+              value: arrivalLabel,
+              onTap: _openArrival,
             ),
-            onTap: () => _selectDepartureDateTime(context),
-            leadingIcon: const Text('⏰', style: TextStyle(fontSize: 18)),
+            const SizedBox(height: FormCourseTokens.dateCardGap),
+          ],
+          DestinationDateTimeSheet(
+            key: ValueKey(_picker),
+            embedded: true,
+            title: _picker == _DatePicker.arrival ? 'Chegada' : 'Partida',
+            initialDate: _pickerInitialDate(),
+            firstDate: _pickerFirstDate(),
+            lastDate: DateTime.now().add(const Duration(days: 730)),
+            initialTime: _picker == _DatePicker.arrival
+                ? (destination.arrivalTime.isEmpty
+                      ? '09:00'
+                      : destination.arrivalTime)
+                : (destination.departureTime.isEmpty
+                      ? '23:00'
+                      : destination.departureTime),
+            primaryLabel: _picker == _DatePicker.arrival ? 'Próximo' : 'Salvar',
+            secondaryLabel: _picker == _DatePicker.arrival
+                ? 'Fechar'
+                : 'Voltar',
+            onCancel: () {
+              if (_picker == _DatePicker.departure) {
+                _setPicker(_DatePicker.arrival);
+                return;
+              }
+              _setPicker(_DatePicker.none);
+            },
+            onConfirm: (picked) {
+              final iso = picked.date.toIso8601String().split('T').first;
+              if (_picker == _DatePicker.arrival) {
+                widget.onChanged(
+                  widget.destination.copyWith(
+                    arrivalDate: iso,
+                    arrivalTime: picked.time,
+                  ),
+                );
+                _setPicker(_DatePicker.departure);
+                return;
+              }
+              widget.onChanged(
+                widget.destination.copyWith(
+                  departureDate: iso,
+                  departureTime: picked.time,
+                ),
+              );
+              _setPicker(_DatePicker.none);
+            },
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _dateCard({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return _DestinationSurface(
+      child: SizedBox(
+        height: FormCourseTokens.destinationRowHeight,
+        child: _DestinationRow(
+          label: label,
+          trailing: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: TwoGoTypography.bodyMedium.copyWith(
+              color: FormCourseTokens.black,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          onTap: onTap,
+        ),
       ),
     );
+  }
+
+  DateTime _pickerFirstDate() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_picker != _DatePicker.departure) return today;
+    final arrival = DateTime.tryParse(widget.destination.arrivalDate);
+    if (arrival == null) return today;
+    final arrivalDay = DateTime(arrival.year, arrival.month, arrival.day);
+    return arrivalDay.isBefore(today) ? today : arrivalDay;
+  }
+
+  DateTime _pickerInitialDate() {
+    final first = _pickerFirstDate();
+    final raw = _picker == _DatePicker.arrival
+        ? widget.destination.arrivalDate
+        : widget.destination.departureDate;
+    final parsed = DateTime.tryParse(raw);
+    final fallback = _picker == _DatePicker.arrival
+        ? first.add(const Duration(days: 7))
+        : first.add(const Duration(days: 4));
+    final initial = parsed ?? fallback;
+    return initial.isBefore(first) ? first : initial;
   }
 
   /// Form - Onde-3.pdf: field 322×52 at x=40, focused #F8FBE3 / #8EA500.
@@ -418,43 +473,58 @@ class _DestinationCardWidgetState extends State<DestinationCardWidget> {
   }
 }
 
+class _DestinationSurface extends StatelessWidget {
+  const _DestinationSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: FormCourseTokens.surface,
+        borderRadius: BorderRadius.circular(
+          FormCourseTokens.destinationCardRadius,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
 class _DestinationRow extends StatelessWidget {
   const _DestinationRow({
     required this.label,
     required this.trailing,
     required this.onTap,
-    this.leadingIcon,
   });
 
   final String label;
   final Widget trailing;
   final VoidCallback onTap;
-  final Widget? leadingIcon;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: TwoGoSpacing.md,
-          vertical: TwoGoSpacing.md,
-        ),
-        child: Row(
-          children: [
-            if (leadingIcon != null) ...[
-              leadingIcon!,
-              const SizedBox(width: TwoGoSpacing.xs),
-            ],
-            Text(
-              label,
-              style: TwoGoTypography.bodyMedium.copyWith(
-                color: FormCourseTokens.label,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: SizedBox(
+          height: double.infinity,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: TwoGoTypography.bodyMedium.copyWith(
+                  color: FormCourseTokens.label,
+                ),
               ),
-            ),
-            const SizedBox(width: TwoGoSpacing.sm),
-            Expanded(child: trailing),
-          ],
+              const SizedBox(width: TwoGoSpacing.sm),
+              Expanded(child: trailing),
+            ],
+          ),
         ),
       ),
     );

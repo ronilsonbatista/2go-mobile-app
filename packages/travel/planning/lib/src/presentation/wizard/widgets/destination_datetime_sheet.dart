@@ -30,6 +30,7 @@ class DestinationDateTimeSheet extends StatefulWidget {
     this.title,
     this.onConfirm,
     this.onCancel,
+    this.embedded = false,
   });
 
   final DateTime initialDate;
@@ -43,6 +44,13 @@ class DestinationDateTimeSheet extends StatefulWidget {
   final String? title;
   final ValueChanged<DestinationDateTimeSelection>? onConfirm;
   final VoidCallback? onCancel;
+
+  /// Drawn as its own card under Onde, as in Form - Onde-2 and Onde-4.
+  /// Actions sit below that card. No floating shadow.
+  final bool embedded;
+
+  /// Calendar card height on Form - Onde-2.pdf.
+  static const double calendarCardHeight = 464;
 
   /// Hours `00:00` … `23:00` for the horizontal pill strip.
   static const hourOptions = <String>[
@@ -182,151 +190,196 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
     final index = DestinationDateTimeSheet.hourOptions.indexOf(_selectedTime);
     if (index < 0) return;
     // Approximate pill width + gap (~76).
-    final offset = (index * 76.0) - 40;
+    final start = (index - 2).clamp(
+      0,
+      DestinationDateTimeSheet.hourOptions.length - 1,
+    );
+    final offset = start * 72.0;
     _hourScroll.jumpTo(offset.clamp(0.0, _hourScroll.position.maxScrollExtent));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: FormCourseTokens.surface,
-      borderRadius: BorderRadius.circular(11),
-      clipBehavior: Clip.antiAlias,
-      elevation: 8,
-      shadowColor: Colors.black26,
-      child: Column(
+  void _cancel() {
+    final cancel = widget.onCancel;
+    if (cancel != null) {
+      cancel();
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
+  void _confirm() {
+    final selection = DestinationDateTimeSelection(
+      date: _selectedDate,
+      time: _selectedTime,
+    );
+    final confirm = widget.onConfirm;
+    if (confirm != null) {
+      confirm(selection);
+      return;
+    }
+    Navigator.of(context).pop(selection);
+  }
+
+  Widget _actions() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+      child: Row(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                FormCourseTokens.pageGutter,
-                FormCourseTokens.sheetTopPadding + TwoGoSpacing.sm,
-                FormCourseTokens.pageGutter,
-                TwoGoSpacing.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.title != null) ...[
-                    Text(
-                      widget.title!,
-                      style: TwoGoTypography.titleLarge.copyWith(
-                        color: FormCourseTokens.black,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: TwoGoSpacing.sm),
-                  ],
-                  _CourseMonthCalendar(
-                    selected: _selectedDate,
-                    firstDate: widget.firstDate,
-                    lastDate: widget.lastDate,
-                    onSelected: (date) => setState(() => _selectedDate = date),
-                  ),
-                  const SizedBox(height: TwoGoSpacing.md),
-                  Row(
-                    children: [
-                      const Text('⏰', style: TextStyle(fontSize: 18)),
-                      const SizedBox(width: TwoGoSpacing.xs),
-                      Text(
-                        'Horário previsto',
-                        style: TwoGoTypography.titleMedium.copyWith(
-                          color: FormCourseTokens.black,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: TwoGoSpacing.sm),
-                  SingleChildScrollView(
-                    controller: _hourScroll,
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final hour
-                            in DestinationDateTimeSheet.hourOptions) ...[
-                          _HourPill(
-                            label: hour,
-                            selected: hour == _selectedTime,
-                            onTap: () {
-                              setState(() => _selectedTime = hour);
-                            },
-                          ),
-                          const SizedBox(width: TwoGoSpacing.sm),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+          TextButton(
+            onPressed: _cancel,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              widget.secondaryLabel,
+              style: const TextStyle(
+                fontSize: 14,
+                color: FormCourseTokens.black,
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FormCourseTokens.pageGutter,
-              TwoGoSpacing.sm,
-              FormCourseTokens.pageGutter,
-              TwoGoSpacing.md,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () {
-                      final cancel = widget.onCancel;
-                      if (cancel != null) {
-                        cancel();
-                        return;
-                      }
-                      Navigator.of(context).pop();
-                    },
-                    child: Text(
-                      widget.secondaryLabel,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: FormCourseTokens.black,
-                      ),
-                    ),
-                  ),
+          const Spacer(),
+          SizedBox(
+            width: widget.primaryLabel == 'Salvar' ? 71 : 84,
+            height: 38,
+            child: FilledButton(
+              onPressed: _confirm,
+              style: FilledButton.styleFrom(
+                backgroundColor: FormCourseTokens.lime,
+                foregroundColor: FormCourseTokens.black,
+                padding: EdgeInsets.zero,
+                side: const BorderSide(color: Color(0xFF95A425), width: 2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(19),
                 ),
-                const Spacer(),
-                SizedBox(
-                  width: widget.primaryLabel == 'Salvar' ? 71 : 84,
-                  height: 38,
-                  child: FilledButton(
-                    onPressed: () {
-                      final selection = DestinationDateTimeSelection(
-                        date: _selectedDate,
-                        time: _selectedTime,
-                      );
-                      final confirm = widget.onConfirm;
-                      if (confirm != null) {
-                        confirm(selection);
-                        return;
-                      }
-                      Navigator.of(context).pop(selection);
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: FormCourseTokens.lime,
-                      foregroundColor: FormCourseTokens.black,
-                      padding: EdgeInsets.zero,
-                      side: const BorderSide(
-                        color: Color(0xFF95A425),
-                        width: 2,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(19),
-                      ),
-                      textStyle: const TextStyle(fontSize: 14),
-                    ),
-                    child: Text(widget.primaryLabel),
-                  ),
-                ),
-              ],
+                textStyle: const TextStyle(fontSize: 14),
+              ),
+              child: Text(widget.primaryLabel),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _calendarBody() {
+    final inset = widget.embedded ? 20.0 : FormCourseTokens.pageGutter;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: inset),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          0,
+          widget.embedded
+              ? 17
+              : FormCourseTokens.sheetTopPadding + TwoGoSpacing.sm,
+          0,
+          TwoGoSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.title != null) ...[
+              Row(
+                children: [
+                  Text(
+                    widget.title == 'Partida' ? '⏰' : '🗓️',
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                  const SizedBox(width: TwoGoSpacing.xs),
+                  Text(
+                    widget.title!,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: FormCourseTokens.black,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: TwoGoSpacing.sm),
+            ],
+            _CourseMonthCalendar(
+              selected: _selectedDate,
+              firstDate: widget.firstDate,
+              lastDate: widget.lastDate,
+              onSelected: (date) => setState(() => _selectedDate = date),
+            ),
+            const SizedBox(height: TwoGoSpacing.md),
+            Row(
+              children: [
+                const Text('⏰', style: TextStyle(fontSize: 14)),
+                const SizedBox(width: TwoGoSpacing.xs),
+                const Text(
+                  'Horário previsto',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: FormCourseTokens.black,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: TwoGoSpacing.sm),
+            SingleChildScrollView(
+              controller: _hourScroll,
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final hour in DestinationDateTimeSheet.hourOptions) ...[
+                    _HourPill(
+                      label: hour,
+                      selected: hour == _selectedTime,
+                      onTap: () {
+                        setState(() => _selectedTime = hour);
+                      },
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Material(
+      color: FormCourseTokens.surface,
+      borderRadius: BorderRadius.circular(
+        widget.embedded ? FormCourseTokens.destinationCardRadius : 11,
+      ),
+      clipBehavior: Clip.antiAlias,
+      elevation: widget.embedded ? 0 : 8,
+      shadowColor: Colors.black26,
+      child: widget.embedded
+          ? _calendarBody()
+          : Column(
+              children: [
+                Expanded(child: _calendarBody()),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: TwoGoSpacing.md),
+                  child: _actions(),
+                ),
+              ],
+            ),
+    );
+    if (!widget.embedded) return card;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: DestinationDateTimeSheet.calendarCardHeight,
+          width: double.infinity,
+          child: card,
+        ),
+        const SizedBox(height: 16),
+        _actions(),
+      ],
     );
   }
 }
@@ -351,10 +404,9 @@ class _HourPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TwoGoSpacing.md,
-            vertical: TwoGoSpacing.sm,
-          ),
+          width: 66,
+          height: 28,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
@@ -365,7 +417,8 @@ class _HourPill extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TwoGoTypography.labelLarge.copyWith(
+            style: TextStyle(
+              fontSize: 16,
               color: selected
                   ? FormCourseTokens.surface
                   : FormCourseTokens.black,

@@ -73,8 +73,8 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
   @override
   void initState() {
     super.initState();
-    _duration = widget.data.durationMinutes ??
-        (widget.data.isMealSlot ? 90 : 50);
+    _duration =
+        widget.data.durationMinutes ?? (widget.data.isMealSlot ? 90 : 50);
   }
 
   Future<void> _changeDuration(int minutes) async {
@@ -99,7 +99,7 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
       child: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: TwoGoRadius.sheetTop,
         ),
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
         child: Column(
@@ -223,15 +223,13 @@ class _SheetSummaryCard extends StatelessWidget {
   final PlaceDetailsViewData data;
   final ImageProvider Function(String url)? imageProviderBuilder;
 
-  const _SheetSummaryCard({
-    required this.data,
-    this.imageProviderBuilder,
-  });
+  const _SheetSummaryCard({required this.data, this.imageProviderBuilder});
 
   @override
   Widget build(BuildContext context) {
     final meal = data.isMealSlot;
-    final thumb = data.imageUrl ??
+    final thumb =
+        data.imageUrl ??
         (data.photoUrls.isNotEmpty ? data.photoUrls.first : null);
 
     return Container(
@@ -338,7 +336,9 @@ class _SheetSummaryCard extends StatelessWidget {
 
   IconData _mealIcon(PlaceDetailsViewData data) {
     final title = data.displayName.toLowerCase();
-    if (title.contains('café') || title.contains('cafe') || title.contains('manhã')) {
+    if (title.contains('café') ||
+        title.contains('cafe') ||
+        title.contains('manhã')) {
       return Icons.local_cafe_outlined;
     }
     if (title.contains('jantar')) return Icons.nightlife_outlined;
@@ -454,11 +454,7 @@ Future<void> showPlaceDetailsFlow(
     onSubstitute: () async {
       await Navigator.of(context).maybePop();
       if (!context.mounted) return;
-      await showAlternativesSheet(
-        context,
-        controls: controls,
-        itemId: item.id,
-      );
+      await showAlternativesSheet(context, controls: controls, itemId: item.id);
     },
     onDelete: () async {
       await Navigator.of(context).maybePop();

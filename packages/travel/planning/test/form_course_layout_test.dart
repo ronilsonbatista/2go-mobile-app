@@ -225,6 +225,102 @@ void main() {
     expect(sheet.fullBleed, isTrue);
   });
 
+  testWidgets('empty Onde shows Destinos em alta from the given list', (
+    tester,
+  ) async {
+    PlanningDestination? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: Scaffold(
+          body: DestinationsStepContent(
+            destinations: const [
+              PlanningDestination(
+                name: '',
+                arrivalDate: '',
+                arrivalTime: '09:00',
+                departureDate: '',
+                departureTime: '18:00',
+              ),
+            ],
+            highlightedDestinations: const [
+              PlanningHighlightedDestination(
+                name: 'Rio de Janeiro',
+                country: 'Brasil',
+                providerPlaceId: 'places/rio',
+              ),
+              PlanningHighlightedDestination(
+                name: 'Capadócia',
+                country: 'Turquia',
+                providerPlaceId: 'places/capadocia',
+              ),
+            ],
+            onDestinationChanged: (dest) => picked = dest,
+            onAddDestination: () {},
+            onRemoveDestination: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Destinos em alta ✈️'), findsOneWidget);
+    expect(find.text('Rio de Janeiro'), findsOneWidget);
+    expect(find.text('Capadócia'), findsOneWidget);
+    expect(find.text('Deseja adicionar mais um destino?'), findsNothing);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+
+    final card = tester.getSize(find.byType(HighlightedDestinationsStrip));
+    expect(card.height, greaterThan(160));
+
+    await tester.tap(find.text('Rio de Janeiro'));
+    await tester.pump();
+    expect(picked?.name, 'Rio de Janeiro');
+    expect(picked?.providerPlaceId, 'places/rio');
+  });
+
+  testWidgets('Chegada opens the calendar inside the destination card', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DestinationCardWidget(
+              index: 0,
+              destination: const PlanningDestination(
+                providerPlaceId: 'places/roma',
+                name: 'Roma',
+                arrivalDate: '',
+                arrivalTime: '09:00',
+                departureDate: '',
+                departureTime: '23:00',
+              ),
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Chegada'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DestinationDateTimeSheet), findsOneWidget);
+    expect(find.text('Horário previsto'), findsOneWidget);
+    expect(find.text('Próximo'), findsOneWidget);
+    expect(find.text('Fechar'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w.runtimeType.toString().contains('ModalBottomSheet'),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('Onde dates render long month without truncation', (
     tester,
   ) async {

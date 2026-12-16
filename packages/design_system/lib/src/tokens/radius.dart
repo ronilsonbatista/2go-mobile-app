@@ -22,9 +22,10 @@ abstract class TwoGoRadius {
     Radius.circular(full),
   );
 
-  /// Top corners of the delete, invite, and manual-address sheets measure 14
-  /// on the 72 dpi render. `large` stays 16 for other surfaces.
-  static const double sheet = 14.0;
+  /// Top corners of the full-bleed sheets in the 16/12 layouts. At 72 dpi
+  /// the left edge reaches x=0 at 15 pt on the lodging, hotel, filter,
+  /// invite, discount, and delete-card sheets. `large` stays 16.
+  static const double sheet = 15.0;
 
   static const BorderRadius sheetTop = BorderRadius.only(
     topLeft: Radius.circular(sheet),

@@ -99,7 +99,10 @@ class _NewDatesPageState extends State<NewDatesPage> {
   Future<void> _goToReview() async {
     if (!_datesReady) return;
     final originalDays = widget.seed.originalDayCount;
-    final newDays = NewDatesSeed.inclusiveDayCount(_arrivalDate, _departureDate);
+    final newDays = NewDatesSeed.inclusiveDayCount(
+      _arrivalDate,
+      _departureDate,
+    );
     final durationChanged =
         originalDays != null && newDays != null && originalDays != newDays;
     if (durationChanged) {
@@ -136,8 +139,8 @@ class _NewDatesPageState extends State<NewDatesPage> {
     final newStart = DateTime.tryParse(_arrivalDate ?? '');
     final delta = (oldStart != null && newStart != null)
         ? DateTime(newStart.year, newStart.month, newStart.day)
-            .difference(DateTime(oldStart.year, oldStart.month, oldStart.day))
-            .inDays
+              .difference(DateTime(oldStart.year, oldStart.month, oldStart.day))
+              .inDays
         : 0;
 
     return [
@@ -150,8 +153,9 @@ class _NewDatesPageState extends State<NewDatesPage> {
           departureDate: i == source.length - 1
               ? _departureDate
               : _shiftDate(source[i].departureDate, delta),
-          departureTime:
-              i == source.length - 1 ? _departureTime : source[i].departureTime,
+          departureTime: i == source.length - 1
+              ? _departureTime
+              : source[i].departureTime,
         ),
     ];
   }
@@ -159,8 +163,11 @@ class _NewDatesPageState extends State<NewDatesPage> {
   String _shiftDate(String iso, int deltaDays) {
     final parsed = DateTime.tryParse(iso);
     if (parsed == null) return iso;
-    final shifted = DateTime(parsed.year, parsed.month, parsed.day)
-        .add(Duration(days: deltaDays));
+    final shifted = DateTime(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+    ).add(Duration(days: deltaDays));
     final month = shifted.month.toString().padLeft(2, '0');
     final day = shifted.day.toString().padLeft(2, '0');
     return '${shifted.year}-$month-$day';
@@ -170,47 +177,79 @@ class _NewDatesPageState extends State<NewDatesPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       children: [
-        _LockedDestinationCard(destination: _primary),
-        const SizedBox(height: 12),
-        if (_picker == _DatePicker.none) _DateRows(
-          arrivalLabel: _formatLong(_arrivalDate, _arrivalTime),
-          departureLabel: _formatLong(_departureDate, _departureTime),
-          onArrival: () => setState(() => _picker = _DatePicker.arrival),
-          onDeparture: _arrivalDate == null
-              ? null
-              : () => setState(() => _picker = _DatePicker.departure),
+        _NewDatesSurface(
+          height: FormCourseTokens.destinationFilledHeight,
+          child: _LockedDestinationCard(destination: _primary),
         ),
-        if (_picker != _DatePicker.none) _InlineDatePicker(
-          pickingArrival: _picker == _DatePicker.arrival,
-          arrivalLabel: _formatLong(_arrivalDate, _arrivalTime),
-          initialDate: _picker == _DatePicker.arrival
-              ? (DateTime.tryParse(_arrivalDate ?? '') ??
-                  DateTime.now().add(const Duration(days: 7)))
-              : (DateTime.tryParse(_departureDate ?? '') ??
-                  DateTime.tryParse(_arrivalDate ?? '') ??
-                  DateTime.now()),
-          firstDate: _picker == _DatePicker.departure
-              ? (DateTime.tryParse(_arrivalDate ?? '') ?? DateTime.now())
-              : DateTime.now(),
-          initialTime: _picker == _DatePicker.arrival
-              ? (_arrivalTime ?? '09:00')
-              : (_departureTime ?? '23:00'),
-          onCancel: () => setState(() => _picker = _DatePicker.none),
-          onPicked: (selection) {
-            final iso = selection.date.toIso8601String().split('T').first;
-            setState(() {
-              if (_picker == _DatePicker.arrival) {
-                _arrivalDate = iso;
-                _arrivalTime = selection.time;
-                _picker = _DatePicker.departure;
-              } else {
-                _departureDate = iso;
-                _departureTime = selection.time;
-                _picker = _DatePicker.none;
-              }
-            });
-          },
-        ),
+        if (_picker == _DatePicker.none) ...[
+          const SizedBox(height: FormCourseTokens.destinationCardGap),
+          _NewDatesSurface(
+            height: FormCourseTokens.destinationRowHeight,
+            child: _DateRow(
+              label: 'Chegada',
+              value: _formatLong(_arrivalDate, _arrivalTime),
+              onTap: () => setState(() => _picker = _DatePicker.arrival),
+            ),
+          ),
+          const SizedBox(height: FormCourseTokens.dateCardGap),
+          _NewDatesSurface(
+            height: FormCourseTokens.destinationRowHeight,
+            child: _DateRow(
+              label: 'Partida',
+              value: _formatLong(_departureDate, _departureTime),
+              onTap: _arrivalDate == null
+                  ? null
+                  : () => setState(() => _picker = _DatePicker.departure),
+            ),
+          ),
+        ] else ...[
+          const SizedBox(height: FormCourseTokens.destinationCardGap),
+          if (_picker == _DatePicker.departure) ...[
+            _NewDatesSurface(
+              height: FormCourseTokens.destinationRowHeight,
+              child: _DateRow(
+                label: 'Chegada',
+                value: _formatLong(_arrivalDate, _arrivalTime),
+                onTap: () => setState(() => _picker = _DatePicker.arrival),
+              ),
+            ),
+            const SizedBox(height: FormCourseTokens.dateCardGap),
+          ],
+          _InlineDatePicker(
+            pickingArrival: _picker == _DatePicker.arrival,
+            initialDate: _picker == _DatePicker.arrival
+                ? (DateTime.tryParse(_arrivalDate ?? '') ??
+                      DateTime.now().add(const Duration(days: 7)))
+                : (DateTime.tryParse(_departureDate ?? '') ??
+                      DateTime.tryParse(_arrivalDate ?? '') ??
+                      DateTime.now()),
+            firstDate: _picker == _DatePicker.departure
+                ? (DateTime.tryParse(_arrivalDate ?? '') ?? DateTime.now())
+                : DateTime.now(),
+            initialTime: _picker == _DatePicker.arrival
+                ? (_arrivalTime ?? '09:00')
+                : (_departureTime ?? '23:00'),
+            onCancel: () => setState(() {
+              _picker = _picker == _DatePicker.departure
+                  ? _DatePicker.arrival
+                  : _DatePicker.none;
+            }),
+            onPicked: (selection) {
+              final iso = selection.date.toIso8601String().split('T').first;
+              setState(() {
+                if (_picker == _DatePicker.arrival) {
+                  _arrivalDate = iso;
+                  _arrivalTime = selection.time;
+                  _picker = _DatePicker.departure;
+                } else {
+                  _departureDate = iso;
+                  _departureTime = selection.time;
+                  _picker = _DatePicker.none;
+                }
+              });
+            },
+          ),
+        ],
       ],
     );
   }
@@ -285,6 +324,29 @@ class _NewDatesPageState extends State<NewDatesPage> {
   }
 }
 
+class _NewDatesSurface extends StatelessWidget {
+  const _NewDatesSurface({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: FormCourseTokens.surface,
+        borderRadius: BorderRadius.circular(
+          FormCourseTokens.destinationCardRadius,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
 class _LockedDestinationCard extends StatelessWidget {
   const _LockedDestinationCard({required this.destination});
 
@@ -292,20 +354,13 @@ class _LockedDestinationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: FormCourseTokens.surface,
-        borderRadius: BorderRadius.circular(FormCourseTokens.cardRadius),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           const Text(
             'Onde',
-            style: TextStyle(
-              fontSize: 16,
-              color: Color(0xFF858A89),
-            ),
+            style: TextStyle(fontSize: 16, color: Color(0xFF858A89)),
           ),
           const Spacer(),
           Text(
@@ -321,41 +376,6 @@ class _LockedDestinationCard extends StatelessWidget {
             iconUrl: destination.coverImage,
             placeName: destination.name,
             size: 36,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DateRows extends StatelessWidget {
-  const _DateRows({
-    required this.arrivalLabel,
-    required this.departureLabel,
-    required this.onArrival,
-    required this.onDeparture,
-  });
-
-  final String arrivalLabel;
-  final String departureLabel;
-  final VoidCallback onArrival;
-  final VoidCallback? onDeparture;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: FormCourseTokens.surface,
-        borderRadius: BorderRadius.circular(FormCourseTokens.cardRadius),
-      ),
-      child: Column(
-        children: [
-          _DateRow(label: 'Chegada', value: arrivalLabel, onTap: onArrival),
-          const Divider(height: 1, color: Color(0xFFF4F2EF)),
-          _DateRow(
-            label: 'Partida',
-            value: departureLabel,
-            onTap: onDeparture,
           ),
         ],
       ),
@@ -380,7 +400,7 @@ class _DateRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
             Text(
@@ -408,7 +428,6 @@ class _DateRow extends StatelessWidget {
 class _InlineDatePicker extends StatelessWidget {
   const _InlineDatePicker({
     required this.pickingArrival,
-    required this.arrivalLabel,
     required this.initialDate,
     required this.firstDate,
     required this.initialTime,
@@ -417,7 +436,6 @@ class _InlineDatePicker extends StatelessWidget {
   });
 
   final bool pickingArrival;
-  final String arrivalLabel;
   final DateTime initialDate;
   final DateTime firstDate;
   final String initialTime;
@@ -429,38 +447,19 @@ class _InlineDatePicker extends StatelessWidget {
     final today = DateTime.now();
     final first = DateTime(firstDate.year, firstDate.month, firstDate.day);
     final initial = initialDate.isBefore(first) ? first : initialDate;
-    return Column(
-      children: [
-        if (!pickingArrival)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: FormCourseTokens.surface,
-              borderRadius: BorderRadius.circular(FormCourseTokens.cardRadius),
-            ),
-            child: _DateRow(
-              label: 'Chegada',
-              value: arrivalLabel,
-              onTap: null,
-            ),
-          ),
-        SizedBox(
-          height: DestinationDateTimeSheet.panelHeight,
-          child:           DestinationDateTimeSheet(
-            initialDate: initial,
-            firstDate: first.isBefore(DateTime(today.year, today.month, today.day))
-                ? DateTime(today.year, today.month, today.day)
-                : first,
-            lastDate: today.add(const Duration(days: 730)),
-            initialTime: initialTime,
-            primaryLabel: pickingArrival ? 'Próximo' : 'Salvar',
-            secondaryLabel: pickingArrival ? 'Fechar' : 'Voltar',
-            title: pickingArrival ? 'Chegada' : 'Partida',
-            onConfirm: onPicked,
-            onCancel: onCancel,
-          ),
-        ),
-      ],
+    return DestinationDateTimeSheet(
+      embedded: true,
+      initialDate: initial,
+      firstDate: first.isBefore(DateTime(today.year, today.month, today.day))
+          ? DateTime(today.year, today.month, today.day)
+          : first,
+      lastDate: today.add(const Duration(days: 730)),
+      initialTime: initialTime,
+      primaryLabel: pickingArrival ? 'Próximo' : 'Salvar',
+      secondaryLabel: pickingArrival ? 'Fechar' : 'Voltar',
+      title: pickingArrival ? 'Chegada' : 'Partida',
+      onConfirm: onPicked,
+      onCancel: onCancel,
     );
   }
 }

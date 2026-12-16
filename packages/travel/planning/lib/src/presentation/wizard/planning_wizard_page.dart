@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_places/places.dart';
+import '../../domain/models/planning_highlighted_destination.dart';
 import '../bloc/planning_wizard_bloc.dart';
 import '../bloc/planning_wizard_event.dart';
 import '../bloc/planning_wizard_state.dart';
@@ -18,6 +19,8 @@ import 'widgets/travelers_step_content.dart';
 class PlanningWizardPage extends StatelessWidget {
   final PlanningWizardBloc? bloc;
   final SearchPlacesUseCase? searchPlacesUseCase;
+  final Future<List<PlanningHighlightedDestination>> Function()?
+  loadHighlightedDestinations;
   final VoidCallback? onExit;
   final ValueChanged<String>? onReadyToGenerate;
 
@@ -25,6 +28,7 @@ class PlanningWizardPage extends StatelessWidget {
     super.key,
     this.bloc,
     this.searchPlacesUseCase,
+    this.loadHighlightedDestinations,
     this.onExit,
     this.onReadyToGenerate,
   });
@@ -45,6 +49,7 @@ class PlanningWizardPage extends StatelessWidget {
         value: bloc!,
         child: _PlanningWizardView(
           searchPlacesUseCase: searchPlacesUseCase,
+          loadHighlightedDestinations: loadHighlightedDestinations,
           onExit: onExit,
           onReadyToGenerate: onReadyToGenerate,
         ),
@@ -52,22 +57,52 @@ class PlanningWizardPage extends StatelessWidget {
     }
     return _PlanningWizardView(
       searchPlacesUseCase: searchPlacesUseCase,
+      loadHighlightedDestinations: loadHighlightedDestinations,
       onExit: onExit,
       onReadyToGenerate: onReadyToGenerate,
     );
   }
 }
 
-class _PlanningWizardView extends StatelessWidget {
+class _PlanningWizardView extends StatefulWidget {
   final SearchPlacesUseCase? searchPlacesUseCase;
+  final Future<List<PlanningHighlightedDestination>> Function()?
+  loadHighlightedDestinations;
   final VoidCallback? onExit;
   final ValueChanged<String>? onReadyToGenerate;
 
   const _PlanningWizardView({
     this.searchPlacesUseCase,
+    this.loadHighlightedDestinations,
     this.onExit,
     this.onReadyToGenerate,
   });
+
+  @override
+  State<_PlanningWizardView> createState() => _PlanningWizardViewState();
+}
+
+class _PlanningWizardViewState extends State<_PlanningWizardView> {
+  List<PlanningHighlightedDestination> _highlighted = const [];
+  var _datePickerOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHighlighted();
+  }
+
+  Future<void> _loadHighlighted() async {
+    final load = widget.loadHighlightedDestinations;
+    if (load == null) return;
+    try {
+      final items = await load();
+      if (!mounted) return;
+      setState(() => _highlighted = items);
+    } catch (_) {
+      // The strip stays hidden when the Home list cannot be read.
+    }
+  }
 
   Future<void> _handleFinalizeConfirmation(BuildContext context) async {
     final confirmed = await PlanningConfirmationSheet.show(context);
@@ -93,8 +128,8 @@ class _PlanningWizardView extends StatelessWidget {
     return BlocConsumer<PlanningWizardBloc, PlanningWizardState>(
       listener: (context, state) {
         if (state.status == PlanningWizardStatus.exit) {
-          if (onExit != null) {
-            onExit!();
+          if (widget.onExit != null) {
+            widget.onExit!();
           } else {
             Navigator.of(context).maybePop();
           }
@@ -104,8 +139,8 @@ class _PlanningWizardView extends StatelessWidget {
           final journeyId = state.journey?.id ?? state.draft?.activeJourneyId;
           if (journeyId != null && journeyId.isNotEmpty) {
             // confirm → Gerando (animate) → preview/pay. Never toast success.
-            if (onReadyToGenerate != null) {
-              onReadyToGenerate!(journeyId);
+            if (widget.onReadyToGenerate != null) {
+              widget.onReadyToGenerate!(journeyId);
             }
           } else if (state.errorMessage != null) {
             _showFriendlyToast(context, state.errorMessage!);
@@ -131,7 +166,8 @@ class _PlanningWizardView extends StatelessWidget {
           case 1:
             stepBody = DestinationsStepContent(
               destinations: state.destinations,
-              searchPlacesUseCase: searchPlacesUseCase,
+              searchPlacesUseCase: widget.searchPlacesUseCase,
+              highlightedDestinations: _highlighted,
               onDestinationChanged: (dest) {
                 context.read<PlanningWizardBloc>().add(
                   UpdateDestinationAtEvent(dest.order, dest),
@@ -146,6 +182,10 @@ class _PlanningWizardView extends StatelessWidget {
                 context.read<PlanningWizardBloc>().add(
                   RemoveDestinationEvent(idx),
                 );
+              },
+              onDatePickerChanged: (open) {
+                if (_datePickerOpen == open) return;
+                setState(() => _datePickerOpen = open);
               },
             );
             break;
@@ -226,6 +266,10 @@ class _PlanningWizardView extends StatelessWidget {
               context.read<PlanningWizardBloc>().add(const NextStepEvent());
             }
           },
+          showFooter:
+              state.currentStep != 1 ||
+              (!_datePickerOpen &&
+                  state.destinations.any((d) => d.name.trim().isNotEmpty)),
           body: stepBody,
         );
       },

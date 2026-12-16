@@ -18,19 +18,24 @@ void main() {
     address: 'Via di Santa Dorotea, 8',
   );
 
-  test('cuisine, address, and price filters use fields Core already returns', () {
-    const cuisine = MealRecommendationFilter(cuisines: {'Mediterrânia'});
-    expect(cuisine.matches(italian), isTrue);
-    expect(cuisine.matches(pizza), isFalse);
+  test(
+    'cuisine, address, and price filters use fields Core already returns',
+    () {
+      const cuisine = MealRecommendationFilter(cuisines: {'Mediterrânea'});
+      expect(cuisine.matches(italian), isTrue);
+      expect(cuisine.matches(pizza), isFalse);
 
-    const location = MealRecommendationFilter(location: 'Via della Paglia, 1');
-    expect(location.matches(italian), isTrue);
-    expect(location.matches(pizza), isFalse);
+      const location = MealRecommendationFilter(
+        location: 'Via della Paglia, 1',
+      );
+      expect(location.matches(italian), isTrue);
+      expect(location.matches(pizza), isFalse);
 
-    const price = MealRecommendationFilter(priceLevels: {'\$\$\$\$'});
-    expect(price.matches(pizza), isTrue);
-    expect(price.matches(italian), isFalse);
-  });
+      const price = MealRecommendationFilter(priceLevels: {'\$\$\$\$'});
+      expect(price.matches(pizza), isTrue);
+      expect(price.matches(italian), isFalse);
+    },
+  );
 
   testWidgets('filter sheet shows layout sections and applies selection', (
     tester,
@@ -65,7 +70,8 @@ void main() {
     expect(find.text('Filtrar por'), findsOneWidget);
     expect(find.text('Tipo de comida'), findsOneWidget);
     expect(find.text('Italiana'), findsOneWidget);
-    expect(find.text('Mediterrânia'), findsOneWidget);
+    expect(find.text('Mediterrânea'), findsOneWidget);
+    expect(find.text('Mediterrânia'), findsNothing);
     expect(find.text('Localização'), findsOneWidget);
     expect(find.text('Todos'), findsOneWidget);
     expect(find.textContaining('Econômica'), findsOneWidget);

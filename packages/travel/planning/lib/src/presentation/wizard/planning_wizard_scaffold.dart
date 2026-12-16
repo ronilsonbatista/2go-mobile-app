@@ -16,6 +16,7 @@ class PlanningWizardScaffold extends StatelessWidget {
   final bool isButtonEnabled;
   final VoidCallback onBack;
   final VoidCallback onNext;
+  final bool showFooter;
 
   const PlanningWizardScaffold({
     super.key,
@@ -29,6 +30,7 @@ class PlanningWizardScaffold extends StatelessWidget {
     this.isButtonEnabled = true,
     required this.onBack,
     required this.onNext,
+    this.showFooter = true,
   });
 
   @override
@@ -72,12 +74,13 @@ class PlanningWizardScaffold extends StatelessWidget {
                   child: body,
                 ),
               ),
-              PlanningStepFooter(
-                buttonText: buttonText,
-                loading: isSubmitting,
-                enabled: isButtonEnabled,
-                onPressed: onNext,
-              ),
+              if (showFooter)
+                PlanningStepFooter(
+                  buttonText: buttonText,
+                  loading: isSubmitting,
+                  enabled: isButtonEnabled,
+                  onPressed: onNext,
+                ),
             ],
           ),
         ),

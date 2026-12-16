@@ -28,6 +28,7 @@ void main() {
       expect(TwoGoRadius.medium, 8.0);
       expect(TwoGoRadius.large, 16.0);
       expect(TwoGoRadius.full, 999.0);
+      expect(TwoGoRadius.sheet, 15.0);
     });
 
     test('TwoGoBreakpoints identifies compact screen width correctly', () {

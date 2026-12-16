@@ -72,7 +72,7 @@ class NavigatePlaceSheet extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 color: const Color(0xFFD8D8D8),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 children: [
@@ -89,34 +89,46 @@ class NavigatePlaceSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Divider(height: 1, thickness: 0.5, color: Color(0xFFACACAB)),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: Color(0xFFACACAB),
+                  ),
                   _Action(
                     label: 'Copiar endereço',
                     onTap: () => _copy(context),
                   ),
-                  const Divider(height: 1, thickness: 0.5, color: Color(0xFFACACAB)),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: Color(0xFFACACAB),
+                  ),
                   _Action(
                     label: 'Abrir no Maps',
                     onTap: query == null
                         ? null
                         : () => _open(
-                              context,
-                              Uri.parse(
-                                'https://maps.apple.com/?q=${Uri.encodeComponent(query)}',
-                              ),
+                            context,
+                            Uri.parse(
+                              'https://maps.apple.com/?q=${Uri.encodeComponent(query)}',
                             ),
+                          ),
                   ),
-                  const Divider(height: 1, thickness: 0.5, color: Color(0xFFACACAB)),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: Color(0xFFACACAB),
+                  ),
                   _Action(
                     label: 'Abrir no Google Maps',
                     onTap: query == null
                         ? null
                         : () => _open(
-                              context,
-                              Uri.parse(
-                                'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}',
-                              ),
+                            context,
+                            Uri.parse(
+                              'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}',
                             ),
+                          ),
                   ),
                 ],
               ),
@@ -126,7 +138,7 @@ class NavigatePlaceSheet extends StatelessWidget {
               width: double.infinity,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: _Action(
                 label: 'Cancelar',
@@ -142,11 +154,7 @@ class NavigatePlaceSheet extends StatelessWidget {
 }
 
 class _Action extends StatelessWidget {
-  const _Action({
-    required this.label,
-    required this.onTap,
-    this.bold = false,
-  });
+  const _Action({required this.label, required this.onTap, this.bold = false});
 
   final String label;
   final VoidCallback? onTap;
