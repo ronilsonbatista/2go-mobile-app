@@ -13,10 +13,12 @@ class ExpiredItinerariesPage extends StatelessWidget {
     super.key,
     this.onBack,
     this.items = const [],
+    this.onItemTap,
   });
 
   final VoidCallback? onBack;
   final List<ExpiredItinerary> items;
+  final ValueChanged<ExpiredItinerary>? onItemTap;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +65,12 @@ class ExpiredItinerariesPage extends StatelessWidget {
                             for (final item in items)
                               SizedBox(
                                 width: cardWidth,
-                                child: _ExpiredCard(item: item),
+                                child: _ExpiredCard(
+                                  item: item,
+                                  onTap: onItemTap == null
+                                      ? null
+                                      : () => onItemTap!(item),
+                                ),
                               ),
                           ],
                         );
@@ -106,13 +113,16 @@ class ExpiredItinerariesPage extends StatelessWidget {
 }
 
 class _ExpiredCard extends StatelessWidget {
-  const _ExpiredCard({required this.item});
+  const _ExpiredCard({required this.item, this.onTap});
 
   final ExpiredItinerary item;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
+    return GestureDetector(
+      onTap: onTap,
+      child: AspectRatio(
       aspectRatio: 0.92,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(ProfileTokens.cardRadius),
@@ -175,18 +185,20 @@ class _ExpiredCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text(
-                    item.daysLabel,
-                    style: TwoGoTypography.bodySmall.copyWith(
-                      color: TwoGoColors.neutral0,
+                  if (item.daysLabel != null && item.daysLabel!.isNotEmpty)
+                    Text(
+                      item.daysLabel!,
+                      style: TwoGoTypography.bodySmall.copyWith(
+                        color: TwoGoColors.neutral0,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
           ],
         ),
       ),
+    ),
     );
   }
 }

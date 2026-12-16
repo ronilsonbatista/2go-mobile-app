@@ -12,6 +12,7 @@ import 'package:twogo_trips/trips.dart';
 
 import '../debug/debug_preview_repository.dart';
 import '../di/app_dependencies.dart';
+import '../pages/expired_itineraries_route_page.dart';
 import '../pages/home_page.dart';
 import '../pages/new_dates_route_page.dart';
 import '../pages/launch_page.dart';
@@ -630,8 +631,8 @@ class AppRouter {
                         GoRoute(
                           path: 'expired-itineraries',
                           builder: (context, state) =>
-                              ExpiredItinerariesPage(
-                            onBack: () => context.pop(),
+                              ExpiredItinerariesRoutePage(
+                            repository: dependencies.tripsRepository,
                           ),
                         ),
                         GoRoute(

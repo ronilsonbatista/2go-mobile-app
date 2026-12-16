@@ -7,7 +7,7 @@ class ExpiredItinerary extends Equatable {
   const ExpiredItinerary({
     required this.id,
     required this.destination,
-    required this.daysLabel,
+    this.daysLabel,
     this.imageUrl,
     this.imageAssetPath,
     this.discountLabel = 'até 50% OFF',
@@ -15,7 +15,7 @@ class ExpiredItinerary extends Equatable {
 
   final String id;
   final String destination;
-  final String daysLabel;
+  final String? daysLabel;
   final String? imageUrl;
   final String? imageAssetPath;
   final String discountLabel;
