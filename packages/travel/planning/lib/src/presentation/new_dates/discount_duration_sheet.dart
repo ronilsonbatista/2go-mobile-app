@@ -26,7 +26,9 @@ class DiscountDurationSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(32, 20, 24, 20),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(FormCourseTokens.sheetRadius),
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -50,10 +52,7 @@ class DiscountDurationSheet extends StatelessWidget {
             const SizedBox(height: 8),
             const Text.rich(
               TextSpan(
-                style: TextStyle(
-                  fontSize: 20,
-                  height: 28 / 20,
-                ),
+                style: TextStyle(fontSize: 20, height: 28 / 20),
                 children: [
                   TextSpan(
                     text:

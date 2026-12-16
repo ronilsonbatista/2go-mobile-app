@@ -29,7 +29,7 @@ class DeleteCardSheet extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       child: Material(
         color: TwoGoColors.surfacePrimary,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: TwoGoRadius.sheetTop,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             ProfileTokens.pageGutter,
@@ -59,7 +59,9 @@ class DeleteCardSheet extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                     children: [
-                      const TextSpan(text: 'Deseja excluir o cartão com o final '),
+                      const TextSpan(
+                        text: 'Deseja excluir o cartão com o final ',
+                      ),
                       TextSpan(
                         text: mask,
                         style: const TextStyle(color: Color(0xFFC62F1B)),
@@ -79,7 +81,10 @@ class DeleteCardSheet extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFFFDCD6),
                     foregroundColor: const Color(0xFFC62F1B),
-                    side: const BorderSide(color: Color(0xFFC62F1B), width: 1.5),
+                    side: const BorderSide(
+                      color: Color(0xFFC62F1B),
+                      width: 1.5,
+                    ),
                     shape: const StadiumBorder(),
                     textStyle: const TextStyle(
                       fontSize: 16,

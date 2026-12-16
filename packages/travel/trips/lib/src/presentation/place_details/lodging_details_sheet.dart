@@ -74,7 +74,7 @@ class LodgingDetailsSheet extends StatelessWidget {
       child: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: TwoGoRadius.sheetTop,
         ),
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
         child: Column(
@@ -184,22 +184,22 @@ class _LodgingMapBlock extends StatelessWidget {
                 onTap: onDirections,
                 borderRadius: BorderRadius.circular(24),
                 child: const SizedBox(
-                    width: 128,
-                    height: 38,
-                    child: Center(
-                      child: Text(
-                        'Obter direções',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                  width: 128,
+                  height: 38,
+                  child: Center(
+                    child: Text(
+                      'Obter direções',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
+          ),
       ],
     );
   }
@@ -285,10 +285,7 @@ Future<void> showLodgingDetailsFlow(
     kind == PlaceDetailsKind.hotel || kind == PlaceDetailsKind.endOfDay,
     'showLodgingDetailsFlow expects hotel or endOfDay',
   );
-  final data = PlaceDetailsViewData.fromAccommodation(
-    stay: stay,
-    kind: kind,
-  );
+  final data = PlaceDetailsViewData.fromAccommodation(stay: stay, kind: kind);
   return LodgingDetailsSheet.show(
     context,
     data: data,

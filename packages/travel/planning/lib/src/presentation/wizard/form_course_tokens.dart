@@ -37,8 +37,23 @@ abstract final class FormCourseTokens {
   /// Design prints leave more air than TwoGoSpacing.md (16).
   static const double headerTitleGap = 28;
 
-  /// Course confirm / delete sheet corner radius.
-  static const double sheetRadius = 24;
+  /// Course confirm / delete / discount sheet corner. Same 15 pt walk as
+  /// the other full-bleed sheets in the 16/12 layouts.
+  static const double sheetRadius = 15;
+
+  /// Form - Onde cards. The 72 dpi corner walk reaches the straight edge
+  /// at 10 pt.
+  static const double destinationCardRadius = 10;
+
+  /// Gap between the Onde card and the Chegada card.
+  static const double destinationCardGap = 8;
+
+  /// Gap between the Chegada card and the Partida card on the 16/12 PDFs.
+  static const double dateCardGap = 2;
+
+  static const double destinationRowHeight = 56;
+  static const double destinationFilledHeight = 64;
+  static const double calendarCardHeight = 464;
 
   /// Top padding inside course sheets (below safe area handle zone).
   static const double sheetTopPadding = 8;

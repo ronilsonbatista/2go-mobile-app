@@ -81,7 +81,8 @@ void main() {
 
       expect(find.text('Para onde você quer viajar?'), findsOneWidget);
       expect(find.text('1 de 6'), findsOneWidget);
-      expect(find.text('Continuar'), findsOneWidget);
+      // Form - Onde-5.pdf has no Continuar while the destination is empty.
+      expect(find.text('Continuar'), findsNothing);
     });
 
     testWidgets('Step 3 (Middle) renders cleanly on 390x844 viewport', (

@@ -14,7 +14,7 @@ class MealRecommendationFilter {
   static const cuisineOptions = [
     'Italiana',
     'Internacional',
-    'Mediterrânia',
+    'Mediterrânea',
     'Oriental',
     'Pizza',
   ];
@@ -62,8 +62,8 @@ class MealRecommendationFilter {
   }
 
   static List<String> _aliases(String cuisine) {
-    if (cuisine == 'Mediterrânia') {
-      return const ['mediterrânia', 'mediterrânea', 'mediterranea'];
+    if (cuisine == 'Mediterrânea') {
+      return const ['mediterrânea', 'mediterrânia', 'mediterranea'];
     }
     return [cuisine.toLowerCase()];
   }

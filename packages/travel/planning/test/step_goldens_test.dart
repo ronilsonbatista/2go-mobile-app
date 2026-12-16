@@ -125,7 +125,8 @@ void main() {
 
       expect(find.text('Para onde você quer viajar?'), findsWidgets);
       expect(find.text('Onde'), findsOneWidget);
-      expect(find.text('Deseja adicionar mais um destino?'), findsOneWidget);
+      // Form - Onde-5.pdf: empty destination shows the card, not the add row.
+      expect(find.text('Deseja adicionar mais um destino?'), findsNothing);
     });
 
     testWidgets(

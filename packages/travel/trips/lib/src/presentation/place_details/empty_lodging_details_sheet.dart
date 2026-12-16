@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:twogo_design_system/design_system.dart';
 
 /// Empty lodging Detalhes sheet from layout Hopedagem Detalhes - Modal.
 class EmptyLodgingDetailsSheet extends StatelessWidget {
@@ -6,10 +7,7 @@ class EmptyLodgingDetailsSheet extends StatelessWidget {
 
   final VoidCallback? onAddLodging;
 
-  static Future<void> show(
-    BuildContext context, {
-    VoidCallback? onAddLodging,
-  }) {
+  static Future<void> show(BuildContext context, {VoidCallback? onAddLodging}) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -25,7 +23,7 @@ class EmptyLodgingDetailsSheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: TwoGoRadius.sheetTop,
       ),
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       child: Column(

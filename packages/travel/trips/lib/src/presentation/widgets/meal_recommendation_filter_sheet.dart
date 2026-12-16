@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/meal_recommendation_filter.dart';
 
@@ -40,10 +41,10 @@ class _MealFilterSheetState extends State<_MealFilterSheet> {
   }
 
   MealRecommendationFilter get _current => MealRecommendationFilter(
-        cuisines: _cuisines,
-        location: _location,
-        priceLevels: _prices,
-      );
+    cuisines: _cuisines,
+    location: _location,
+    priceLevels: _prices,
+  );
 
   void _clear() {
     setState(() {
@@ -88,7 +89,7 @@ class _MealFilterSheetState extends State<_MealFilterSheet> {
         height: height,
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius: TwoGoRadius.sheetTop,
         ),
         child: Column(
           children: [
@@ -234,6 +235,7 @@ class _MealFilterSheetState extends State<_MealFilterSheet> {
                         textStyle: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
+                          fontFamily: TwoGoTypography.fontFamily,
                         ),
                       ),
                       child: const Text('Aplicar'),
@@ -257,10 +259,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 18,
-        color: Color(0xFF848A89),
-      ),
+      style: const TextStyle(fontSize: 18, color: Color(0xFF848A89)),
     );
   }
 }
@@ -307,7 +306,10 @@ class _CheckRow extends StatelessWidget {
             child ??
                 Text(
                   label ?? '',
-                  style: const TextStyle(fontSize: 16, color: Color(0xFF000000)),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF000000),
+                  ),
                 ),
           ],
         ),

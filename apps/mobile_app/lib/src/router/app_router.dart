@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:twogo_authentication/twogo_authentication.dart';
 import 'package:twogo_checkout/twogo_checkout.dart';
+import 'package:twogo_home/twogo_home.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 import 'package:twogo_profile/profile.dart';
 import 'package:twogo_session/twogo_session.dart';
@@ -326,6 +327,29 @@ class AppRouter {
             return PlanningWizardPage(
               bloc: dependencies.createPlanningWizardBloc(),
               searchPlacesUseCase: dependencies.searchPlacesUseCase,
+              loadHighlightedDestinations: () async {
+                final destinations = await dependencies.homeContentRepository
+                    .fetchDestinations();
+                return [
+                  for (final destination in destinations)
+                    PlanningHighlightedDestination(
+                      name: destination.name,
+                      country: destination.country,
+                      providerPlaceId: destination.providerPlaceId,
+                      imageUrl:
+                          destination.resolvedCardUrl ??
+                          destination.resolvedHeroUrl,
+                      fallbackImageUrl: destination.resolvedHeroUrl,
+                      assetPath: destination.hasLocalCard
+                          ? destination.cardAssetPath
+                          : destination.heroAssetPath,
+                      assetPackage:
+                          destination.hasLocalCard || destination.hasLocalHero
+                          ? LocalHomeContentRepository.assetPackage
+                          : null,
+                    ),
+                ];
+              },
               onExit: () => context.go('/app/home'),
               onReadyToGenerate: (journeyId) {
                 context.go('/planning/generation/$journeyId');
