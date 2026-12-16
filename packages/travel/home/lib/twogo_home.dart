@@ -18,6 +18,7 @@ export 'src/infrastructure/home_profile_parser.dart';
 export 'src/infrastructure/home_tips_parser.dart';
 export 'src/infrastructure/home_trip_summary_parser.dart';
 export 'src/infrastructure/local_home_content_repository.dart';
+export 'src/presentation/widgets/home_destination_image.dart';
 export 'src/infrastructure/remote_home_content_repository.dart';
 export 'src/presentation/home_view.dart';
 export 'src/presentation/widgets/home_crm_body.dart';

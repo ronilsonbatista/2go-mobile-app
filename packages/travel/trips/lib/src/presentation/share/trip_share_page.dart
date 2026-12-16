@@ -18,6 +18,7 @@ class TripSharePage extends StatefulWidget {
     this.startDate,
     this.endDate,
     this.maxTravelers,
+    this.allowParticipantInvites = true,
     this.onBack,
   });
 
@@ -28,6 +29,10 @@ class TripSharePage extends StatefulWidget {
   final DateTime? startDate;
   final DateTime? endDate;
   final int? maxTravelers;
+
+  /// False on guest preview: [tripId] is a planning journey, and Core
+  /// participants only exist after claim.
+  final bool allowParticipantInvites;
   final VoidCallback? onBack;
 
   static const _monthsPt = <String>[
@@ -58,10 +63,15 @@ class _TripSharePageState extends State<TripSharePage> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    if (widget.allowParticipantInvites) {
+      _reload();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _reload() async {
+    if (!widget.allowParticipantInvites) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -284,7 +294,18 @@ class _TripSharePageState extends State<TripSharePage> {
                   ),
                 ),
                 const SizedBox(height: TwoGoSpacing.lg),
-                if (_loading)
+                if (!widget.allowParticipantInvites)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: TwoGoSpacing.lg),
+                    child: Text(
+                      'O convite de participantes fica disponível depois que o roteiro estiver na sua conta.',
+                      textAlign: TextAlign.center,
+                      style: TwoGoTypography.bodyMedium.copyWith(
+                        color: TwoGoColors.contentSecondary,
+                      ),
+                    ),
+                  )
+                else if (_loading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: TwoGoSpacing.xl),
                     child: Center(child: CircularProgressIndicator()),

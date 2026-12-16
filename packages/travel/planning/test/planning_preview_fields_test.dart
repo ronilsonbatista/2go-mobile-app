@@ -46,6 +46,20 @@ void main() {
     expect(find.text('Mapa'), findsWidgets);
     expect(find.byIcon(Icons.lock_rounded), findsWidgets);
 
+    await tester.tap(find.text('Dom 26/07'));
+    await tester.pump();
+    expect(
+      find.text(
+        'Desbloqueie o acesso completo para visualizar as atividades deste dia.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Aproveitar'), findsOneWidget);
+    expect(
+      find.text('Tenha acesso a todos os dias de roteiro por apenas'),
+      findsNothing,
+    );
+
     // Infinite countdown timer — tear down without pumpAndSettle.
     await tester.pumpWidget(const SizedBox());
   });

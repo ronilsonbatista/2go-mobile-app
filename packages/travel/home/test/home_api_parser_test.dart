@@ -319,6 +319,26 @@ void main() {
       final repo = RemoteHomeContentRepository(dio: dio);
       final items = await repo.fetchDestinations();
       expect(items.single.providerPlaceId, 'places/ChIJlisboa');
+      expect(items.single.imageUrl, 'https://cdn.example/lisboa.jpg');
+      expect(items.single.heroAssetPath, 'assets/destinations/lisboa.jpg');
+      expect(items.single.cardAssetPath, 'assets/destinations/lisboa.jpg');
+    });
+
+    test('remote destinations without a packaged JPEG keep empty asset paths', () {
+      const remote = HomeDestination(
+        id: 'santorini',
+        name: 'Santorini',
+        country: 'Grécia',
+        imageUrl: 'https://cdn.example/santorini.jpg',
+        cardImageUrl: 'https://cdn.example/santorini-card.jpg',
+        providerPlaceId: 'places/santorini',
+      );
+
+      final attached = attachLocalDestinationAsset(remote);
+      expect(attached.imageUrl, remote.imageUrl);
+      expect(attached.cardImageUrl, remote.cardImageUrl);
+      expect(attached.heroAssetPath, isEmpty);
+      expect(attached.cardAssetPath, isEmpty);
     });
 
     test('fetchDestinations propagates DioException', () async {

@@ -7,6 +7,7 @@ import '../domain/repositories/home_content_repository.dart';
 import 'home_crm_remote.dart';
 import 'home_destinations_parser.dart';
 import 'home_profile_parser.dart';
+import 'local_home_content_repository.dart';
 
 /// Remote Home content over Core:
 /// - `GET /home/destinations` (public, optional `?limit=1..50`)
@@ -44,7 +45,9 @@ class RemoteHomeContentRepository implements HomeContentRepository {
         extra: const <String, dynamic>{'skipAuthRefresh': true},
       ),
     );
-    return _destinationsParser.parse(response.data, limit: limit);
+    return attachLocalDestinationAssets(
+      _destinationsParser.parse(response.data, limit: limit),
+    );
   }
 
   @override

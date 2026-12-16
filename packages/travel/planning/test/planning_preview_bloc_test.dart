@@ -143,7 +143,7 @@ void main() {
     });
 
     test(
-      'SelectPreviewDayEvent on locked day emits OpenPaywallEvent with LOCKED_DAY source',
+      'SelectPreviewDayEvent on locked day selects the day without opening paywall',
       () async {
         bloc.add(const FetchPlanningPreviewEvent(journeyId: 'journey-123'));
         await bloc.stream.firstWhere((s) => s is PlanningPreviewLoadedState);
@@ -152,8 +152,8 @@ void main() {
           bloc.stream,
           emits(
             isA<PlanningPreviewLoadedState>()
-                .having((s) => s.isPaywallOpen, 'paywall open', true)
-                .having((s) => s.paywallSource, 'source', 'LOCKED_DAY'),
+                .having((s) => s.selectedDayNumber, 'selected day', 2)
+                .having((s) => s.isPaywallOpen, 'paywall open', false),
           ),
         );
 

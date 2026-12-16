@@ -221,6 +221,42 @@ void main() {
     );
 
     test(
+      'InitializeWizardEvent starts over when the guest credential is missing',
+      () async {
+        await draftStorage.saveDraft(
+          const PlanningDraft(
+            activeJourneyId: 'journey-missing-token',
+            currentStep: 6,
+            destinations: [
+              {
+                'providerPlaceId': 'place-roma',
+                'name': 'Roma',
+                'arrivalDate': '2026-07-25',
+                'arrivalTime': '09:00',
+                'departureDate': '2026-07-28',
+                'departureTime': '18:00',
+                'order': 0,
+              },
+            ],
+            isDirty: false,
+          ),
+        );
+
+        bloc.add(const InitializeWizardEvent());
+        await bloc.stream.firstWhere(
+          (s) => s.status == PlanningWizardStatus.editing,
+        );
+
+        expect(bloc.state.currentStep, 1);
+        expect(bloc.state.journey, isNull);
+        expect(
+          bloc.state.destinations.any((d) => d.name == 'Roma'),
+          isFalse,
+        );
+      },
+    );
+
+    test(
       'InitializeWizardEvent fills destination, travelers, interests and window from GET',
       () async {
         await createUseCase();

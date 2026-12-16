@@ -298,7 +298,9 @@ class AppRouter {
                     );
                   }
                 },
-                child: const AuthenticationPage(),
+                child: AuthenticationPage(
+                  onExit: () => context.go('/app/home'),
+                ),
               ),
             );
           },
@@ -379,6 +381,9 @@ class AppRouter {
                     : _destinationNameFromPreview(preview);
                 final q = <String, String>{
                   'name': name,
+                  // Guest preview id is a planning journey, not a trip.
+                  // Participants live on the claimed trip.
+                  'preview': '1',
                   if (preview?.summary.resolvedCoverImageUrl != null)
                     'cover': preview!.summary.resolvedCoverImageUrl!,
                   if (preview?.summary.startDate != null)
@@ -425,6 +430,7 @@ class AppRouter {
               coverImageUrl: q['cover'],
               startDate: DateTime.tryParse(q['start'] ?? ''),
               endDate: DateTime.tryParse(q['end'] ?? ''),
+              allowParticipantInvites: q['preview'] != '1',
               onBack: () => context.pop(),
             );
           },

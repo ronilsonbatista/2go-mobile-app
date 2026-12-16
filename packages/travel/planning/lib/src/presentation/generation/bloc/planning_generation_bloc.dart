@@ -106,8 +106,9 @@ class PlanningGenerationBloc
             generationStatus: genStatus,
             status: pageStatus,
             errorMessage: genStatus.isFailed
-                ? (genStatus.generationErrorCode ??
-                      'Ocorreu um erro ao gerar seu roteiro.')
+                ? friendlyGenerationFailureMessage(
+                    genStatus.generationErrorCode,
+                  )
                 : null,
           ),
         );
@@ -212,6 +213,17 @@ class PlanningGenerationBloc
     scheduledPollDelay = null;
     _pollingTimer?.cancel();
     _pollingTimer = null;
+  }
+
+  /// Core failure codes such as `OPENAI_ERROR` stay off the generation screen.
+  static String friendlyGenerationFailureMessage(String? codeOrMessage) {
+    const friendly =
+        'Ocorreu uma instabilidade no serviço de Inteligência Artificial. Por favor, tente novamente.';
+    final text = codeOrMessage?.trim() ?? '';
+    if (text.isEmpty) return friendly;
+    final technicalCode = RegExp(r'^[A-Z][A-Z0-9_]+$');
+    if (technicalCode.hasMatch(text)) return friendly;
+    return text;
   }
 
   PlanningGenerationPageStatus _mapStatusToPageState(

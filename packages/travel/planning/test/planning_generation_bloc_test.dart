@@ -256,6 +256,44 @@ void main() {
       await bloc.close();
     });
 
+    test('failed generation hides technical Core codes', () async {
+      mockStartUseCase.response = Result.success(
+        const PlanningGenerationStatus(
+          journeyId: 'journey-123',
+          status: GuestJourneyStatus.generating,
+        ),
+      );
+      mockStatusUseCase.response = Result.success(
+        const PlanningGenerationStatus(
+          journeyId: 'journey-123',
+          status: GuestJourneyStatus.failed,
+          generationErrorCode: 'OPENAI_ERROR',
+        ),
+      );
+
+      final bloc = PlanningGenerationBloc(
+        startGenerationUseCase: mockStartUseCase,
+        getStatusUseCase: mockStatusUseCase,
+      );
+
+      bloc.add(const StartGenerationEvent('journey-123'));
+      await bloc.stream.firstWhere(
+        (s) => s.status == PlanningGenerationPageStatus.generating,
+      );
+      bloc.add(const CheckGenerationStatusEvent('journey-123'));
+      await bloc.stream.firstWhere(
+        (s) => s.status == PlanningGenerationPageStatus.failed,
+      );
+
+      expect(bloc.state.errorMessage, isNot(contains('OPENAI_ERROR')));
+      expect(
+        bloc.state.errorMessage,
+        contains('Inteligência Artificial'),
+      );
+      expect(bloc.isPolling, isFalse);
+      await bloc.close();
+    });
+
     test('poll timer backs off from 2 seconds', () async {
       mockStartUseCase.response = Result.success(
         const PlanningGenerationStatus(
