@@ -9,6 +9,7 @@ import 'bloc/planning_preview_event.dart';
 import 'bloc/planning_preview_state.dart';
 import 'widgets/planning_preview_countdown.dart';
 import '../map/day_map_page.dart';
+import '../map/navigate_place_sheet.dart';
 import 'widgets/planning_preview_day_chips.dart';
 import 'widgets/planning_preview_upsell_banner.dart';
 import 'widgets/planning_timeline_item.dart';
@@ -126,6 +127,15 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
           destinationName: _destinationName(preview.preview.summary),
           preview: preview.preview,
           initialDayNumber: day.dayNumber,
+          onStopTap: (stop) {
+            NavigatePlaceSheet.show(
+              context,
+              address: stop.address ?? stop.title,
+              latitude: stop.latitude,
+              longitude: stop.longitude,
+              onOpenUrl: widget.onOpenUrl,
+            );
+          },
         ),
       ),
     );

@@ -320,6 +320,15 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           destinationName: widget.trip.destination,
           preview: _preview,
           initialDayNumber: day.dayNumber,
+          onStopTap: (stop) {
+            NavigatePlaceSheet.show(
+              context,
+              address: stop.address ?? stop.title,
+              latitude: stop.latitude,
+              longitude: stop.longitude,
+              onOpenUrl: widget.onOpenUrl,
+            );
+          },
         ),
       ),
     );

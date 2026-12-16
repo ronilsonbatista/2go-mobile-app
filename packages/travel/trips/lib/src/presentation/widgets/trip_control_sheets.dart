@@ -1022,6 +1022,14 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
                 destinationName: _result?.destination ?? _periodLabel,
                 preview: _mealMapPreview(meals),
                 initialDayNumber: 1,
+                onStopTap: (stop) {
+                  NavigatePlaceSheet.show(
+                    context,
+                    address: stop.address ?? stop.title,
+                    latitude: stop.latitude,
+                    longitude: stop.longitude,
+                  );
+                },
               ),
             ),
           );

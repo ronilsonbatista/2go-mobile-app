@@ -50,8 +50,14 @@ void main() {
     expect(find.text('Alterar hospedagem'), findsOneWidget);
 
     await tester.tap(find.text('Obter direções'));
-    await tester.pump();
-    expect(opened?.toString(), contains('destination=41.8992,12.4942'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copiar endereço'), findsOneWidget);
+    expect(find.text('Abrir no Maps'), findsOneWidget);
+    expect(find.text('Abrir no Google Maps'), findsOneWidget);
+    await tester.tap(find.text('Abrir no Google Maps'));
+    await tester.pumpAndSettle();
+    expect(opened?.toString(), contains('google.com/maps'));
+    expect(opened?.toString(), contains('Piazza'));
 
     await tester.tap(find.text('Alterar hospedagem'));
     await tester.pumpAndSettle();

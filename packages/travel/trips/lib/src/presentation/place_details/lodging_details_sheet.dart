@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/trip_accommodation.dart';
 import '../../domain/place_details_view_data.dart';
@@ -55,34 +55,13 @@ class LodgingDetailsSheet extends StatelessWidget {
 
   bool get _showName => data.kind == PlaceDetailsKind.hotel;
 
-  void _openDirections(BuildContext context) {
-    final maps = data.mapsUri?.trim();
-    if (maps != null && maps.isNotEmpty) {
-      final uri = Uri.tryParse(maps);
-      if (uri != null) {
-        onOpenUrl?.call(uri);
-        return;
-      }
-    }
-    if (data.latitude != null && data.longitude != null) {
-      final uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1'
-        '&destination=${data.latitude},${data.longitude}',
-      );
-      onOpenUrl?.call(uri);
-    }
-  }
-
-  Future<void> _copyAddress(BuildContext context) async {
-    final address = data.address?.trim();
-    if (address == null || address.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: address));
-    if (!context.mounted) return;
-    TwoGoSnackbar.show(
+  void _openNavigateSheet(BuildContext context) {
+    NavigatePlaceSheet.show(
       context,
-      message: 'Endereço copiado',
-      variant: TwoGoSnackbarVariant.success,
-      duration: const Duration(seconds: 2),
+      address: data.address,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      onOpenUrl: onOpenUrl,
     );
   }
 
@@ -132,7 +111,7 @@ class LodgingDetailsSheet extends StatelessWidget {
             _LodgingMapBlock(
               data: data,
               imageProviderBuilder: imageProviderBuilder,
-              onDirections: () => _openDirections(context),
+              onDirections: () => _openNavigateSheet(context),
             ),
             const SizedBox(height: 16),
             _LodgingInfoCard(
@@ -141,7 +120,7 @@ class LodgingDetailsSheet extends StatelessWidget {
               address: address,
               onCopy: address == null || address.isEmpty
                   ? null
-                  : () => _copyAddress(context),
+                  : () => _openNavigateSheet(context),
             ),
             const SizedBox(height: 20),
             OutlinedButton(
