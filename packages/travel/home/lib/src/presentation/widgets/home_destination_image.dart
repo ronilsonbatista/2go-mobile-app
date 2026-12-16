@@ -9,6 +9,8 @@ import 'home_asset_image.dart';
 /// falls back to [LocalHomeContentRepository] assets. Prefer remote when
 /// present (`imageUrl` / `cardImageUrl`). If that download fails, use the
 /// other registered URL, then the packaged JPEG for the same destination.
+/// Capadócia arrives without a remote URL so this widget paints the packaged
+/// balloon landscape.
 class HomeDestinationImage extends StatelessWidget {
   const HomeDestinationImage({
     this.imageUrl,

@@ -155,8 +155,13 @@ class LocalHomeContentRepository implements HomeContentRepository {
 /// Copies packaged JPEGs onto API destinations with the same id or name.
 ///
 /// Remote rows keep their Core `imageUrl` / `cardImageUrl`. The local path is
-/// only the fallback when that download fails. Destinations without a packaged
+/// the fallback when that download fails. Destinations without a packaged
 /// file (Santorini, Machu Picchu, Dubai) stay unchanged.
+///
+/// Capadócia is the exception: Core currently points at a close-up of a
+/// balloon being inflated, which reads as a colored circle on the card.
+/// The packaged JPEG is the landscape with balloons in flight, so that
+/// destination uses the local photo as the source.
 List<HomeDestination> attachLocalDestinationAssets(
   List<HomeDestination> remote,
 ) {
@@ -166,7 +171,13 @@ List<HomeDestination> attachLocalDestinationAssets(
 HomeDestination attachLocalDestinationAsset(HomeDestination remote) {
   final local = _localMatch(remote);
   if (local == null) return remote;
-  if (remote.hasLocalHero && remote.hasLocalCard) return remote;
+
+  final usePackagedCappadocia = _isCappadocia(local);
+  if (remote.hasLocalHero &&
+      remote.hasLocalCard &&
+      !usePackagedCappadocia) {
+    return remote;
+  }
 
   return HomeDestination(
     id: remote.id,
@@ -178,12 +189,19 @@ HomeDestination attachLocalDestinationAsset(HomeDestination remote) {
     cardAssetPath: remote.hasLocalCard
         ? remote.cardAssetPath
         : local.cardAssetPath,
-    imageUrl: remote.imageUrl,
-    cardImageUrl: remote.cardImageUrl,
+    imageUrl: usePackagedCappadocia ? null : remote.imageUrl,
+    cardImageUrl: usePackagedCappadocia ? null : remote.cardImageUrl,
     providerPlaceId: remote.providerPlaceId,
     sortOrder: remote.sortOrder,
     active: remote.active,
   );
+}
+
+bool _isCappadocia(HomeDestination destination) {
+  final id = destination.id.trim().toLowerCase();
+  if (id == 'capadocia' || id == 'cappadocia') return true;
+  final name = _normalizeDestinationKey(destination.name);
+  return name == 'capadocia' || name == 'cappadocia';
 }
 
 HomeDestination? _localMatch(HomeDestination remote) {

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 
+void _noopInterest(PlanningInterest _) {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -54,6 +56,69 @@ void main() {
     expect(find.text('Atividades ao ar livre'), findsOneWidget);
     // Selected row uses Material check (not a broken storefront glyph).
     expect(find.byIcon(Icons.check), findsOneWidget);
+  });
+
+  testWidgets('Interests cards match Form - Interesses.pdf 354x72 on a 402 frame', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(402, 1100));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: const Scaffold(
+          body: InterestsStepContent(
+            selectedInterests: [PlanningInterest.gastronomy],
+            onToggleInterest: _noopInterest,
+          ),
+        ),
+      ),
+    );
+
+    final arte = tester.getRect(
+      find.ancestor(
+        of: find.text('Arte'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.constraints?.maxHeight == 72,
+        ),
+      ).first,
+    );
+    expect(arte.width, 354);
+    expect(arte.height, 72);
+    expect(arte.left, 24);
+
+    final gastronomia = tester.getRect(
+      find.ancestor(
+        of: find.text('Gastronomia'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.constraints?.maxHeight == 72,
+        ),
+      ).first,
+    );
+    expect(gastronomia.top - arte.bottom, 8);
+
+    final box = tester.getRect(
+      find.ancestor(
+        of: find.byIcon(Icons.check),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.constraints?.maxWidth == 24 &&
+              widget.constraints?.maxHeight == 24,
+        ),
+      ).first,
+    );
+    expect(box.width, 24);
+    expect(box.height, 24);
+    // 24 pt inset plus the 1 pt card border, same as the PDF walk.
+    expect(gastronomia.right - box.right, 25);
   });
 
   testWidgets('Estilo step shows dollar rows and course title labels', (
