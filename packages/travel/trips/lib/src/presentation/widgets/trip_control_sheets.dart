@@ -5,10 +5,12 @@ import 'package:twogo_places/places.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/itinerary_item_entity.dart';
+import '../../domain/meal_recommendation_filter.dart';
 import '../../domain/paid_trip_controls.dart';
 import '../../domain/repositories/trips_repository.dart';
 import '../substitute/substitute_attraction_page.dart';
 import 'alternatives_filter_sheet.dart';
+import 'meal_recommendation_filter_sheet.dart';
 
 /// Ações da viagem paga. Sem este objeto a tela só mostra o que o GET já trouxe.
 class TripControls {
@@ -814,6 +816,7 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
   late String? _targetId;
   var _busy = false;
   String? _selectedPlaceId;
+  MealRecommendationFilter _mealFilter = MealRecommendationFilter.empty;
 
   static const _periodOptions = ['Café', 'Almoço', 'Jantar'];
 
@@ -878,6 +881,43 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
       }
     });
     return (match.isNotEmpty ? match.first : widget.items.first).id;
+  }
+
+  Future<void> _pickPeriod() async {
+    final next = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final period in _periodOptions)
+                ListTile(
+                  title: Text(period),
+                  trailing: period == _periodLabel
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => Navigator.pop(ctx, period),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (next != null && next != _periodLabel) {
+      await _load(next);
+    }
+  }
+
+  Future<void> _openMealFilters() async {
+    final meals = _result?.recommendations ?? const <MealRecommendation>[];
+    final next = await showMealRecommendationFilterSheet(
+      context,
+      initial: _mealFilter,
+      locations: MealRecommendationFilter.locationOptions(meals),
+    );
+    if (next == null || !mounted) return;
+    setState(() => _mealFilter = next);
   }
 
   Future<void> _load(String period) async {
@@ -1004,10 +1044,13 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          _periodLabel,
-          style: TwoGoTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.w700,
+        title: GestureDetector(
+          onTap: _pickPeriod,
+          child: Text(
+            _periodLabel,
+            style: TwoGoTypography.titleMedium.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         centerTitle: true,
@@ -1015,7 +1058,9 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          final meals = _result?.recommendations ?? const <MealRecommendation>[];
+          final meals = (_result?.recommendations ?? const <MealRecommendation>[])
+              .where(_mealFilter.matches)
+              .toList();
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => DayMapPage(
@@ -1060,31 +1105,7 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () async {
-                    final next = await showModalBottomSheet<String>(
-                      context: context,
-                      builder: (ctx) {
-                        return SafeArea(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final period in _periodOptions)
-                                ListTile(
-                                  title: Text(period),
-                                  trailing: period == _periodLabel
-                                      ? const Icon(Icons.check)
-                                      : null,
-                                  onTap: () => Navigator.pop(ctx, period),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
-                    );
-                    if (next != null && next != _periodLabel) {
-                      await _load(next);
-                    }
-                  },
+                  onPressed: _openMealFilters,
                   child: const Text('Filtrar'),
                 ),
               ],
@@ -1121,8 +1142,14 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
                         ),
                       if (result == null || result.recommendations.isEmpty)
                         const Text('Nenhuma sugestão nesta resposta.')
+                      else if (result.recommendations
+                          .where(_mealFilter.matches)
+                          .isEmpty)
+                        const Text('Nenhuma sugestão nesta resposta.')
                       else
-                        for (final meal in result.recommendations)
+                        for (final meal in result.recommendations.where(
+                          _mealFilter.matches,
+                        ))
                           _RecommendationCard(
                             meal: meal,
                             asset: asset,
