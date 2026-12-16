@@ -6,7 +6,10 @@ import '../views/email_step_view.dart';
 import '../views/otp_step_view.dart';
 
 class AuthenticationPage extends StatelessWidget {
-  const AuthenticationPage({super.key});
+  const AuthenticationPage({this.onExit, super.key});
+
+  /// Leaves login when this route cannot pop (opened with `go`, not `push`).
+  final VoidCallback? onExit;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +35,8 @@ class AuthenticationPage extends StatelessWidget {
                 );
               } else if (Navigator.canPop(context)) {
                 Navigator.of(context).pop();
+              } else {
+                onExit?.call();
               }
             },
           ),

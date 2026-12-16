@@ -151,3 +151,76 @@ class LocalHomeContentRepository implements HomeContentRepository {
     return userId;
   }
 }
+
+/// Copies packaged JPEGs onto API destinations with the same id or name.
+///
+/// Remote rows keep their Core `imageUrl` / `cardImageUrl`. The local path is
+/// only the fallback when that download fails. Destinations without a packaged
+/// file (Santorini, Machu Picchu, Dubai) stay unchanged.
+List<HomeDestination> attachLocalDestinationAssets(
+  List<HomeDestination> remote,
+) {
+  return remote.map(attachLocalDestinationAsset).toList(growable: false);
+}
+
+HomeDestination attachLocalDestinationAsset(HomeDestination remote) {
+  final local = _localMatch(remote);
+  if (local == null) return remote;
+  if (remote.hasLocalHero && remote.hasLocalCard) return remote;
+
+  return HomeDestination(
+    id: remote.id,
+    name: remote.name,
+    country: remote.country,
+    heroAssetPath: remote.hasLocalHero
+        ? remote.heroAssetPath
+        : local.heroAssetPath,
+    cardAssetPath: remote.hasLocalCard
+        ? remote.cardAssetPath
+        : local.cardAssetPath,
+    imageUrl: remote.imageUrl,
+    cardImageUrl: remote.cardImageUrl,
+    providerPlaceId: remote.providerPlaceId,
+    sortOrder: remote.sortOrder,
+    active: remote.active,
+  );
+}
+
+HomeDestination? _localMatch(HomeDestination remote) {
+  final remoteId = remote.id.trim().toLowerCase();
+  final remoteName = _normalizeDestinationKey(remote.name);
+  for (final local in LocalHomeContentRepository.catalog) {
+    if (local.id.toLowerCase() == remoteId) return local;
+    if (remoteName != null &&
+        _normalizeDestinationKey(local.name) == remoteName) {
+      return local;
+    }
+  }
+  return null;
+}
+
+String? _normalizeDestinationKey(String? raw) {
+  if (raw == null) return null;
+  var value = raw.trim().toLowerCase();
+  if (value.isEmpty) return null;
+  const accents = {
+    'á': 'a',
+    'à': 'a',
+    'ã': 'a',
+    'â': 'a',
+    'é': 'e',
+    'ê': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ú': 'u',
+    'ç': 'c',
+  };
+  final buffer = StringBuffer();
+  for (final rune in value.runes) {
+    final char = String.fromCharCode(rune);
+    buffer.write(accents[char] ?? char);
+  }
+  return buffer.toString();
+}

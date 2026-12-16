@@ -38,8 +38,8 @@ class PlanningPreviewBloc
           ),
         );
 
-        // Day-1 preview: paywall only from locked-day chips + upsell banner CTA.
-        // Do not auto-open the unlock sheet while the guest explores Day 1.
+        // Day-1 preview: paywall from the locked-day Aproveitar button and the
+        // upsell banner. Do not auto-open the unlock sheet on Day 1.
       },
       (failure) {
         emit(PlanningPreviewErrorState(failure: failure));
@@ -54,15 +54,10 @@ class PlanningPreviewBloc
     if (state is! PlanningPreviewLoadedState) return;
     final current = state as PlanningPreviewLoadedState;
 
-    final isLocked = current.preview.lockedDays.any(
-      (d) => d.dayNumber == event.dayNumber,
-    );
-
-    if (isLocked) {
-      add(const OpenPaywallEvent(source: 'LOCKED_DAY'));
-    } else {
-      emit(current.copyWith(selectedDayNumber: event.dayNumber));
-    }
+    // Locked chips select the day so the preview can show the lock card,
+    // the unlock copy, and Aproveitar. The paywall opens from that button
+    // or from the banner — not from the chip tap itself.
+    emit(current.copyWith(selectedDayNumber: event.dayNumber));
   }
 
   void _onOpenPaywall(

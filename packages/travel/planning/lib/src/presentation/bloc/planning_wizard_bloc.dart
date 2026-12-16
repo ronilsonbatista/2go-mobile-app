@@ -3,6 +3,7 @@ import '../../application/create_planning_journey_use_case.dart';
 import '../../application/finalize_planning_journey_use_case.dart';
 import '../../application/restore_planning_journey_use_case.dart';
 import '../../application/save_planning_progress_use_case.dart';
+import '../../domain/failures/planning_failures.dart';
 import '../../domain/models/guest_journey.dart';
 import '../../domain/models/planning_activity_window.dart';
 import '../../domain/models/planning_destination.dart';
@@ -89,6 +90,12 @@ class PlanningWizardBloc
           );
         },
         (failure) async {
+          // Draft can outlive the guest token after a relaunch. Showing the
+          // restored review would fail finalize with a missing credential.
+          if (failure is MissingGuestJourneyCredentialFailure) {
+            await _createNewJourney(emit);
+            return;
+          }
           if (localDraft != null) {
             final restored = _answersFromDraftOrJourney(localDraft: localDraft);
 

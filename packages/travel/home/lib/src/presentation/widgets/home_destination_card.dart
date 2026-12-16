@@ -36,6 +36,7 @@ class HomeDestinationCard extends StatelessWidget {
               children: [
                 HomeDestinationImage(
                   imageUrl: destination.resolvedCardUrl,
+                  fallbackImageUrl: destination.resolvedHeroUrl,
                   assetPath: destination.hasLocalCard
                       ? destination.cardAssetPath
                       : destination.heroAssetPath,

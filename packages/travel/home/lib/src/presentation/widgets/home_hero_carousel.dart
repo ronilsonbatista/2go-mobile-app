@@ -83,6 +83,7 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
                     : () => widget.onDestinationTap!(destination),
                 child: HomeDestinationImage(
                   imageUrl: destination.resolvedHeroUrl,
+                  fallbackImageUrl: destination.resolvedCardUrl,
                   assetPath: destination.heroAssetPath,
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:twogo_security/twogo_security.dart';
 
 /// Fake that always throws Keychain -34018 (errSecMissingEntitlement).
@@ -122,10 +123,14 @@ void main() {
 
   group('GuestJourneyCredentialStorageImpl Keychain -34018 fallback', () {
     late GuestJourneyCredentialStorageImpl storage;
+    late SharedPreferences prefs;
 
-    setUp(() {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
       storage = GuestJourneyCredentialStorageImpl(
         storage: _ThrowingSecureStorage(),
+        prefs: prefs,
       );
     });
 
@@ -144,7 +149,10 @@ void main() {
         // Simulates unsigned sim where write() does not throw but read() later
         // returns null — previous impl cleared memory on write "success".
         final flaky = _WriteOkReadEmptySecureStorage();
-        final storage = GuestJourneyCredentialStorageImpl(storage: flaky);
+        final storage = GuestJourneyCredentialStorageImpl(
+          storage: flaky,
+          prefs: prefs,
+        );
 
         await storage.saveGuestToken(
           journeyId: 'journey-1',
@@ -165,6 +173,27 @@ void main() {
       expect(await storage.readGuestToken('journey-1'), isNull);
     });
 
+    test(
+      'relaunch reads durable fallback when Keychain write did not stick',
+      () async {
+        final flaky = _WriteOkReadEmptySecureStorage();
+        final writer = GuestJourneyCredentialStorageImpl(
+          storage: flaky,
+          prefs: prefs,
+        );
+        await writer.saveGuestToken(
+          journeyId: 'journey-1',
+          guestToken: 'guest-secret',
+        );
+
+        final relaunched = GuestJourneyCredentialStorageImpl(
+          storage: flaky,
+          prefs: prefs,
+        );
+        expect(await relaunched.readGuestToken('journey-1'), 'guest-secret');
+      },
+    );
+
     test('clearAllGuestTokens drops all memory fallbacks', () async {
       await storage.saveGuestToken(
         journeyId: 'journey-1',
@@ -178,6 +207,25 @@ void main() {
 
       expect(await storage.readGuestToken('journey-1'), isNull);
       expect(await storage.readGuestToken('journey-2'), isNull);
+    });
+
+    test('clearGuestToken drops durable fallback', () async {
+      final flaky = _WriteOkReadEmptySecureStorage();
+      final writer = GuestJourneyCredentialStorageImpl(
+        storage: flaky,
+        prefs: prefs,
+      );
+      await writer.saveGuestToken(
+        journeyId: 'journey-1',
+        guestToken: 'guest-secret',
+      );
+      await writer.clearGuestToken('journey-1');
+
+      final relaunched = GuestJourneyCredentialStorageImpl(
+        storage: flaky,
+        prefs: prefs,
+      );
+      expect(await relaunched.readGuestToken('journey-1'), isNull);
     });
   });
 
