@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/models/new_dates_seed.dart';
+import 'discount_duration_sheet.dart';
 import '../../domain/models/planning_destination.dart';
 import '../wizard/form_course_tokens.dart';
 import '../wizard/widgets/destination_datetime_sheet.dart';
@@ -75,7 +76,7 @@ class _NewDatesPageState extends State<NewDatesPage> {
               PlanningStepFooter(
                 enabled: _step == 1 ? _datesReady : !_submitting,
                 loading: _submitting,
-                onPressed: _step == 1 ? _goToReview : _confirm,
+                onPressed: _step == 1 ? () => _goToReview() : _confirm,
               ),
           ],
         ),
@@ -95,8 +96,16 @@ class _NewDatesPageState extends State<NewDatesPage> {
     widget.onExit();
   }
 
-  void _goToReview() {
+  Future<void> _goToReview() async {
     if (!_datesReady) return;
+    final originalDays = widget.seed.originalDayCount;
+    final newDays = NewDatesSeed.inclusiveDayCount(_arrivalDate, _departureDate);
+    final durationChanged =
+        originalDays != null && newDays != null && originalDays != newDays;
+    if (durationChanged) {
+      final proceed = await DiscountDurationSheet.show(context);
+      if (!proceed || !mounted) return;
+    }
     setState(() {
       _step = 2;
       _error = null;
