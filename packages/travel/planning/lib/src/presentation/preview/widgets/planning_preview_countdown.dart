@@ -54,9 +54,7 @@ class _PlanningPreviewCountdownState extends State<PlanningPreviewCountdown> {
 
   void _tick() {
     final target = _parseStart(widget.startDate);
-    final next = target == null
-        ? Duration.zero
-        : target.difference(_now);
+    final next = target == null ? Duration.zero : target.difference(_now);
     final clamped = next.isNegative ? Duration.zero : next;
     if (clamped != _remaining) {
       setState(() => _remaining = clamped);
@@ -84,19 +82,16 @@ class _PlanningPreviewCountdownState extends State<PlanningPreviewCountdown> {
     final hours = _remaining.inHours.remainder(24);
     final minutes = _remaining.inMinutes.remainder(60);
 
-    // Digits must dominate / fill the white card (Ronilson 2026-11-20).
-    // Tiles 28×36 with xs vertical pad ≈ digit stack ~70% of card height.
-    // No FittedBox (it was shrinking tiles below the intended size).
+    // Roma - convidado.pdf: card 354×80 #EBE9E6, stroke #B2B0AD,
+    // "Faltam apenas" 18, tiles 24×32, labels 12 "minutos".
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: TwoGoSpacing.md,
-        vertical: TwoGoSpacing.sm,
-      ),
+      height: 80,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        color: TwoGoColors.neutral100,
-        // Design countdown card ~12–16 radius (DS medium=8 was too sharp).
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFEBE9E6),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFB2B0AD)),
       ),
       child: Row(
         children: [
@@ -106,20 +101,20 @@ class _PlanningPreviewCountdownState extends State<PlanningPreviewCountdown> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TwoGoTypography.bodyMedium.copyWith(
-                color: TwoGoColors.contentPrimary,
+                color: const Color(0xFF000000),
                 fontWeight: FontWeight.w600,
-                fontSize: 14,
+                fontSize: 18,
               ),
             ),
           ),
-          const SizedBox(width: TwoGoSpacing.sm),
+          const SizedBox(width: 12),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               _DigitPair(value: days, label: 'dias'),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               _DigitPair(value: hours, label: 'horas'),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               _DigitPair(value: minutes, label: 'minutos'),
             ],
           ),
@@ -153,8 +148,8 @@ class _DigitPair extends StatelessWidget {
         Text(
           label,
           style: TwoGoTypography.labelSmall.copyWith(
-            color: TwoGoColors.contentSecondary,
-            fontSize: 9,
+            color: const Color(0xFF000000),
+            fontSize: 12,
             height: 1.1,
           ),
         ),
@@ -168,9 +163,9 @@ class _DigitBox extends StatelessWidget {
 
   final String digit;
 
-  /// Lime tile sized to fill the countdown card (~28×36).
-  static const double sizeW = 28;
-  static const double sizeH = 36;
+  /// Lime tile from Roma - convidado.pdf (24×32).
+  static const double sizeW = 24;
+  static const double sizeH = 32;
 
   @override
   Widget build(BuildContext context) {
@@ -185,9 +180,9 @@ class _DigitBox extends StatelessWidget {
       child: Text(
         digit,
         style: TwoGoTypography.labelMedium.copyWith(
-          fontWeight: FontWeight.w800,
-          fontSize: 18,
-          color: TwoGoColors.neutral900,
+          fontWeight: FontWeight.w700,
+          fontSize: 16,
+          color: const Color(0xFF000000),
           height: 1,
         ),
       ),

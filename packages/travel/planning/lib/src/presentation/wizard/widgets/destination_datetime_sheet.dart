@@ -242,8 +242,10 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
           ),
           const Spacer(),
           SizedBox(
-            width: widget.primaryLabel == 'Salvar' ? 71 : 84,
-            height: 38,
+            // Form - Onde-2.pdf: lime face 84×38, outer ring 88×42 (#95A425, 2 pt).
+            // The stroke paints inside the box, so the box is the outer ring.
+            width: widget.primaryLabel == 'Salvar' ? 71 : 88,
+            height: widget.primaryLabel == 'Salvar' ? 38 : 42,
             child: FilledButton(
               onPressed: _confirm,
               style: FilledButton.styleFrom(
@@ -252,7 +254,9 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
                 padding: EdgeInsets.zero,
                 side: const BorderSide(color: Color(0xFF95A425), width: 2),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(19),
+                  borderRadius: BorderRadius.circular(
+                    widget.primaryLabel == 'Salvar' ? 19 : 21,
+                  ),
                 ),
                 textStyle: const TextStyle(
                   fontSize: 14,

@@ -124,26 +124,31 @@ class PlanningTimelineItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _TimelineRail(
-            style: nodeStyle,
-            isLast: isLast,
-            filled: activity.isMeal && mealSelected,
-            mealNode: activity.isMeal,
-            mealSelected: mealSelected,
-            child: activity.isMeal
-                ? (mealSelected
-                      ? const Icon(
-                          Icons.check,
-                          size: 12,
-                          color: TwoGoColors.neutral0,
-                        )
-                      : null)
-                : null,
+          SizedBox(
+            width: 24,
+            child: _TimelineRail(
+              style: nodeStyle,
+              isLast: isLast,
+              filled: activity.isMeal && mealSelected,
+              mealNode: activity.isMeal,
+              mealSelected: mealSelected,
+              child: activity.isMeal
+                  ? (mealSelected
+                        ? const Icon(
+                            Icons.check,
+                            size: 12,
+                            color: TwoGoColors.neutral0,
+                          )
+                        : null)
+                  : null,
+            ),
           ),
+          // Roma - convidado.pdf: cards start at x=60. Gutter 24 + rail 24 + 12.
           const SizedBox(width: TwoGoSpacing.sm),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: TwoGoSpacing.sm),
+              // Roma - convidado.pdf: 16 pt between timeline cards.
+              padding: const EdgeInsets.only(bottom: 16),
               child: activity.isMeal
                   ? _MealCard(
                       activity: activity,
@@ -179,20 +184,23 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _TimelineRail(
-            style: PlanningTimelineNodeStyle.dashed,
-            isLast: false,
-            lodgingNode: true,
-            child: Icon(
-              Icons.home_outlined,
-              size: 12,
-              color: Color(0xFF353838),
+          const SizedBox(
+            width: 24,
+            child: _TimelineRail(
+              style: PlanningTimelineNodeStyle.dashed,
+              isLast: false,
+              lodgingNode: true,
+              child: Icon(
+                Icons.home_outlined,
+                size: 12,
+                color: Color(0xFF353838),
+              ),
             ),
           ),
           const SizedBox(width: TwoGoSpacing.sm),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: TwoGoSpacing.sm),
+              padding: const EdgeInsets.only(bottom: 16),
               child: Material(
                 color: const Color(0xFFEBE9E6),
                 shape: RoundedRectangleBorder(
@@ -213,7 +221,7 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                             height: 60,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: TwoGoColors.neutral0,
+                              color: const Color(0xFFF4F2EF),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
@@ -222,7 +230,7 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                               color: TwoGoColors.neutral600,
                             ),
                           ),
-                          const SizedBox(width: TwoGoSpacing.sm),
+                          const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +247,7 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                                 Text(
                                   'para estimar o deslocamento',
                                   style: TwoGoTypography.labelSmall.copyWith(
-                                    color: TwoGoColors.contentSecondary,
+                                    color: const Color(0xFF848A89),
                                     fontSize: 12,
                                   ),
                                 ),
@@ -268,7 +276,7 @@ class PlanningTransitLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 44, bottom: TwoGoSpacing.sm),
+      padding: const EdgeInsets.only(left: 48, bottom: 16),
       child: Text(
         label,
         style: TwoGoTypography.labelSmall.copyWith(
@@ -444,7 +452,7 @@ class _MealCard extends StatelessWidget {
     );
 
     return Material(
-      color: selected ? const Color(0xFFEBE9E6) : const Color(0xFFFFFFFF),
+      color: const Color(0xFFEBE9E6),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(_kPreviewCardRadius),
         side: const BorderSide(color: Color(0xFFDEE0E0)),
@@ -452,15 +460,15 @@ class _MealCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(_kPreviewCardRadius),
-        child: SizedBox(
-          height: 84,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 84),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 thumb,
-                const SizedBox(width: TwoGoSpacing.sm),
+                const SizedBox(width: 16),
                 Expanded(
                   child: selected
                       ? Column(
@@ -497,10 +505,8 @@ class _MealCard extends StatelessWidget {
                               child: Text(
                                 'Ver recomendações',
                                 style: TwoGoTypography.labelMedium.copyWith(
-                                  color: TwoGoColors.info,
+                                  color: const Color(0xFF848A89),
                                   fontSize: 12,
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: TwoGoColors.info,
                                 ),
                               ),
                             ),
@@ -582,41 +588,50 @@ class _AttractionCard extends StatelessWidget {
                         )
                       : _thumbFallback(),
                 ),
-                const SizedBox(width: TwoGoSpacing.sm),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        activity.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _kActivityTitleStyle,
-                      ),
+                      // Roma - convidado.pdf: time 14 #5C6160 above the title.
                       if (activity.timeLabel != null &&
                           activity.timeLabel!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 3),
                         Text(
                           activity.timeLabel!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TwoGoTypography.labelMedium.copyWith(
-                            color: TwoGoColors.contentSecondary,
-                            fontSize: 12,
+                            color: const Color(0xFF5C6160),
+                            fontSize: 14,
                           ),
                         ),
+                        const SizedBox(height: 3),
                       ],
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              activity.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: _kActivityTitleStyle,
+                            ),
+                          ),
+                          const SizedBox(width: TwoGoSpacing.xs),
+                          Text(
+                            cost,
+                            style: TwoGoTypography.labelMedium.copyWith(
+                              color: isFree
+                                  ? const Color(0xFFA4BC00)
+                                  : TwoGoColors.info,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
-                  ),
-                ),
-                const SizedBox(width: TwoGoSpacing.xs),
-                // Trailing cost column mirrors design (Grátis / $ right of title).
-                Text(
-                  cost,
-                  style: TwoGoTypography.labelMedium.copyWith(
-                    color: isFree ? TwoGoColors.success : TwoGoColors.info,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
                   ),
                 ),
                 GestureDetector(
@@ -670,7 +685,7 @@ class _TransportRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(left: 44, bottom: isLast ? 0 : TwoGoSpacing.sm),
+      padding: EdgeInsets.only(left: 48, bottom: isLast ? 0 : 16),
       child: Text(
         label.startsWith('Deslocamento') ? label : 'Deslocamento: $label',
         style: TwoGoTypography.labelSmall.copyWith(

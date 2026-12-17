@@ -281,17 +281,23 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
         .cast<PlanningLockedDay?>()
         .firstWhere((d) => d?.dayNumber == selectedDay, orElse: () => null);
 
+    final syncCover = resolvePreviewCover(summary: summary);
+    final heroImage = _resolvedHeroImage ?? syncCover?.toImageProvider();
+    final heroFallback =
+        _resolvedHeroFallback ?? syncCover?.toAssetImageProvider();
+    final heroUrl = syncCover?.networkUrl;
+
     return Scaffold(
-      backgroundColor: TwoGoColors.backgroundPrimary,
+      backgroundColor: const Color(0xFFF4F2EF),
       body: Stack(
         children: [
           CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: _HeroHeader(
-                  coverImage: _resolvedHeroImage,
-                  coverImageFallback: _resolvedHeroFallback,
-                  coverImageUrl: summary.resolvedCoverImageUrl,
+                  coverImage: heroImage,
+                  coverImageFallback: heroFallback,
+                  coverImageUrl: heroUrl,
                   destinationName: destinationName,
                   onBack:
                       widget.onBack ?? () => Navigator.of(context).maybePop(),
@@ -299,33 +305,41 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                   onShare: widget.onShare,
                 ),
               ),
-              // Gutters vs design-preview-roma + user Lisboa:
-              // h-margin 16; hero→countdown 12; countdown→upsell 12;
-              // upsell→chips 16; chips→timeline 12.
+              // Roma - convidado.pdf: gutter 24; hero→countdown 24;
+              // countdown card 80; chips 40; chips→timeline 24.
+              // The upsell banner is app content between countdown and chips.
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TwoGoSpacing.md,
-                    TwoGoSpacing.sm,
-                    TwoGoSpacing.md,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PlanningPreviewCountdown(
-                        startDate: summary.startDate,
-                        now: widget.now,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PlanningPreviewCountdown(
+                            startDate: summary.startDate,
+                            now: widget.now,
+                          ),
+                          const SizedBox(height: 16),
+                          PlanningPreviewUpsellBanner(
+                            offer: preview.unlockOffer,
+                            onTap: () {
+                              _bloc.add(
+                                const OpenPaywallEvent(source: 'BANNER'),
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: TwoGoSpacing.sm),
-                      PlanningPreviewUpsellBanner(
-                        offer: preview.unlockOffer,
-                        onTap: () {
-                          _bloc.add(const OpenPaywallEvent(source: 'BANNER'));
-                        },
-                      ),
-                      const SizedBox(height: TwoGoSpacing.md),
-                      PlanningPreviewDayChips(
+                    ),
+                    const SizedBox(height: 16),
+                    // First chip at x=24, as in Roma - convidado.pdf. The
+                    // strip runs to the screen edge so the third chip is not
+                    // clipped by a right gutter.
+                    Padding(
+                      padding: const EdgeInsets.only(left: 24),
+                      child: PlanningPreviewDayChips(
                         preview: preview,
                         selectedDayNumber: selectedDay,
                         splitDates: transferSplitDates(summary.destinations),
@@ -338,17 +352,26 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                           setState(() => _selectedHalf = half);
                         },
                       ),
-                      const SizedBox(height: TwoGoSpacing.md),
-                      if (visibleDayMatch != null)
-                        _buildTimelineList(
-                          visibleDayMatch,
-                          summary.destinations,
-                        )
-                      else
-                        _buildLockedDayCard(lockedDayMatch),
-                      const SizedBox(height: 96),
-                    ],
-                  ),
+                    ),
+                    // Chip strip already adds 4 pt under the 40 pt chips.
+                    // Roma - convidado.pdf: chips bottom to first card is 24.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (visibleDayMatch != null)
+                            _buildTimelineList(
+                              visibleDayMatch,
+                              summary.destinations,
+                            )
+                          else
+                            _buildLockedDayCard(lockedDayMatch),
+                          const SizedBox(height: 96),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -611,9 +634,9 @@ class _HeroHeader extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: TwoGoSpacing.md,
+            left: 24,
             bottom: TwoGoSpacing.md,
-            right: TwoGoSpacing.md,
+            right: 24,
             child: Text(
               destinationName,
               style: TwoGoTypography.headlineLarge.copyWith(

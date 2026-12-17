@@ -303,7 +303,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('countdown digit tiles fill card at 28x36', (tester) async {
+  test(
+    'resolvePreviewCover uses the Cappadocia landscape asset, not the Core URL',
+    () {
+      const summary = PlanningPreviewSummary(
+        destinations: [
+          {'name': 'Capadócia'},
+        ],
+        totalDays: 4,
+        coverImageUrl:
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Cappadocia_Balloon_Inflating_Wikimedia_Commons.JPG/960px-Cappadocia_Balloon_Inflating_Wikimedia_Commons.JPG',
+      );
+
+      final resolution = resolvePreviewCover(summary: summary);
+      expect(resolution?.networkUrl, isNull);
+      expect(resolution?.assetPath, contains('capadocia'));
+      expect(resolution?.assetPackage, DestinationThumbCatalog.package);
+    },
+  );
+
+  testWidgets('countdown digit tiles match Roma PDF at 24x32', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -318,6 +337,8 @@ void main() {
 
     expect(find.text('Faltam apenas'), findsOneWidget);
     expect(find.text('dias'), findsOneWidget);
+    expect(find.text('minutos'), findsOneWidget);
+    expect(find.text('minutes'), findsNothing);
 
     final countdown = find.byType(PlanningPreviewCountdown);
     expect(countdown, findsOneWidget);
@@ -331,13 +352,13 @@ void main() {
         .evaluate()) {
       final size = element.size;
       if (size != null &&
-          (size.width - 28).abs() < 0.5 &&
-          (size.height - 36).abs() < 0.5) {
+          (size.width - 24).abs() < 0.5 &&
+          (size.height - 32).abs() < 0.5) {
         foundDigit = true;
         break;
       }
     }
-    expect(foundDigit, isTrue, reason: 'expected 28×36 digit tiles');
+    expect(foundDigit, isTrue, reason: 'expected 24×32 digit tiles');
 
     await tester.pumpWidget(const SizedBox());
   });

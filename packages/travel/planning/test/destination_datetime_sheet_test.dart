@@ -41,6 +41,10 @@ void main() {
     expect(find.text('09:00'), findsWidgets);
     expect(find.text('Próximo'), findsOneWidget);
     expect(find.text('Fechar'), findsOneWidget);
+    final next = tester.getSize(find.widgetWithText(FilledButton, 'Próximo'));
+    // Outer ring 88×42; lime face inside the 2 pt stroke is 84×38.
+    expect(next.width, 88);
+    expect(next.height, 42);
     expect(find.byType(DestinationDateTimeSheet), findsOneWidget);
 
     // Fixed-size general dialog — not a growing modal bottom sheet.

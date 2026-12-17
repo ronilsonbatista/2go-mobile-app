@@ -85,8 +85,9 @@ class _GerandoRoteiroHeroState extends State<GerandoRoteiroHero>
                 Image.asset(
                   GerandoRoteiroHero.circleWhite,
                   package: GerandoRoteiroHero.package,
-                  width: size * 0.72,
-                  height: size * 0.72,
+                  // Gerando roteiro.pdf: white circle 196 inside halo 244.
+                  width: size * (196 / 244),
+                  height: size * (196 / 244),
                   fit: BoxFit.contain,
                 ),
                 Opacity(

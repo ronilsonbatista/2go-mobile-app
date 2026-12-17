@@ -138,5 +138,50 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets('centers the globe and uses the PDF white circle', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final bloc = PlanningGenerationBloc(
+        startGenerationUseCase: mockStartUseCase,
+        getStatusUseCase: mockStatusUseCase,
+        initialState: const PlanningGenerationState(
+          journeyId: 'journey-123',
+          status: PlanningGenerationPageStatus.generating,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TwoGoTheme.light,
+          home: PlanningGenerationPage(journeyId: 'journey-123', bloc: bloc),
+        ),
+      );
+      await tester.pump();
+
+      final hero = tester.getRect(find.byType(GerandoRoteiroHero));
+      final title = tester.getRect(find.text('Gerando seu roteiro...'));
+      expect(hero.center.dx, closeTo(196.5, 0.5));
+      expect(title.center.dx, closeTo(196.5, 1));
+      expect(hero.width, closeTo(244, 0.5));
+      expect(hero.height, closeTo(244, 0.5));
+
+      final white = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                GerandoRoteiroHero.circleWhite,
+      );
+      expect(tester.getSize(white).width, closeTo(196, 0.5));
+      expect(tester.getSize(white).height, closeTo(196, 0.5));
+
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
