@@ -37,21 +37,21 @@ class HomeCtaSheet extends StatelessWidget {
           children: [
             Center(
               child: SizedBox(
-              width: 274,
-              height: 56,
-              child: FilledButton(
-                onPressed: onCreateItinerary,
-                style: FilledButton.styleFrom(
-                  backgroundColor: TwoGoColors.neutral900,
-                  foregroundColor: TwoGoColors.neutral0,
-                  shape: const StadiumBorder(),
-                  textStyle: TwoGoTypography.labelLarge.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                width: 274,
+                height: 56,
+                child: FilledButton(
+                  onPressed: onCreateItinerary,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF000000),
+                    foregroundColor: TwoGoColors.neutral0,
+                    shape: const StadiumBorder(),
+                    textStyle: TwoGoTypography.labelLarge.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                  child: const Text('Criar novo roteiro'),
                 ),
-                child: const Text('Criar novo roteiro'),
-              ),
               ),
             ),
             const SizedBox(height: TwoGoSpacing.md),

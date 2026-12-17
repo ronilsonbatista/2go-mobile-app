@@ -398,17 +398,22 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
         .firstWhere((d) => d?.dayNumber == _selectedDay, orElse: () => null);
     final tripDay = findTripDay(widget.trip, _selectedDay);
 
+    final syncCover = resolvePreviewCover(summary: summary);
+    final heroImage = _resolvedHeroImage ?? syncCover?.toImageProvider();
+    final heroFallback =
+        _resolvedHeroFallback ?? syncCover?.toAssetImageProvider();
+
     return Scaffold(
-      backgroundColor: TwoGoColors.backgroundPrimary,
+      backgroundColor: const Color(0xFFF4F2EF),
       body: Stack(
         children: [
           CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: _PaidHeroHeader(
-                  coverImage: _resolvedHeroImage,
-                  coverImageFallback: _resolvedHeroFallback,
-                  coverImageUrl: summary.resolvedCoverImageUrl,
+                  coverImage: heroImage,
+                  coverImageFallback: heroFallback,
+                  coverImageUrl: syncCover?.networkUrl,
                   destinationName: _destinationName,
                   coverImageProviderBuilder: widget.coverImageProviderBuilder,
                   onClose: _close,
@@ -417,22 +422,22 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                 ),
               ),
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TwoGoSpacing.md,
-                    TwoGoSpacing.sm,
-                    TwoGoSpacing.md,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PlanningPreviewCountdown(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                      child: PlanningPreviewCountdown(
                         startDate: summary.startDate,
                         now: widget.now,
                       ),
-                      const SizedBox(height: TwoGoSpacing.md),
-                      PlanningPreviewDayChips(
+                    ),
+                    // Roma.pdf: countdown bottom to chips is 32. The chip
+                    // strip adds 4 pt above the 40 pt chips.
+                    const SizedBox(height: 28),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 24),
+                      child: PlanningPreviewDayChips(
                         preview: _preview,
                         selectedDayNumber: _selectedDay,
                         splitDates: _splitDates,
@@ -447,19 +452,27 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                           setState(() => _selectedHalf = half);
                         },
                       ),
-                      const SizedBox(height: TwoGoSpacing.md),
-                      if (visibleDay != null && tripDay != null)
-                        _buildTimeline(visibleDay, tripDay)
-                      else
-                        Text(
-                          'Nenhuma atividade neste dia.',
-                          style: TwoGoTypography.bodyMedium.copyWith(
-                            color: TwoGoColors.contentSecondary,
-                          ),
-                        ),
-                      const SizedBox(height: 96),
-                    ],
-                  ),
+                    ),
+                    // Chip strip adds 4 pt under the chips; PDF gap is 24.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (visibleDay != null && tripDay != null)
+                            _buildTimeline(visibleDay, tripDay)
+                          else
+                            Text(
+                              'Nenhuma atividade neste dia.',
+                              style: TwoGoTypography.bodyMedium.copyWith(
+                                color: TwoGoColors.contentSecondary,
+                              ),
+                            ),
+                          const SizedBox(height: 96),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -780,9 +793,9 @@ class _PaidHeroHeader extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: TwoGoSpacing.md,
+            left: 24,
             bottom: TwoGoSpacing.md,
-            right: TwoGoSpacing.md,
+            right: 24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

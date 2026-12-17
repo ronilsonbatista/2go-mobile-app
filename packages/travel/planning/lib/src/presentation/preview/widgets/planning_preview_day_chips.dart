@@ -65,6 +65,7 @@ class _PlanningPreviewDayChipsState extends State<PlanningPreviewDayChips> {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
       padding: const EdgeInsets.symmetric(vertical: TwoGoSpacing.xxs),
       child: Row(
         children: [
@@ -196,7 +197,7 @@ class _DayChip extends StatelessWidget {
       shape: StadiumBorder(
         side: selected
             ? BorderSide.none
-            : const BorderSide(color: Color(0xFFC7C4C1)),
+            : const BorderSide(color: Color(0xFFB2B0AD)),
       ),
       child: InkWell(
         onTap: onTap,
@@ -204,7 +205,9 @@ class _DayChip extends StatelessWidget {
         child: SizedBox(
           height: 40,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            // Selected chip keeps the PDF inset of 16. Locked chips use 12 so
+            // the padlock still fits and the third chip stays on a 393 pt screen.
+            padding: EdgeInsets.symmetric(horizontal: locked ? 12 : 16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,

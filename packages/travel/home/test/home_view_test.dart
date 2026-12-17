@@ -88,6 +88,10 @@ void main() {
     );
 
     expect(find.text('Criar novo roteiro'), findsOneWidget);
+    final cta = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Criar novo roteiro'),
+    );
+    expect(cta.style?.backgroundColor?.resolve({}), const Color(0xFF000000));
     expect(find.text('Acessar roteiros'), findsOneWidget);
     expect(find.textContaining('Destinos em alta'), findsOneWidget);
     expect(find.text('Capadócia'), findsWidgets);

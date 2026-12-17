@@ -52,7 +52,10 @@ class PreviewCoverResolution {
     final asset = assetPath?.trim();
     if (asset == null || asset.isEmpty) return null;
     final pkg = assetPackage?.trim();
-    return AssetImage(asset, package: (pkg == null || pkg.isEmpty) ? null : pkg);
+    return AssetImage(
+      asset,
+      package: (pkg == null || pkg.isEmpty) ? null : pkg,
+    );
   }
 }
 
@@ -82,18 +85,13 @@ PreviewCoverResolution? resolvePreviewCover({
   }
 
   final first = _firstDestinationMap(summary);
-  final placeId = _nonEmpty(
-        first?['providerPlaceId']?.toString(),
-      ) ??
+  final placeId =
+      _nonEmpty(first?['providerPlaceId']?.toString()) ??
       _nonEmpty(first?['placeId']?.toString());
   final name = _nonEmpty(first?['name']?.toString());
 
   if (catalog.isNotEmpty) {
-    final match = _matchCatalog(
-      catalog: catalog,
-      placeId: placeId,
-      name: name,
-    );
+    final match = _matchCatalog(catalog: catalog, placeId: placeId, name: name);
     if (match != null) {
       final url = match.imageUrl?.trim();
       if ((networkUrl == null || networkUrl.isEmpty) &&
@@ -113,6 +111,16 @@ PreviewCoverResolution? resolvePreviewCover({
     final thumb = DestinationThumbCatalog.assetForName(name);
     if (thumb != null) {
       assetPath = thumb;
+      assetPackage = DestinationThumbCatalog.package;
+    }
+  }
+
+  // Capadócia: Core cover is the balloon close-up. Home already paints the
+  // packaged landscape with balloons in flight; the itinerary cover uses it.
+  if (_isCappadocia(name)) {
+    networkUrl = null;
+    if (assetPath == null || assetPath.isEmpty) {
+      assetPath = DestinationThumbCatalog.assetForName('Capadócia');
       assetPackage = DestinationThumbCatalog.package;
     }
   }
@@ -174,6 +182,15 @@ String? _nonEmpty(String? value) {
   final text = value?.trim();
   if (text == null || text.isEmpty) return null;
   return text;
+}
+
+bool _isCappadocia(String? raw) {
+  final key = _normalizeName(raw);
+  if (key == null) return false;
+  return key == 'capadocia' ||
+      key == 'cappadocia' ||
+      key.startsWith('capadocia ') ||
+      key.startsWith('cappadocia ');
 }
 
 String? _normalizeName(String? raw) {

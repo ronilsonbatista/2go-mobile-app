@@ -90,56 +90,67 @@ class _PlanningGenerationPageState extends State<PlanningGenerationPage>
     final isNetworkWarning =
         state.status == PlanningGenerationPageStatus.temporaryNetworkFailure;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Spacer(flex: 2),
-          const GerandoRoteiroHero(size: 244),
-          const SizedBox(height: 28),
-          Text(
-            'Gerando seu roteiro...',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF000000),
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (isNetworkWarning) ...[
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: TwoGoColors.feedbackWarning.withAlpha(30),
-                borderRadius: BorderRadius.circular(8),
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Spacer(flex: 2),
+            const Center(child: GerandoRoteiroHero(size: 244)),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                'Gerando seu roteiro...',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF000000),
+                  height: 1,
+                ),
+                textAlign: TextAlign.center,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.wifi_off_rounded,
-                    size: 18,
-                    color: TwoGoColors.feedbackWarning,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      state.errorMessage ?? 'Conexão instável. Reconectando...',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: TwoGoColors.feedbackWarning,
-                        fontWeight: FontWeight.w600,
+            ),
+            if (isNetworkWarning) ...[
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: TwoGoColors.feedbackWarning.withAlpha(30),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      size: 18,
+                      color: TwoGoColors.feedbackWarning,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        state.errorMessage ??
+                            'Conexão instável. Reconectando...',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: TwoGoColors.feedbackWarning,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
+            const Spacer(flex: 3),
           ],
-          const Spacer(flex: 3),
-        ],
+        ),
       ),
     );
   }
