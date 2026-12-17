@@ -46,6 +46,7 @@ class HomeCtaSheet extends StatelessWidget {
                     foregroundColor: TwoGoColors.neutral0,
                     shape: const StadiumBorder(),
                     textStyle: TwoGoTypography.labelLarge.copyWith(
+                      fontFamily: TwoGoTypography.fontFamily,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
