@@ -35,7 +35,8 @@ class ApiConfig {
         // Staging Core (no /api global prefix — Nest routes are root-mounted).
         return 'https://core-api-production-50ce.up.railway.app';
       case Environment.production:
-        return 'https://api.2go.app';
+        // Production Core (no /api global prefix — Nest routes are root-mounted).
+        return 'https://core-api-production-e849.up.railway.app';
       case Environment.development:
         if (kIsWeb) {
           return 'http://localhost:3000';
