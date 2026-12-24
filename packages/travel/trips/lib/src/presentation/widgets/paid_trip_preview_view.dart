@@ -58,6 +58,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   ImageProvider? _resolvedHeroImage;
   ImageProvider? _resolvedHeroFallback;
   String? _heroResolutionKey;
+  Map<String, String> _weatherByDate = const {};
 
   Set<String> get _splitDates {
     final prefs = widget.trip.preferences;
@@ -73,7 +74,43 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     _selectedDay = _resolveInitialDay(widget.initialDayNumber, _preview);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _resolveHeroCover(_preview.summary);
+      if (mounted) _loadWeather();
     });
+  }
+
+  Future<void> _loadWeather() async {
+    final controls = widget.controls;
+    if (controls == null) return;
+    try {
+      final weather = await controls.repository.getTripWeather(widget.trip.id);
+      if (!mounted) return;
+      setState(() => _weatherByDate = weather);
+    } catch (_) {
+      // Sem previsão, a timeline segue sem ícone.
+    }
+  }
+
+  IconData? _weatherIconFor(TripDayEntity? day) {
+    final raw = day?.date?.toIso8601String().split('T').first;
+    final icon = raw == null ? null : _weatherByDate[raw];
+    switch (icon) {
+      case 'clear':
+        return Icons.wb_sunny_outlined;
+      case 'partly':
+        return Icons.wb_cloudy_outlined;
+      case 'cloudy':
+        return Icons.cloud_outlined;
+      case 'fog':
+        return Icons.blur_on;
+      case 'rain':
+        return Icons.umbrella_outlined;
+      case 'snow':
+        return Icons.ac_unit;
+      case 'storm':
+        return Icons.thunderstorm_outlined;
+      default:
+        return null;
+    }
   }
 
   @override
@@ -259,14 +296,34 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     );
   }
 
+  Future<void> _moveItem(
+    TripDayEntity tripDay,
+    ItineraryItemEntity item,
+    int delta,
+  ) async {
+    final controls = widget.controls;
+    if (controls == null) return;
+    final items = [...tripDay.items]..sort((a, b) => a.order.compareTo(b.order));
+    final index = items.indexWhere((candidate) => candidate.id == item.id);
+    final next = index + delta;
+    if (index < 0 || next < 0 || next >= items.length) return;
+    final targetOrder = items[next].order;
+    try {
+      await controls.repository.reorderItineraryItem(item.id, targetOrder);
+      await controls.reloadTrip();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(error))),
+      );
+    }
+  }
+
   void _showReorderSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Arraste as atividades pelo menu em breve. Use Substituir por agora.',
-        ),
-      ),
-    );
+    final day = findTripDay(widget.trip, _selectedDay);
+    if (day == null || day.items.isEmpty) return;
+    final items = [...day.items]..sort((a, b) => a.order.compareTo(b.order));
+    _moveItem(day, items.first, 1);
   }
 
   void _insertAtDeletedSlot(TripDayEntity tripDay) {
@@ -459,8 +516,30 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (visibleDay != null && tripDay != null)
-                            _buildTimeline(visibleDay, tripDay)
+                          if (visibleDay != null && tripDay != null) ...[
+                            if (_weatherIconFor(tripDay) != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _weatherIconFor(tripDay),
+                                      key: const Key('trip-weather-icon'),
+                                      size: 22,
+                                      color: const Color(0xFF5C6160),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Previsão do dia',
+                                      style: TwoGoTypography.bodyMedium.copyWith(
+                                        color: const Color(0xFF5C6160),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            _buildTimeline(visibleDay, tripDay),
+                          ]
                           else
                             Text(
                               'Nenhuma atividade neste dia.',
@@ -574,6 +653,27 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           itemId: item.id,
           onDelete: () => _deleteItem(item, slotIndex: i),
           child: card,
+        );
+      }
+
+      if (item != null &&
+          widget.controls != null &&
+          !activity.isTransport) {
+        card = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 18, right: 4),
+              child: IconButton(
+                key: Key('reorder-handle-${item.id}'),
+                tooltip: 'Reordenar',
+                icon: const Icon(Icons.drag_handle, color: Color(0xFF5C6160)),
+                onPressed: () => _moveItem(tripDay, item, -1),
+                onLongPress: () => _moveItem(tripDay, item, 1),
+              ),
+            ),
+            Expanded(child: card),
+          ],
         );
       }
 

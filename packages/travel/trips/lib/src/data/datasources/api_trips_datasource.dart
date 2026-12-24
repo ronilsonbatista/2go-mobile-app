@@ -185,6 +185,33 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
   }
 
   @override
+  Future<Map<String, String>> getTripWeather(String tripId) async {
+    final response = await _dio.get<dynamic>(
+      '/trips/${_id(tripId)}/weather',
+    );
+    final data = response.data;
+    final map = data is Map
+        ? Map<String, dynamic>.from(data)
+        : <String, dynamic>{};
+    final nested = map['data'] is Map
+        ? Map<String, dynamic>.from(map['data'] as Map)
+        : map;
+    final days = nested['days'];
+    final out = <String, String>{};
+    if (days is List) {
+      for (final day in days) {
+        if (day is! Map) continue;
+        final date = day['date']?.toString();
+        final icon = day['icon']?.toString();
+        if (date != null && date.isNotEmpty && icon != null && icon.isNotEmpty) {
+          out[date] = icon;
+        }
+      }
+    }
+    return out;
+  }
+
+  @override
   Future<MealRecommendationsResult> getMealRecommendations(
     String dayId, {
     String? period,

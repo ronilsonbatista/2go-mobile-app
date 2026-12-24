@@ -931,4 +931,7 @@ class _ScriptedTripsRepository implements TripsRepository {
   @override
   Future<ItineraryItemEntity> updateItineraryItem(ItineraryItemEntity item) =>
       throw UnimplementedError();
+
+  @override
+  Future<Map<String, String>> getTripWeather(String tripId) async => const {};
 }

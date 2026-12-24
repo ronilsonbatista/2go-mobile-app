@@ -199,4 +199,9 @@ class TripsRepositoryImpl implements TripsRepository {
   Future<VerifiedPlaceDetails?> getVerifiedDetails(String itemId) {
     return _remoteDataSource.getVerifiedDetails(itemId);
   }
+
+  @override
+  Future<Map<String, String>> getTripWeather(String tripId) {
+    return _remoteDataSource.getTripWeather(tripId);
+  }
 }
