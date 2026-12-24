@@ -47,6 +47,8 @@ class HandoffTripsView extends StatefulWidget {
 class _HandoffTripsViewState extends State<HandoffTripsView> {
   late final TripsCubit _cubit;
   bool _inviteToastShown = false;
+  bool _routeVisible = false;
+  bool _sawRouteVisibility = false;
 
   @override
   void initState() {
@@ -66,6 +68,17 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
         variant: TwoGoSnackbarVariant.success,
       );
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_sawRouteVisibility && visible && !_routeVisible) {
+      _cubit.loadTrip(widget.tripId);
+    }
+    _routeVisible = visible;
+    _sawRouteVisibility = true;
   }
 
   @override
