@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_places/places.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/itinerary_item_entity.dart';
@@ -439,13 +440,126 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     );
   }
 
-  void _openMapForDay(PlanningVisibleDay? day) {
+  Future<PlanningPreview> _previewWithResolvedCoordinates(
+    PlanningPreview preview,
+  ) async {
+    final details = widget.controls?.getPlaceDetails;
+    final search = widget.controls?.searchPlaces;
+    if (details == null && search == null) return preview;
+
+    final days = <PlanningVisibleDay>[];
+    for (final day in preview.visibleDays) {
+      final activities = <PlanningVisibleActivity>[];
+      for (final activity in day.activities) {
+        if (activity.latitude != null && activity.longitude != null) {
+          activities.add(activity);
+          continue;
+        }
+        final resolved = await _resolveActivityCoordinates(
+          activity,
+          destination: day.destination,
+          details: details,
+          search: search,
+        );
+        activities.add(resolved);
+      }
+      days.add(
+        PlanningVisibleDay(
+          dayNumber: day.dayNumber,
+          date: day.date,
+          destination: day.destination,
+          title: day.title,
+          description: day.description,
+          activities: activities,
+        ),
+      );
+    }
+    return PlanningPreview(
+      id: preview.id,
+      status: preview.status,
+      summary: preview.summary,
+      policy: preview.policy,
+      visibleDays: days,
+      lockedDays: preview.lockedDays,
+      unlockOffer: preview.unlockOffer,
+    );
+  }
+
+  Future<PlanningVisibleActivity> _resolveActivityCoordinates(
+    PlanningVisibleActivity activity, {
+    required String destination,
+    required GetPlaceDetailsUseCase? details,
+    required SearchPlacesUseCase? search,
+  }) async {
+    double? latitude;
+    double? longitude;
+    final placeId = activity.providerPlaceId?.trim() ?? '';
+    if (details != null && placeId.isNotEmpty) {
+      final result = await details(placeId);
+      final place = result.fold((value) => value, (_) => null);
+      latitude = place?.latitude;
+      longitude = place?.longitude;
+    }
+    if ((latitude == null || longitude == null) && search != null) {
+      final query = [
+        activity.title,
+        activity.location,
+        destination,
+      ].where((part) => part != null && part.trim().isNotEmpty).join(', ');
+      if (query.isNotEmpty) {
+        final result = await search(query);
+        final hits = result.fold(
+          (value) => value,
+          (_) => const <PlaceSearchResult>[],
+        );
+        for (final hit in hits) {
+          if (hit.latitude != null && hit.longitude != null) {
+            latitude = hit.latitude;
+            longitude = hit.longitude;
+            break;
+          }
+          final id = hit.providerPlaceId.trim();
+          if (details == null || id.isEmpty) continue;
+          final detail = await details(id);
+          final place = detail.fold((value) => value, (_) => null);
+          if (place?.latitude == null || place?.longitude == null) continue;
+          latitude = place!.latitude;
+          longitude = place.longitude;
+          break;
+        }
+      }
+    }
+    if (latitude == null || longitude == null) return activity;
+    return PlanningVisibleActivity(
+      title: activity.title,
+      description: activity.description,
+      category: activity.category,
+      period: activity.period,
+      timeLabel: activity.timeLabel,
+      duration: activity.duration,
+      cost: activity.cost,
+      order: activity.order,
+      location: activity.location,
+      latitude: latitude,
+      longitude: longitude,
+      providerPlaceId: activity.providerPlaceId,
+      imageUrl: activity.imageUrl,
+      reservationUrl: activity.reservationUrl,
+      ticketUrl: activity.ticketUrl,
+      sourceType: activity.sourceType,
+      sourceId: activity.sourceId,
+    );
+  }
+
+  Future<void> _openMapForDay(PlanningVisibleDay? day) async {
     if (day == null) return;
+    final preview = await _previewWithResolvedCoordinates(_preview);
+    if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DayMapPage(
           destinationName: _destinationName,
-          preview: _preview,
+          preview: preview,
           initialDayNumber: day.dayNumber,
           splitDates: _splitDates,
           initialHalf: _selectedHalf,
