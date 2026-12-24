@@ -43,6 +43,7 @@ class DayMapPage extends StatefulWidget {
     this.anchorLongitude,
     this.anchorTitle,
     this.anchorAddress,
+    this.lodgingStops = const [],
   });
 
   final String destinationName;
@@ -55,6 +56,10 @@ class DayMapPage extends StatefulWidget {
   final double? anchorLongitude;
   final String? anchorTitle;
   final String? anchorAddress;
+
+  /// Start and end lodging shown on the timeline even when the day has no
+  /// activities. The first stop opens the day and the last closes it.
+  final List<DayMapStop> lodgingStops;
 
   static List<DayMapStop> stopsForDay(PlanningVisibleDay day, {String? half}) {
     final activities = [
@@ -105,9 +110,15 @@ class _DayMapPageState extends State<DayMapPage> {
         day != null && widget.splitDates.contains(dayDateKey(day.date) ?? '')
         ? _half
         : null;
-    final stops = day == null
+    final activityStops = day == null
         ? const <DayMapStop>[]
         : DayMapPage.stopsForDay(day, half: half);
+    final lodging = widget.lodgingStops;
+    final stops = <DayMapStop>[
+      if (lodging.isNotEmpty) lodging.first,
+      ...activityStops,
+      if (lodging.length > 1) lodging.last,
+    ];
     final mapped = [
       ...stops.where((s) => s.hasCoordinates),
       if (stops.every((s) => !s.hasCoordinates) &&

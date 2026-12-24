@@ -441,6 +441,84 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     );
   }
 
+  Future<List<DayMapStop>> _lodgingStopsForMap() async {
+    final stay = widget.trip.accommodation;
+    if (stay == null) return const [];
+    var latitude = stay.latitude;
+    var longitude = stay.longitude;
+    if (latitude == null || longitude == null) {
+      final resolved = await _resolveLodgingCoordinates(stay);
+      latitude = resolved.$1;
+      longitude = resolved.$2;
+    }
+    final place = [
+      stay.address,
+      stay.neighborhood,
+      stay.zipCode,
+    ].whereType<String>().where((part) => part.trim().isNotEmpty).join(', ');
+    final startTitle = (stay.name?.trim().isNotEmpty ?? false)
+        ? stay.name!.trim()
+        : (place.isNotEmpty ? place : 'Hospedagem');
+    final address = place.isNotEmpty ? place : stay.address;
+    return [
+      DayMapStop(
+        title: startTitle,
+        latitude: latitude,
+        longitude: longitude,
+        address: address,
+      ),
+      DayMapStop(
+        title: 'Fim do dia',
+        latitude: latitude,
+        longitude: longitude,
+        address: address,
+      ),
+    ];
+  }
+
+  Future<(double?, double?)> _resolveLodgingCoordinates(
+    TripAccommodation stay,
+  ) async {
+    final details = widget.controls?.getPlaceDetails;
+    final placeId = stay.providerPlaceId?.trim() ?? '';
+    if (details != null && placeId.isNotEmpty) {
+      final result = await details(placeId);
+      final place = result.fold((value) => value, (_) => null);
+      if (place?.latitude != null && place?.longitude != null) {
+        return (place!.latitude, place.longitude);
+      }
+    }
+    final textSearch = widget.controls?.searchPlaceText;
+    final autocomplete = widget.controls?.searchPlaces;
+    final search = textSearch != null ? textSearch.call : autocomplete?.call;
+    if (search == null) return (stay.latitude, stay.longitude);
+    final query = [
+      stay.name,
+      stay.address,
+      stay.neighborhood,
+      stay.zipCode,
+      _destinationName,
+    ].whereType<String>().where((part) => part.trim().isNotEmpty).join(', ');
+    if (query.isEmpty) return (stay.latitude, stay.longitude);
+    final result = await search(query);
+    final hits = result.fold(
+      (value) => value,
+      (_) => const <PlaceSearchResult>[],
+    );
+    for (final hit in hits) {
+      if (hit.latitude != null && hit.longitude != null) {
+        return (hit.latitude, hit.longitude);
+      }
+      final id = hit.providerPlaceId.trim();
+      if (details == null || id.isEmpty) continue;
+      final detail = await details(id);
+      final place = detail.fold((value) => value, (_) => null);
+      if (place?.latitude == null || place?.longitude == null) continue;
+      return (place!.latitude, place.longitude);
+    }
+    return (stay.latitude, stay.longitude);
+  }
+
   Future<PlanningPreview> _previewWithResolvedCoordinates(
     PlanningPreview preview,
   ) async {
@@ -560,7 +638,9 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   Future<void> _openMapForDay(PlanningVisibleDay? day) async {
     if (day == null) return;
     final preview = await _previewWithResolvedCoordinates(_preview);
+    final lodgingStops = await _lodgingStopsForMap();
     if (!mounted) return;
+    final stay = widget.trip.accommodation;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DayMapPage(
@@ -569,10 +649,15 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           initialDayNumber: day.dayNumber,
           splitDates: _splitDates,
           initialHalf: _selectedHalf,
-          anchorLatitude: widget.trip.accommodation?.latitude,
-          anchorLongitude: widget.trip.accommodation?.longitude,
-          anchorTitle: widget.trip.accommodation?.name,
-          anchorAddress: widget.trip.accommodation?.address,
+          lodgingStops: lodgingStops,
+          anchorLatitude: lodgingStops.isNotEmpty
+              ? lodgingStops.first.latitude
+              : stay?.latitude,
+          anchorLongitude: lodgingStops.isNotEmpty
+              ? lodgingStops.first.longitude
+              : stay?.longitude,
+          anchorTitle: stay?.name,
+          anchorAddress: stay?.address,
           onStopTap: (stop) {
             NavigatePlaceSheet.show(
               context,
