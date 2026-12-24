@@ -81,11 +81,19 @@ class RemoteHomeContentRepository implements HomeContentRepository {
   }
 
   String? _localAvatarUrl() {
+    final paths = <String>[];
     final home = Platform.environment['HOME'];
-    if (home == null || home.isEmpty) return null;
-    final file = File('$home/Documents/twogo-avatars/current.jpg');
-    if (!file.existsSync() || file.lengthSync() == 0) return null;
-    return 'file://${file.path}';
+    if (home != null && home.isNotEmpty) {
+      paths.add('$home/Documents/twogo-avatars/current.jpg');
+    }
+    paths.add('${Directory.systemTemp.path}/twogo-avatars/current.jpg');
+    for (final path in paths) {
+      final file = File(path);
+      if (file.existsSync() && file.lengthSync() > 0) {
+        return 'file://${file.path}';
+      }
+    }
+    return null;
   }
 
   @override
