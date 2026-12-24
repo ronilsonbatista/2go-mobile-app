@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 
@@ -77,7 +79,7 @@ class _Avatar extends StatelessWidget {
       // Home-10: customer photo + light border.
       final ImageProvider image;
       if (profile.photoUrl != null && profile.photoUrl!.isNotEmpty) {
-        image = NetworkImage(profile.photoUrl!);
+        image = _homePhoto(profile.photoUrl!);
       } else {
         image = HomeAssetImage.provider(profile.photoAssetPath!);
       }
@@ -112,4 +114,15 @@ class _Avatar extends StatelessWidget {
       ),
     );
   }
+}
+
+ImageProvider _homePhoto(String url) {
+  final trimmed = url.trim();
+  if (trimmed.startsWith('file://')) {
+    return FileImage(File(Uri.parse(trimmed).toFilePath()));
+  }
+  if (trimmed.startsWith('/')) {
+    return FileImage(File(trimmed));
+  }
+  return NetworkImage(trimmed);
 }

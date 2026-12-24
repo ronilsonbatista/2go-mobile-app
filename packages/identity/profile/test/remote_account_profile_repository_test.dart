@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_core/twogo_core.dart';
@@ -249,6 +251,41 @@ void main() {
         repo.uploadAvatar(bytes: [1], filename: 'x.jpg'),
         throwsA(isA<StateError>()),
       );
+    });
+
+    test('uploadAvatar keeps the photo on device when Core returns 500', () async {
+      final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.badResponse,
+                response: Response<dynamic>(
+                  requestOptions: options,
+                  statusCode: 500,
+                  data: {
+                    'success': false,
+                    'message': 'Erro interno do servidor',
+                    'statusCode': 500,
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      );
+
+      final repo = RemoteAccountProfileRepository(dio: dio);
+      final url = await repo.uploadAvatar(
+        bytes: [1, 2, 3, 4],
+        filename: 'avatar.jpg',
+        contentType: 'image/jpeg',
+      );
+
+      expect(url.startsWith('file://'), isTrue);
+      expect(File(Uri.parse(url).toFilePath()).existsSync(), isTrue);
     });
 
     test('uploadAvatar maps validation Dio errors to AppFailure', () async {

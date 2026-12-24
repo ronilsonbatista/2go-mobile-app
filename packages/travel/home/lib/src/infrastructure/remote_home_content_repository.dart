@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 import '../domain/models/home_crm_snapshot.dart';
@@ -61,10 +63,29 @@ class RemoteHomeContentRepository implements HomeContentRepository {
 
     final fallbackName = _displayNameFrom(userId);
     final response = await _dio.get<dynamic>(mePath);
-    return _profileParser.parse(
+    final profile = _profileParser.parse(
       response.data,
       fallbackDisplayName: fallbackName,
     );
+    if (profile.photoUrl != null && profile.photoUrl!.trim().isNotEmpty) {
+      return profile;
+    }
+    final local = _localAvatarUrl();
+    if (local == null) return profile;
+    return HomeProfile.authenticated(
+      displayName: profile.displayName,
+      photoUrl: local,
+      photoAssetPath: profile.photoAssetPath,
+      initials: profile.initials,
+    );
+  }
+
+  String? _localAvatarUrl() {
+    final home = Platform.environment['HOME'];
+    if (home == null || home.isEmpty) return null;
+    final file = File('$home/Documents/twogo-avatars/current.jpg');
+    if (!file.existsSync() || file.lengthSync() == 0) return null;
+    return 'file://${file.path}';
   }
 
   @override
