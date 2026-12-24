@@ -5,8 +5,8 @@ import '../../domain/trip_share_models.dart';
 
 /// Home first-open guest welcome (`Home_-_convidado`).
 ///
-/// Aceitar → mark-seen (membership kept). Recusar / X → dismiss without seen
-/// so it can show again on next Home open.
+/// Aceitar confirma o convite. Recusar recusa o convite pendente.
+/// Fechar pelo X apenas dispensa o modal.
 class TripWelcomeSheet extends StatelessWidget {
   const TripWelcomeSheet({
     super.key,
@@ -40,6 +40,7 @@ class TripWelcomeSheet extends StatelessWidget {
     BuildContext context, {
     required TripWelcomeItem item,
     required Future<void> Function() onAccept,
+    Future<void> Function()? onDecline,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -51,7 +52,10 @@ class TripWelcomeSheet extends StatelessWidget {
           await onAccept();
           if (ctx.mounted) Navigator.of(ctx).pop(true);
         },
-        onDecline: () => Navigator.of(ctx).pop(false),
+        onDecline: () async {
+          if (onDecline != null) await onDecline();
+          if (ctx.mounted) Navigator.of(ctx).pop(false);
+        },
       ),
     );
   }

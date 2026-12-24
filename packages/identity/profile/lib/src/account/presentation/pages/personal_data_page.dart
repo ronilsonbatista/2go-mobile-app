@@ -7,8 +7,8 @@ import '../../domain/account_profile.dart';
 import '../account_profile_cubit.dart';
 import '../widgets/profile_back_button.dart';
 
-/// Dados pessoais — layout from design. Prefills name/email from
-/// `GET /users/me`. Salvar applies local state only (Core has no PATCH).
+/// Dados pessoais — layout from design. Prefills name/email/phone from
+/// `GET /users/me`. Salvar calls `PATCH /users/me`.
 class PersonalDataPage extends StatefulWidget {
   const PersonalDataPage({
     super.key,
@@ -51,7 +51,7 @@ class _PersonalDataPageState extends State<PersonalDataPage> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _nameError = TwoGoErrorFeedback.requiredField);
@@ -59,15 +59,24 @@ class _PersonalDataPageState extends State<PersonalDataPage> {
     }
     setState(() => _nameError = null);
     final cubit = context.read<AccountProfileCubit>();
-    cubit.applyPersonalDataLocally(
+    final ok = await cubit.savePersonalData(
       displayName: name,
       phone: _phone.text,
       cpf: _cpf.text,
     );
+    if (!mounted) return;
+    if (!ok) {
+      TwoGoSnackbar.show(
+        context,
+        message: cubit.state.errorMessage ?? 'Não foi possível salvar.',
+        variant: TwoGoSnackbarVariant.error,
+      );
+      return;
+    }
     widget.onSaved?.call(cubit.state.profile);
     TwoGoSnackbar.show(
       context,
-      message: 'Dados salvos neste aparelho.',
+      message: 'Dados salvos.',
       variant: TwoGoSnackbarVariant.success,
     );
     (widget.onBack ?? () => Navigator.of(context).maybePop())();

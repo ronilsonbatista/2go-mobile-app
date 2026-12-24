@@ -120,6 +120,14 @@ class _FailingAvatarRepository implements AccountProfileRepository {
   }
 
   @override
+  Future<AccountProfile> updateMe({
+    required String fullName,
+    String? phone,
+  }) {
+    return Future.error(const NetworkFailure());
+  }
+
+  @override
   Future<String> uploadAvatar({
     required List<int> bytes,
     required String filename,

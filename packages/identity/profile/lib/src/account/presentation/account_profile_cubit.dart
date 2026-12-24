@@ -69,7 +69,7 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
         state.copyWith(
           status: AccountProfileStatus.ready,
           profile: profile.copyWith(
-            phone: state.profile.phone,
+            phone: profile.phone ?? state.profile.phone,
             cpf: state.profile.cpf,
           ),
           clearError: true,
@@ -87,7 +87,46 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
     }
   }
 
-  /// Local-only personal data fields (Core has no PATCH /users/me).
+  /// Persists name and phone on Core. CPF stays local and read-only.
+  Future<bool> savePersonalData({
+    required String displayName,
+    String? phone,
+    String? cpf,
+  }) async {
+    emit(state.copyWith(
+      status: AccountProfileStatus.saving,
+      clearError: true,
+    ));
+    try {
+      final updated = await _repository.updateMe(
+        fullName: displayName.trim(),
+        phone: phone,
+      );
+      emit(
+        state.copyWith(
+          status: AccountProfileStatus.ready,
+          profile: updated.copyWith(
+            phone: updated.phone ?? phone?.trim(),
+            cpf: cpf?.trim() ?? state.profile.cpf,
+          ),
+          clearError: true,
+        ),
+      );
+      return true;
+    } catch (e) {
+      final failure = e is AppFailure ? e : null;
+      emit(
+        state.copyWith(
+          status: AccountProfileStatus.ready,
+          errorMessage: failure?.message ?? e.toString(),
+          failure: failure,
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// Kept for tests that only need local state.
   void applyPersonalDataLocally({
     required String displayName,
     String? phone,
