@@ -303,7 +303,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   ) async {
     final controls = widget.controls;
     if (controls == null) return;
-    final items = [...tripDay.items]..sort((a, b) => a.order.compareTo(b.order));
+    final items = [...tripDay.items]
+      ..sort((a, b) => a.order.compareTo(b.order));
     final index = items.indexWhere((candidate) => candidate.id == item.id);
     final next = index + delta;
     if (index < 0 || next < 0 || next >= items.length) return;
@@ -313,9 +314,9 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       await controls.reloadTrip();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(apiErrorMessage(error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(apiErrorMessage(error))));
     }
   }
 
@@ -531,16 +532,16 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                                     const SizedBox(width: 8),
                                     Text(
                                       'Previsão do dia',
-                                      style: TwoGoTypography.bodyMedium.copyWith(
-                                        color: const Color(0xFF5C6160),
-                                      ),
+                                      style: TwoGoTypography.bodyMedium
+                                          .copyWith(
+                                            color: const Color(0xFF5C6160),
+                                          ),
                                     ),
                                   ],
                                 ),
                               ),
                             _buildTimeline(visibleDay, tripDay),
-                          ]
-                          else
+                          ] else
                             Text(
                               'Nenhuma atividade neste dia.',
                               style: TwoGoTypography.bodyMedium.copyWith(
@@ -645,10 +646,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
         onMenuTap: item == null ? null : () => _openItemMenu(item),
       );
 
-      if (item != null &&
-          widget.controls != null &&
-          !activity.isTransport &&
-          !activity.isMeal) {
+      if (item != null && widget.controls != null && !activity.isTransport) {
         card = _SwipeDeleteItem(
           itemId: item.id,
           onDelete: () => _deleteItem(item, slotIndex: i),
@@ -656,9 +654,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
         );
       }
 
-      if (item != null &&
-          widget.controls != null &&
-          !activity.isTransport) {
+      if (item != null && widget.controls != null && !activity.isTransport) {
         card = Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1088,22 +1084,25 @@ class _DeletedActivitySlot extends StatelessWidget {
       child: CustomPaint(
         painter: const _DashedSlotBorder(),
         child: Container(
-          width: 318,
-          height: 84,
+          constraints: const BoxConstraints(minHeight: 84),
           color: const Color(0xFFEBE9E6),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Row(
             children: [
-              _SlotAction(
-                line1: 'Reorganizar',
-                line2: 'roteiro',
-                onTap: onReorder,
+              Expanded(
+                child: _SlotAction(
+                  line1: 'Reorganizar',
+                  line2: 'roteiro',
+                  onTap: onReorder,
+                ),
               ),
               const SizedBox(width: 12),
-              _SlotAction(
-                line1: 'Inserir nova',
-                line2: 'atividade',
-                onTap: onInsert,
+              Expanded(
+                child: _SlotAction(
+                  line1: 'Inserir nova',
+                  line2: 'atividade',
+                  onTap: onInsert,
+                ),
               ),
             ],
           ),
@@ -1132,25 +1131,31 @@ class _SlotAction extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(5),
-        child: SizedBox(
-          width: 141,
-          height: 64,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                line1,
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: Color(0xFF000000),
-                  fontWeight: FontWeight.w600,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  line1,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF000000),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                line2,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF000000)),
-              ),
-            ],
+                Text(
+                  line2,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF000000),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

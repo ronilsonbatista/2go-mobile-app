@@ -563,7 +563,11 @@ void main() {
           ),
         ],
         locations: [
-          AlternativesFacetOption(value: 'Vaticano', label: 'Vaticano', count: 1),
+          AlternativesFacetOption(
+            value: 'Vaticano',
+            label: 'Vaticano',
+            count: 1,
+          ),
         ],
       ),
       items: [
@@ -629,6 +633,46 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Substituir por'), findsOneWidget);
+  });
+
+  testWidgets('swipe left deletes a selected meal and an attraction', (
+    tester,
+  ) async {
+    final repository = _ScriptedTripsRepository([
+      _trip(
+        items: [
+          _item(
+            id: 'lunch',
+            title: 'Trattoria',
+            category: ItineraryCategory.restaurant,
+            period: 'Almoço',
+          ),
+          _item(id: 'sight', title: 'Panteão', order: 2),
+        ],
+      ),
+      _trip(
+        items: [_item(id: 'sight', title: 'Panteão', order: 2)],
+      ),
+    ]);
+    await _pumpHandoff(tester, repository);
+
+    final mealSwipe = find.byKey(const ValueKey('paid-swipe-delete-lunch'));
+    expect(mealSwipe, findsOneWidget);
+    await tester.ensureVisible(mealSwipe);
+    await tester.pump();
+    await tester.timedDrag(
+      mealSwipe,
+      const Offset(-600, 0),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.text('Excluído'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+
+    expect(repository.deleted, ['lunch']);
   });
 }
 
@@ -909,8 +953,12 @@ class _ScriptedTripsRepository implements TripsRepository {
     DateTime? endDate,
   }) => throw UnimplementedError();
 
+  final List<String> deleted = [];
+
   @override
-  Future<void> deleteItineraryItem(String itemId) => throw UnimplementedError();
+  Future<void> deleteItineraryItem(String itemId) async {
+    deleted.add(itemId);
+  }
 
   @override
   Future<void> deleteTrip(String id) => throw UnimplementedError();
