@@ -183,6 +183,8 @@ void main() {
 
   testWidgets('manual address sheet returns candidate', (tester) async {
     AccommodationCandidate? result;
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         theme: TwoGoTheme.light,
@@ -203,6 +205,8 @@ void main() {
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Bairro'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('manual-street')), 'Via Roma');
     await tester.enterText(find.byKey(const Key('manual-number')), '10');
