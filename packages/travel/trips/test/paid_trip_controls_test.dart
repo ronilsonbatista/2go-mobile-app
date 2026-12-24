@@ -673,6 +673,12 @@ void main() {
     await tester.pump();
 
     expect(repository.deleted, ['lunch']);
+    await tester.pump();
+    expect(find.text('Trattoria'), findsNothing);
+    expect(find.text('Reorganizar'), findsOneWidget);
+    expect(find.text('roteiro'), findsOneWidget);
+    expect(find.text('Inserir nova'), findsOneWidget);
+    expect(find.text('atividade'), findsOneWidget);
   });
 }
 
