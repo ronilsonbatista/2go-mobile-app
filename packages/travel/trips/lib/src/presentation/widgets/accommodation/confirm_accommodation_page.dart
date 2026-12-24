@@ -16,6 +16,9 @@ class ConfirmAccommodationPage extends StatefulWidget {
   /// Guest / debug Day-1 preview: dismiss without Core `saveAccommodation`.
   final bool previewOnly;
 
+  /// Destination used to geocode a manual address before the map is drawn.
+  final String? destinationHint;
+
   const ConfirmAccommodationPage({
     super.key,
     required this.controls,
@@ -23,6 +26,7 @@ class ConfirmAccommodationPage extends StatefulWidget {
     required this.candidate,
     required this.onChange,
     this.previewOnly = false,
+    this.destinationHint,
   });
 
   @override
@@ -33,6 +37,36 @@ class ConfirmAccommodationPage extends StatefulWidget {
 class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
   var _saving = false;
   String? _error;
+  late AccommodationCandidate _candidate;
+
+  @override
+  void initState() {
+    super.initState();
+    _candidate = widget.candidate;
+    _resolveManualCoordinates();
+  }
+
+  Future<void> _resolveManualCoordinates() async {
+    if (_candidate.hasCoordinates) return;
+    final search = widget.controls.searchPlaces;
+    if (search == null) return;
+    final query = [
+      _candidate.address,
+      _candidate.name,
+      widget.destinationHint,
+    ].where((part) => part != null && part.trim().isNotEmpty).join(', ');
+    if (query.isEmpty) return;
+    final result = await search(query);
+    if (!mounted) return;
+    result.fold(
+      (hits) {
+        final resolved = candidateWithResolvedPlace(_candidate, hits);
+        if (!resolved.hasCoordinates) return;
+        setState(() => _candidate = resolved);
+      },
+      (_) {},
+    );
+  }
 
   bool get _skipCoreSave =>
       widget.previewOnly ||
@@ -45,7 +79,7 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
       _error = null;
     });
     try {
-      final c = widget.candidate;
+      final c = _candidate;
       if (!_skipCoreSave) {
         await widget.controls.repository.saveAccommodation(
           widget.tripId,
@@ -75,7 +109,7 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.candidate;
+    final c = _candidate;
     return Scaffold(
       backgroundColor: TwoGoColors.surfacePrimary,
       appBar: AppBar(

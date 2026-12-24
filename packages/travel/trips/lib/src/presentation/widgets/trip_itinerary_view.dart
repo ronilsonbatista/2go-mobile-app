@@ -486,10 +486,10 @@ class TripItineraryView extends StatelessWidget {
               spacing: TwoGoSpacing.xs,
               children: [
                 TextButton(
-                  onPressed: () => showAlternativesSheet(
+                  onPressed: () => showItemSubstitute(
                     context,
                     controls: controls!,
-                    itemId: item.id,
+                    item: item,
                     destinationHint: trip.destination,
                   ),
                   child: const Text('Substituir'),

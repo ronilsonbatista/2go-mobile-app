@@ -220,6 +220,29 @@ void main() {
     expect(result?.neighborhood, 'Centro');
     expect(result?.address, contains('Via Roma, 10'));
   });
+
+  test('manual address takes coordinates from the first Places hit', () {
+    const candidate = AccommodationCandidate(
+      name: 'Via Nazionale',
+      address: 'Via Nazionale, 22 · Centro · 00184',
+    );
+    final resolved = candidateWithResolvedPlace(candidate, const [
+      PlaceSearchResult(
+        providerPlaceId: 'skip',
+        name: 'Sem ponto',
+      ),
+      PlaceSearchResult(
+        providerPlaceId: 'manual-place',
+        name: 'Via Nazionale',
+        formattedAddress: 'Via Nazionale, 22, Roma',
+        latitude: 41.901,
+        longitude: 12.494,
+      ),
+    ]);
+    expect(resolved.latitude, 41.901);
+    expect(resolved.longitude, 12.494);
+    expect(resolved.providerPlaceId, 'manual-place');
+  });
 }
 
 class _NoopTrips implements TripsRepository {

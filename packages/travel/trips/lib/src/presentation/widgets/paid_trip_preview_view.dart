@@ -252,10 +252,10 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                 title: const Text('Substituir'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showAlternativesSheet(
+                  showItemSubstitute(
                     context,
                     controls: c,
-                    itemId: item.id,
+                    item: item,
                     destinationHint: widget.trip.destination,
                   );
                 },

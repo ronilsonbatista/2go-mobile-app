@@ -105,6 +105,36 @@ Future<void> confirmDeleteAccommodation(
   }
 }
 
+bool itineraryItemIsMeal(ItineraryItemEntity item) {
+  return item.category == ItineraryCategory.cafe ||
+      item.category == ItineraryCategory.restaurant ||
+      item.category == ItineraryCategory.bar;
+}
+
+/// Meals open the restaurant list. Attractions keep the alternatives flow.
+Future<void> showItemSubstitute(
+  BuildContext context, {
+  required TripControls controls,
+  required ItineraryItemEntity item,
+  String? destinationHint,
+}) {
+  if (itineraryItemIsMeal(item)) {
+    return showMealRecommendationsSheet(
+      context,
+      controls: controls,
+      dayId: item.tripDayId,
+      items: [item],
+      initialPeriod: item.period ?? item.title,
+    );
+  }
+  return showAlternativesSheet(
+    context,
+    controls: controls,
+    itemId: item.id,
+    destinationHint: destinationHint,
+  );
+}
+
 Future<void> showAlternativesSheet(
   BuildContext context, {
   required TripControls controls,

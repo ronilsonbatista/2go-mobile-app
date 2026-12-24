@@ -223,7 +223,7 @@ class _MealFilterSheetState extends State<_MealFilterSheet> {
                   ),
                   const Spacer(),
                   SizedBox(
-                    width: 78,
+                    width: 112,
                     height: 38,
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context, _current),
