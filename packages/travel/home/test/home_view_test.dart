@@ -216,4 +216,74 @@ void main() {
     expect(selected!.name, 'Rio de Janeiro');
     expect(selected!.country, 'Brasil');
   });
+
+  testWidgets('returning to Home reloads the next trip', (tester) async {
+    final repository = _CountingHomeRepository();
+    final homeCubit = HomeCubit(repository: repository, autoAdvance: false);
+    addTearDown(homeCubit.close);
+    sessionCubit.onAuthenticated(
+      const AuthTokens(accessToken: 'a', refreshToken: 'r'),
+      'guest@2go.com',
+    );
+
+    Future<void> pump({required bool visible}) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: TwoGoTheme.light,
+          home: TickerMode(
+            enabled: visible,
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider<SessionCubit>.value(value: sessionCubit),
+                BlocProvider<HomeCubit>.value(value: homeCubit),
+              ],
+              child: HomeView(
+                onCreateItinerary: () {},
+                onAccessItineraries: () {},
+                onProfileTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pump(visible: true);
+    await tester.pump();
+    await tester.pump();
+    final loadsAfterOpen = repository.crmLoads;
+    expect(loadsAfterOpen, greaterThan(0));
+
+    await pump(visible: false);
+    await tester.pump();
+    await pump(visible: true);
+    await tester.pump();
+    await tester.pump();
+
+    expect(repository.crmLoads, greaterThan(loadsAfterOpen));
+  });
+}
+
+class _CountingHomeRepository implements HomeContentRepository {
+  var crmLoads = 0;
+
+  @override
+  Future<List<HomeDestination>> fetchDestinations() async => const [];
+
+  @override
+  Future<HomeProfile> resolveProfile({
+    required bool isAuthenticated,
+    String? userId,
+  }) async {
+    return const HomeProfile(isAuthenticated: true, initials: 'QA');
+  }
+
+  @override
+  Future<HomeCrmSnapshot> fetchCrmSnapshot({
+    required bool isAuthenticated,
+    String? userId,
+  }) async {
+    crmLoads += 1;
+    return HomeCrmSnapshot.empty;
+  }
 }
