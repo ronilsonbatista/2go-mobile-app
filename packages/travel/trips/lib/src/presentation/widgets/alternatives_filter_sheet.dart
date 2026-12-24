@@ -239,7 +239,7 @@ class _AlternativesFilterSheetState extends State<_AlternativesFilterSheet> {
                   ),
                   const SizedBox(width: TwoGoSpacing.sm),
                   SizedBox(
-                    width: 78,
+                    width: 112,
                     height: 38,
                     child: TwoGoButton(
                       key: const Key('filter-apply'),

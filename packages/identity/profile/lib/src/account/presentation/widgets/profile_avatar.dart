@@ -3,6 +3,7 @@ import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/account_profile.dart';
 import '../../profile_tokens.dart';
+import 'profile_image.dart';
 
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
@@ -38,7 +39,7 @@ class ProfileAvatar extends StatelessWidget {
                 border: Border.all(color: TwoGoColors.neutral200, width: 1),
                 image: profile.hasPhoto
                     ? DecorationImage(
-                        image: NetworkImage(profile.photoUrl!),
+                        image: profileImageProvider(profile.photoUrl!),
                         fit: BoxFit.cover,
                         onError: (_, __) {},
                       )

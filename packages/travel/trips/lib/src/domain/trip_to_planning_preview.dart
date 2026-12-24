@@ -9,7 +9,10 @@ import 'entities/trip_entity.dart';
 PlanningPreview tripToPlanningPreview(TripEntity trip) {
   final days = [...trip.days]
     ..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
-  final visible = days.map(_mapDay).toList(growable: false);
+  final destinations = _preferenceDestinations(trip);
+  final visible = [
+    for (final day in days) _mapDay(day, trip, destinations),
+  ];
   final start = trip.arrivalDateTime ?? trip.startDate;
   final end = trip.departureDateTime ?? trip.endDate;
 
@@ -17,13 +20,16 @@ PlanningPreview tripToPlanningPreview(TripEntity trip) {
     id: trip.id,
     status: GuestJourneyStatus.paid,
     summary: PlanningPreviewSummary(
-      destinations: [
-        {
-          'name': trip.destination,
-          if (trip.coverImage != null && trip.coverImage!.trim().isNotEmpty)
-            'coverImage': trip.coverImage,
-        },
-      ],
+      destinations: destinations.isEmpty
+          ? [
+              {
+                'name': trip.destination,
+                if (trip.coverImage != null &&
+                    trip.coverImage!.trim().isNotEmpty)
+                  'coverImage': trip.coverImage,
+              },
+            ]
+          : destinations,
       startDate: start?.toIso8601String(),
       endDate: end?.toIso8601String(),
       totalDays: days.isEmpty ? 1 : days.length,
@@ -48,12 +54,49 @@ PlanningPreview tripToPlanningPreview(TripEntity trip) {
   );
 }
 
-PlanningVisibleDay _mapDay(TripDayEntity day) {
+List<Map<String, dynamic>> _preferenceDestinations(TripEntity trip) {
+  final raw = trip.preferences?['destinations'];
+  if (raw is! List) return const [];
+  return [
+    for (final item in raw)
+      if (item is Map) Map<String, dynamic>.from(item),
+  ];
+}
+
+String _destinationForDate(
+  TripEntity trip,
+  String? dateKey,
+  List<Map<String, dynamic>> destinations,
+) {
+  if (dateKey != null) {
+    Map<String, dynamic>? match;
+    for (final destination in destinations) {
+      final arrival = dayDateKey(destination['arrivalDate']?.toString());
+      final departure = dayDateKey(destination['departureDate']?.toString());
+      if (arrival == null || departure == null) continue;
+      if (dateKey.compareTo(arrival) >= 0 && dateKey.compareTo(departure) <= 0) {
+        match = destination;
+      }
+    }
+    final name = match?['name']?.toString().trim() ??
+        match?['city']?.toString().trim() ??
+        '';
+    if (name.isNotEmpty) return name;
+  }
+  return trip.destination.trim();
+}
+
+PlanningVisibleDay _mapDay(
+  TripDayEntity day,
+  TripEntity trip,
+  List<Map<String, dynamic>> destinations,
+) {
   final items = [...day.items]..sort((a, b) => a.order.compareTo(b.order));
+  final date = day.date?.toUtc().toIso8601String().split('T').first;
   return PlanningVisibleDay(
     dayNumber: day.dayNumber,
-    date: day.date?.toIso8601String().split('T').first,
-    destination: '',
+    date: date,
+    destination: _destinationForDate(trip, date, destinations),
     title: day.title?.trim().isNotEmpty == true
         ? day.title!.trim()
         : 'Dia ${day.dayNumber}',

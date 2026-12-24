@@ -97,7 +97,6 @@ class _PersonalDataPageState extends State<PersonalDataPage> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                 child: Container(
-                  height: 464,
                   padding: const EdgeInsets.fromLTRB(24, 25, 24, 24),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -198,8 +197,8 @@ class _PersonalField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 52,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
           child: TextField(
             controller: controller,
             enabled: enabled,

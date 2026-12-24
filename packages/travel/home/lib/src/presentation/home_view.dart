@@ -69,10 +69,27 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
+  var _homeVisible = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncFromSession());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The shell keeps Home mounted. Returning from a trip turns tickers back on,
+    // and the next-trip card has to reload so an accepted invite replaces the
+    // trip that was on screen before the invite.
+    final visible = TickerMode.of(context);
+    if (visible && !_homeVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncFromSession();
+      });
+    }
+    _homeVisible = visible;
   }
 
   void _syncFromSession() {

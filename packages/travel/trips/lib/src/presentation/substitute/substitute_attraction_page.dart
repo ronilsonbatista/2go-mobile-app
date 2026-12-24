@@ -56,6 +56,18 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
   var _searching = false;
   var _showNameOnlyList = false;
 
+  String get _recommendationsTitle {
+    final categories = (_result?.items ?? const <ItemAlternative>[])
+        .map((item) => (item.category ?? '').toUpperCase());
+    final food = categories.any(
+      (category) =>
+          category.contains('RESTAURANT') ||
+          category.contains('CAFE') ||
+          category.contains('BAR'),
+    );
+    return food ? 'Restaurantes recomendados' : 'Atrações recomendadas';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -289,7 +301,7 @@ class _SubstituteAttractionPageState extends State<SubstituteAttractionPage> {
                 ],
                 const SizedBox(height: TwoGoSpacing.lg),
                 Text(
-                  'Atrações recomendadas',
+                  _recommendationsTitle,
                   style: TwoGoTypography.titleMedium.copyWith(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,

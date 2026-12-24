@@ -20,6 +20,7 @@ class HandoffTripsView extends StatefulWidget {
   final SearchHotelsUseCase? searchHotels;
   final GetPlaceDetailsUseCase? getPlaceDetails;
   final SearchPlacesUseCase? searchPlaces;
+  final SearchPlaceTextUseCase? searchPlaceText;
   final ValueChanged<TripEntity>? onShare;
   final VoidCallback? onClose;
   final bool showInviteAcceptedToast;
@@ -34,6 +35,7 @@ class HandoffTripsView extends StatefulWidget {
     this.searchHotels,
     this.getPlaceDetails,
     this.searchPlaces,
+    this.searchPlaceText,
     this.onShare,
     this.onClose,
     this.showInviteAcceptedToast = false,
@@ -47,6 +49,8 @@ class HandoffTripsView extends StatefulWidget {
 class _HandoffTripsViewState extends State<HandoffTripsView> {
   late final TripsCubit _cubit;
   bool _inviteToastShown = false;
+  bool _routeVisible = false;
+  bool _sawRouteVisibility = false;
 
   @override
   void initState() {
@@ -66,6 +70,17 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
         variant: TwoGoSnackbarVariant.success,
       );
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_sawRouteVisibility && visible && !_routeVisible) {
+      _cubit.loadTrip(widget.tripId);
+    }
+    _routeVisible = visible;
+    _sawRouteVisibility = true;
   }
 
   @override
@@ -91,9 +106,11 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
           case TripsStatus.loading:
             return const Center(child: CircularProgressIndicator());
           case TripsStatus.error:
-            return const _TripsMessage(
+            return _TripsMessage(
               title: 'Não foi possível carregar a viagem',
-              body: 'Tente abrir o roteiro de novo a partir do pagamento.',
+              body: 'Tente abrir o roteiro de novo.',
+              onRetry: () => _cubit.loadTrip(widget.tripId),
+              onClose: widget.onClose,
             );
           case TripsStatus.initial:
           case TripsStatus.loaded:
@@ -121,6 +138,7 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
                 searchHotels: widget.searchHotels,
                 getPlaceDetails: widget.getPlaceDetails,
                 searchPlaces: widget.searchPlaces,
+                searchPlaceText: widget.searchPlaceText,
               ),
             );
         }
@@ -132,8 +150,15 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
 class _TripsMessage extends StatelessWidget {
   final String title;
   final String body;
+  final VoidCallback? onRetry;
+  final VoidCallback? onClose;
 
-  const _TripsMessage({required this.title, required this.body});
+  const _TripsMessage({
+    required this.title,
+    required this.body,
+    this.onRetry,
+    this.onClose,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +185,18 @@ class _TripsMessage extends StatelessWidget {
                   color: TwoGoColors.contentSecondary,
                 ),
               ),
+              if (onRetry != null) ...[
+                const SizedBox(height: TwoGoSpacing.lg),
+                TwoGoButton(text: 'Tentar de novo', onPressed: onRetry),
+              ],
+              if (onClose != null) ...[
+                const SizedBox(height: TwoGoSpacing.sm),
+                TwoGoButton(
+                  text: 'Voltar',
+                  variant: TwoGoButtonVariant.secondary,
+                  onPressed: onClose,
+                ),
+              ],
             ],
           ),
         ),

@@ -16,6 +16,12 @@ class FakePlacesApiClient implements PlacesApiClient {
   }
 
   @override
+  Future<List<PlaceSearchResultDto>> searchPlaceText(String query) async {
+    if (shouldThrow) throw Exception('Places API Error');
+    return searchResults;
+  }
+
+  @override
   Future<List<PlaceSearchResultDto>> searchHotelsAutocomplete(
     String query, {
     double? latitude,
@@ -284,6 +290,49 @@ void main() {
         results.single.iconUrl,
         'https://cdn.example/static/place-icons/city.svg',
       );
+    });
+
+    test('GET /places/search?query= returns coordinates', () async {
+      final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+      String? path;
+      Map<String, dynamic>? query;
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            path = options.path;
+            query = Map<String, dynamic>.from(options.queryParameters);
+            handler.resolve(
+              Response<dynamic>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'success': true,
+                  'data': [
+                    {
+                      'providerPlaceId': 'ChIJCorso',
+                      'name': 'Via del Corso',
+                      'formattedAddress': 'Via del Corso, 100, Roma',
+                      'latitude': 41.9061,
+                      'longitude': 12.4785,
+                    },
+                  ],
+                  'timestamp': '2026-11-18T00:00:00.000Z',
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final client = PlacesApiClient(dio);
+      final results = await client.searchPlaceText('Via del Corso, 100, Roma');
+
+      expect(path, '/places/search');
+      expect(query?['query'], 'Via del Corso, 100, Roma');
+      expect(results, hasLength(1));
+      expect(results.single.latitude, 41.9061);
+      expect(results.single.longitude, 12.4785);
     });
 
     test('reads unwrapped { items } after ApiEnvelopeInterceptor', () async {

@@ -22,6 +22,16 @@ class PlacesRepositoryImpl implements PlacesRepository {
   }
 
   @override
+  Future<Result<List<PlaceSearchResult>>> searchPlaceText(String query) async {
+    try {
+      final results = await _apiClient.searchPlaceText(query);
+      return Result.success(results.map(_mapDto).toList());
+    } catch (error) {
+      return _failure(error);
+    }
+  }
+
+  @override
   Future<Result<List<PlaceSearchResult>>> searchHotelsAutocomplete(
     String query, {
     double? latitude,

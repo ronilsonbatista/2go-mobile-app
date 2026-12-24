@@ -180,7 +180,9 @@ void main() {
       'PATCH /itinerary-items/item%201/unpin-meal',
       'PATCH /itinerary-items/item%201',
       'GET /itinerary-items/item%201',
+      'GET /places/search',
       'GET /itinerary-items/item-details',
+      'GET /places/search',
       'DELETE /itinerary-items/item%201',
       'POST /trip-days/day%201/items',
       'PATCH /itinerary-items/item%201/reorder',
@@ -197,13 +199,13 @@ void main() {
     expect(calls[7].query, {'period': 'TARDE'});
     expect(calls[8].data, {'title': 'Trattoria'});
     expect(calls[10].data, {'duration': 90});
-    expect(calls[14].data, {
+    expect(calls[16].data, {
       'title': 'Coliseu',
       'category': 'TOURIST_ATTRACTION',
       'order': 9,
       'providerPlaceId': 'ChIJ-coliseu',
     });
-    expect(calls[15].data, {'order': 3});
+    expect(calls[17].data, {'order': 3});
 
     expect(
       api.updateItineraryItem('item 1', {'title': 'não'}),
@@ -217,6 +219,53 @@ void main() {
       MockTripsDataSource().getMealRecommendations('day'),
       throwsA(isA<UnsupportedError>()),
     );
+  });
+
+  test('place details fall back to Places when the item has no gallery', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final path = options.path;
+          final Object data;
+          if (path == '/itinerary-items/coliseu') {
+            data = {
+              'id': 'coliseu',
+              'title': 'Coliseu',
+              'location': 'Piazza del Colosseo, 1',
+              'providerPlaceId': 'ChIJ-coliseu',
+              'verifiedDetails': null,
+            };
+          } else if (path == '/places/ChIJ-coliseu') {
+            data = {
+              'name': 'Coliseu',
+              'formattedAddress': 'Piazza del Colosseo, 1, Roma',
+              'latitude': 41.8902,
+              'longitude': 12.4922,
+              'websiteUri': 'https://colosseo.example',
+              'photos': [
+                {'photoUri': 'https://lh3.googleusercontent.com/coliseu'},
+              ],
+              'reviews': [
+                {'authorName': 'Ana', 'rating': 5, 'text': 'Imperdível'},
+              ],
+            };
+          } else {
+            data = const <String, dynamic>{};
+          }
+          handler.resolve(
+            Response<dynamic>(requestOptions: options, data: data),
+          );
+        },
+      ),
+    );
+
+    final details = await ApiTripsDataSource(dio).getVerifiedDetails('coliseu');
+    expect(details?.name, 'Coliseu');
+    expect(details?.latitude, 41.8902);
+    expect(details?.photos?.single.photoUri, contains('googleusercontent'));
+    expect(details?.reviews?.single.authorName, 'Ana');
+    expect(details?.websiteUri, 'https://colosseo.example');
   });
 
   testWidgets('paid controls stay off a display-only itinerary', (
@@ -563,7 +612,11 @@ void main() {
           ),
         ],
         locations: [
-          AlternativesFacetOption(value: 'Vaticano', label: 'Vaticano', count: 1),
+          AlternativesFacetOption(
+            value: 'Vaticano',
+            label: 'Vaticano',
+            count: 1,
+          ),
         ],
       ),
       items: [
@@ -629,6 +682,52 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Substituir por'), findsOneWidget);
+  });
+
+  testWidgets('swipe left deletes a selected meal and an attraction', (
+    tester,
+  ) async {
+    final repository = _ScriptedTripsRepository([
+      _trip(
+        items: [
+          _item(
+            id: 'lunch',
+            title: 'Trattoria',
+            category: ItineraryCategory.restaurant,
+            period: 'Almoço',
+          ),
+          _item(id: 'sight', title: 'Panteão', order: 2),
+        ],
+      ),
+      _trip(
+        items: [_item(id: 'sight', title: 'Panteão', order: 2)],
+      ),
+    ]);
+    await _pumpHandoff(tester, repository);
+
+    final mealSwipe = find.byKey(const ValueKey('paid-swipe-delete-lunch'));
+    expect(mealSwipe, findsOneWidget);
+    await tester.ensureVisible(mealSwipe);
+    await tester.pump();
+    await tester.timedDrag(
+      mealSwipe,
+      const Offset(-600, 0),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.text('Excluído'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+
+    expect(repository.deleted, ['lunch']);
+    await tester.pump();
+    expect(find.text('Trattoria'), findsNothing);
+    expect(find.text('Reorganizar'), findsOneWidget);
+    expect(find.text('roteiro'), findsOneWidget);
+    expect(find.text('Inserir nova'), findsOneWidget);
+    expect(find.text('atividade'), findsOneWidget);
   });
 }
 
@@ -909,8 +1008,12 @@ class _ScriptedTripsRepository implements TripsRepository {
     DateTime? endDate,
   }) => throw UnimplementedError();
 
+  final List<String> deleted = [];
+
   @override
-  Future<void> deleteItineraryItem(String itemId) => throw UnimplementedError();
+  Future<void> deleteItineraryItem(String itemId) async {
+    deleted.add(itemId);
+  }
 
   @override
   Future<void> deleteTrip(String id) => throw UnimplementedError();
@@ -931,4 +1034,8 @@ class _ScriptedTripsRepository implements TripsRepository {
   @override
   Future<ItineraryItemEntity> updateItineraryItem(ItineraryItemEntity item) =>
       throw UnimplementedError();
+
+  @override
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) async =>
+      const {};
 }

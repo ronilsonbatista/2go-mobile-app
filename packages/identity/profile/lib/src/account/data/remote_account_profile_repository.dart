@@ -4,6 +4,7 @@ import 'package:twogo_networking/twogo_networking.dart';
 import '../domain/account_profile.dart';
 import '../domain/account_profile_repository.dart';
 import 'account_profile_parser.dart';
+import 'local_avatar_store.dart';
 
 /// Wires Core account endpoints:
 /// - `GET /users/me`
@@ -13,11 +14,14 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
   RemoteAccountProfileRepository({
     required Dio dio,
     AccountProfileParser parser = const AccountProfileParser(),
-  })  : _dio = dio,
-        _parser = parser;
+    LocalAvatarStore avatarStore = const LocalAvatarStore(),
+  }) : _dio = dio,
+       _parser = parser,
+       _avatarStore = avatarStore;
 
   final Dio _dio;
   final AccountProfileParser _parser;
+  final LocalAvatarStore _avatarStore;
 
   static const String mePath = '/users/me';
   static const String avatarUploadPath = '/media/upload/avatar';
@@ -26,7 +30,15 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
   Future<AccountProfile> fetchMe({String? fallbackEmail}) async {
     try {
       final response = await _dio.get<dynamic>(mePath);
-      return _parser.parse(response.data, fallbackEmail: fallbackEmail);
+      final profile = _parser.parse(
+        response.data,
+        fallbackEmail: fallbackEmail,
+      );
+      if (profile.photoUrl == null || profile.photoUrl!.trim().isEmpty) {
+        final local = _avatarStore.readUrl(profile.id);
+        if (local != null) return profile.copyWith(photoUrl: local);
+      }
+      return profile;
     } on DioException catch (e) {
       throw ErrorMapper.mapDioError(e);
     }
@@ -77,7 +89,24 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
       }
       return url;
     } on DioException catch (e) {
+      final status = e.response?.statusCode ?? 0;
+      if (status >= 500) {
+        final userId = await _currentUserId();
+        if (userId == null || userId.isEmpty) {
+          throw ErrorMapper.mapDioError(e);
+        }
+        return _avatarStore.save(bytes, userId: userId);
+      }
       throw ErrorMapper.mapDioError(e);
+    }
+  }
+
+  Future<String?> _currentUserId() async {
+    try {
+      final profile = await fetchMe();
+      return profile.id;
+    } catch (_) {
+      return null;
     }
   }
 

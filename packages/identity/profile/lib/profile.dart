@@ -17,6 +17,7 @@ export 'src/account/domain/account_profile_repository.dart';
 export 'src/account/domain/expired_itinerary.dart';
 export 'src/account/domain/saved_card.dart';
 export 'src/account/data/account_profile_parser.dart';
+export 'src/account/data/local_avatar_store.dart';
 export 'src/account/data/remote_account_profile_repository.dart';
 export 'src/account/presentation/account_profile_cubit.dart';
 export 'src/account/presentation/image_source_picker.dart';

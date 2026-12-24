@@ -584,6 +584,7 @@ class AppRouter {
                       searchHotels: dependencies.searchHotelsUseCase,
                       getPlaceDetails: dependencies.getPlaceDetailsUseCase,
                       searchPlaces: dependencies.searchPlacesUseCase,
+                      searchPlaceText: dependencies.searchPlaceTextUseCase,
                       showInviteAcceptedToast: inviteAccepted,
                       loadCoverCatalog: interactions.loadCoverCatalog,
                       onShare: (trip) {
@@ -676,12 +677,6 @@ class AppRouter {
                                 dependencies.homeCubit.applyProfileLocally(
                                   displayName: profile.displayName,
                                   photoUrl: profile.photoUrl,
-                                );
-                                // Avatar hit Core — also refresh /users/me.
-                                final session = sessionCubit.state;
-                                dependencies.homeCubit.refreshProfile(
-                                  isAuthenticated: session.isAuthenticated,
-                                  userId: session.userId,
                                 );
                                 context.pop();
                               },

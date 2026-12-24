@@ -247,4 +247,8 @@ class MockTripsDataSource implements TripsRemoteDataSource {
   @override
   Future<VerifiedPlaceDetails?> getVerifiedDetails(String itemId) =>
       Future<VerifiedPlaceDetails?>.error(_phase3);
+
+  @override
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) async =>
+      const {};
 }

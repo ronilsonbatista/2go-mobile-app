@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/day_split.dart';
 import '../../domain/models/planning_preview.dart';
 import '../preview/widgets/planning_preview_day_chips.dart';
+import 'osm_tile_basemap.dart';
 
 /// One stop on the day map. Coordinates come from the itinerary or meal list.
 class DayMapStop {
@@ -27,8 +28,8 @@ class DayMapStop {
 
 /// Day map from layouts Mapa / Mapa - com refeição.
 ///
-/// The basemap is the same OpenStreetMap static image already used by place
-/// details. Pins are placed with Web Mercator from the coordinates Core sent.
+/// The basemap is drawn from OpenStreetMap tiles. Pins are placed with Web
+/// Mercator from the coordinates Core sent.
 class DayMapPage extends StatefulWidget {
   const DayMapPage({
     super.key,
@@ -38,6 +39,11 @@ class DayMapPage extends StatefulWidget {
     this.onStopTap,
     this.splitDates = const {},
     this.initialHalf,
+    this.anchorLatitude,
+    this.anchorLongitude,
+    this.anchorTitle,
+    this.anchorAddress,
+    this.lodgingStops = const [],
   });
 
   final String destinationName;
@@ -46,6 +52,14 @@ class DayMapPage extends StatefulWidget {
   final ValueChanged<DayMapStop>? onStopTap;
   final Set<String> splitDates;
   final String? initialHalf;
+  final double? anchorLatitude;
+  final double? anchorLongitude;
+  final String? anchorTitle;
+  final String? anchorAddress;
+
+  /// Start and end lodging shown on the timeline even when the day has no
+  /// activities. The first stop opens the day and the last closes it.
+  final List<DayMapStop> lodgingStops;
 
   static List<DayMapStop> stopsForDay(PlanningVisibleDay day, {String? half}) {
     final activities = [
@@ -96,10 +110,29 @@ class _DayMapPageState extends State<DayMapPage> {
         day != null && widget.splitDates.contains(dayDateKey(day.date) ?? '')
         ? _half
         : null;
-    final stops = day == null
+    final activityStops = day == null
         ? const <DayMapStop>[]
         : DayMapPage.stopsForDay(day, half: half);
-    final mapped = stops.where((s) => s.hasCoordinates).toList();
+    final lodging = widget.lodgingStops;
+    final stops = <DayMapStop>[
+      if (lodging.isNotEmpty) lodging.first,
+      ...activityStops,
+      if (lodging.length > 1) lodging.last,
+    ];
+    final mapped = [
+      ...stops.where((s) => s.hasCoordinates),
+      if (stops.every((s) => !s.hasCoordinates) &&
+          widget.anchorLatitude != null &&
+          widget.anchorLongitude != null)
+        DayMapStop(
+          title: widget.anchorTitle?.trim().isNotEmpty == true
+              ? widget.anchorTitle!.trim()
+              : widget.destinationName,
+          latitude: widget.anchorLatitude,
+          longitude: widget.anchorLongitude,
+          address: widget.anchorAddress,
+        ),
+    ];
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -110,7 +143,14 @@ class _DayMapPageState extends State<DayMapPage> {
             height: 300,
             child: Stack(
               children: [
-                Positioned.fill(child: _DayMapCanvas(stops: mapped)),
+                Positioned.fill(
+                  child: _DayMapCanvas(
+                    stops: mapped,
+                    emptyLabel: stops.isEmpty
+                        ? 'Nenhuma parada neste dia.'
+                        : 'Sem coordenadas para este dia.',
+                  ),
+                ),
                 Positioned(
                   top: 74,
                   left: 26,
@@ -265,19 +305,20 @@ class _StopRow extends StatelessWidget {
 }
 
 class _DayMapCanvas extends StatelessWidget {
-  const _DayMapCanvas({required this.stops});
+  const _DayMapCanvas({required this.stops, required this.emptyLabel});
 
   final List<DayMapStop> stops;
+  final String emptyLabel;
 
   @override
   Widget build(BuildContext context) {
     if (stops.isEmpty) {
-      return const ColoredBox(
-        color: Color(0xFFE7E4E0),
+      return ColoredBox(
+        color: const Color(0xFFE7E4E0),
         child: Center(
           child: Text(
-            'Sem coordenadas para este dia.',
-            style: TextStyle(fontSize: 14, color: Color(0xFF5C6160)),
+            emptyLabel,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF5C6160)),
           ),
         ),
       );
@@ -292,21 +333,13 @@ class _DayMapCanvas extends StatelessWidget {
           width: width,
           height: height,
         );
-        final url =
-            'https://staticmap.openstreetmap.de/staticmap.php'
-            '?center=${view.centerLat},${view.centerLng}'
-            '&zoom=${view.zoom}'
-            '&size=${width.round()}x${height.round()}'
-            '&maptype=mapnik';
-
         return Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  const ColoredBox(color: Color(0xFFE7E4E0)),
+            OsmTileBasemap(
+              centerLat: view.centerLat,
+              centerLng: view.centerLng,
+              zoom: view.zoom,
             ),
             CustomPaint(
               painter: _RoutePainter(

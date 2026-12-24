@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../domain/models/home_destination.dart';
 import '../../domain/models/home_expired_trip.dart';
 import '../../domain/models/home_profile.dart';
-import '../../infrastructure/local_home_content_repository.dart';
 import 'home_destination_card.dart';
 import 'home_destination_image.dart';
 import 'home_profile_chip.dart';
@@ -29,11 +28,21 @@ class HomeCrmEmptyBody extends StatelessWidget {
   final ValueChanged<HomeDestination> onDestinationTap;
   final ValueChanged<HomeExpiredTrip>? onExpiredTripTap;
 
-  static const _suitcaseAsset = 'assets/home/suitcase.png';
+  HomeDestination? get _rio {
+    for (final destination in destinations) {
+      final name = destination.name.toLowerCase();
+      final id = destination.id.toLowerCase();
+      if (name.contains('rio de janeiro') || id.contains('rio-de-janeiro')) {
+        return destination;
+      }
+    }
+    return destinations.isEmpty ? null : destinations.first;
+  }
 
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
+    final rio = _rio;
 
     return ColoredBox(
       color: const Color(0xFFEBE9E6),
@@ -55,14 +64,46 @@ class HomeCrmEmptyBody extends StatelessWidget {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Image.asset(
-              _suitcaseAsset,
-              package: LocalHomeContentRepository.usePackageAssetPrefix
-                  ? LocalHomeContentRepository.assetPackage
-                  : null,
-              height: 220,
-              fit: BoxFit.contain,
-              semanticLabel: 'Mala de viagem',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                height: 280,
+                width: double.infinity,
+                child: rio == null
+                    ? const ColoredBox(color: Color(0xFFD9D4CE))
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          HomeDestinationImage(
+                            imageUrl: rio.resolvedHeroUrl,
+                            fallbackImageUrl: rio.resolvedCardUrl,
+                            assetPath: rio.heroAssetPath,
+                          ),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black54],
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 16,
+                            right: 16,
+                            bottom: 16,
+                            child: Text(
+                              rio.caption,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
         ),

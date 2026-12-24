@@ -1,9 +1,28 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_profile/profile.dart';
 
 void main() {
+  setUp(() {
+    const names = {
+      'current.jpg',
+      'user-usr_1.jpg',
+      'user-usr_2.jpg',
+      'user-usr_3.jpg',
+      'user-usr_owner.jpg',
+      'user-usr_other.jpg',
+    };
+    for (final file in LocalAvatarStore.candidates()) {
+      final name = file.uri.pathSegments.isEmpty
+          ? ''
+          : file.uri.pathSegments.last;
+      if (names.contains(name) && file.existsSync()) file.deleteSync();
+    }
+  });
+
   group('RemoteAccountProfileRepository', () {
     test('fetchMe GETs /users/me and maps Core user payload', () async {
       final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
@@ -137,60 +156,54 @@ void main() {
       );
 
       final repo = RemoteAccountProfileRepository(dio: dio);
-      await expectLater(
-        repo.fetchMe(),
-        throwsA(isA<SessionExpiredFailure>()),
-      );
+      await expectLater(repo.fetchMe(), throwsA(isA<SessionExpiredFailure>()));
     });
 
-    test(
-      'uploadAvatar POSTs multipart file to /media/upload/avatar',
-      () async {
-        final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
-        late FormData captured;
+    test('uploadAvatar POSTs multipart file to /media/upload/avatar', () async {
+      final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+      late FormData captured;
 
-        dio.interceptors.add(
-          InterceptorsWrapper(
-            onRequest: (options, handler) {
-              expect(options.method, 'POST');
-              expect(options.path, '/media/upload/avatar');
-              expect(options.data, isA<FormData>());
-              captured = options.data as FormData;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            expect(options.method, 'POST');
+            expect(options.path, '/media/upload/avatar');
+            expect(options.data, isA<FormData>());
+            captured = options.data as FormData;
 
-              final fileFields = captured.files
-                  .where((e) => e.key == 'file')
-                  .toList();
-              expect(fileFields, hasLength(1));
-              expect(fileFields.single.value.filename, 'avatar.jpg');
+            final fileFields = captured.files
+                .where((e) => e.key == 'file')
+                .toList();
+            expect(fileFields, hasLength(1));
+            expect(fileFields.single.value.filename, 'avatar.jpg');
 
-              handler.resolve(
-                Response<dynamic>(
-                  requestOptions: options,
-                  statusCode: 201,
-                  // Unwrapped UploadResult (after envelope interceptor).
-                  data: {
-                    'url': 'https://cdn.2go.com/avatars/test.jpg',
-                    'filename': 'test.jpg',
-                    'mimeType': 'image/jpeg',
-                    'size': 1024,
-                  },
-                ),
-              );
-            },
-          ),
-        );
+            handler.resolve(
+              Response<dynamic>(
+                requestOptions: options,
+                statusCode: 201,
+                // Unwrapped UploadResult (after envelope interceptor).
+                data: {
+                  'url': 'https://cdn.2go.com/avatars/test.jpg',
+                  'filename': 'test.jpg',
+                  'mimeType': 'image/jpeg',
+                  'size': 1024,
+                },
+              ),
+            );
+          },
+        ),
+      );
 
-        final repo = RemoteAccountProfileRepository(dio: dio);
-        final url = await repo.uploadAvatar(
-          bytes: [1, 2, 3, 4],
-          filename: 'avatar.jpg',
-          contentType: 'image/jpeg',
-        );
+      final repo = RemoteAccountProfileRepository(dio: dio);
+      final url = await repo.uploadAvatar(
+        bytes: [1, 2, 3, 4],
+        filename: 'avatar.jpg',
+        contentType: 'image/jpeg',
+      );
 
-        expect(url, 'https://cdn.2go.com/avatars/test.jpg');
-        expect(captured.files.single.key, 'file');
-      },
-    );
+      expect(url, 'https://cdn.2go.com/avatars/test.jpg');
+      expect(captured.files.single.key, 'file');
+    });
 
     test('uploadAvatar reads nested data.url from raw envelope', () async {
       final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
@@ -249,6 +262,110 @@ void main() {
         repo.uploadAvatar(bytes: [1], filename: 'x.jpg'),
         throwsA(isA<StateError>()),
       );
+    });
+
+    test(
+      'uploadAvatar keeps the photo on device when Core returns 500',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/users/me') {
+                handler.resolve(
+                  Response<dynamic>(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'user': {
+                        'id': 'usr_owner',
+                        'email': 'owner@2go.app',
+                        'displayName': 'Owner',
+                        'photoUrl': null,
+                      },
+                    },
+                  ),
+                );
+                return;
+              }
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  response: Response<dynamic>(
+                    requestOptions: options,
+                    statusCode: 500,
+                    data: {
+                      'success': false,
+                      'message': 'Erro interno do servidor',
+                      'statusCode': 500,
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+
+        final repo = RemoteAccountProfileRepository(dio: dio);
+        final url = await repo.uploadAvatar(
+          bytes: [1, 2, 3, 4],
+          filename: 'avatar.jpg',
+          contentType: 'image/jpeg',
+        );
+
+        expect(url.startsWith('file://'), isTrue);
+        expect(url.contains('user-usr_owner.jpg'), isTrue);
+        expect(url.contains('?v='), isTrue);
+        expect(
+          File(Uri(scheme: 'file', path: Uri.parse(url).path).toFilePath())
+              .existsSync(),
+          isTrue,
+        );
+
+        final owner = await repo.fetchMe();
+        expect(owner.photoUrl, url);
+
+        final replaced = await repo.uploadAvatar(
+          bytes: [9, 8, 7, 6, 5],
+          filename: 'avatar.jpg',
+          contentType: 'image/jpeg',
+        );
+        expect(replaced, isNot(url));
+        expect(Uri.parse(replaced).path, Uri.parse(url).path);
+      },
+    );
+
+    test('fetchMe does not show another account local photo', () async {
+      const store = LocalAvatarStore();
+      store.save([1, 2, 3], userId: 'usr_owner');
+
+      final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response<dynamic>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'user': {
+                    'id': 'usr_other',
+                    'email': 'other@2go.app',
+                    'displayName': 'Outra Conta',
+                    'photoUrl': null,
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final repo = RemoteAccountProfileRepository(dio: dio);
+      final profile = await repo.fetchMe();
+      expect(profile.hasPhoto, isFalse);
+      expect(profile.initials, 'OC');
     });
 
     test('uploadAvatar maps validation Dio errors to AppFailure', () async {

@@ -33,6 +33,7 @@ Future<void> showAddAccommodationFlow(
         getPlaceDetails: getPlaceDetails,
         biasLatitude: bias.$1,
         biasLongitude: bias.$2,
+        destinationHint: trip?.destination,
         previewOnly: previewOnly,
       ),
     ),

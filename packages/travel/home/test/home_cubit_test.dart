@@ -126,13 +126,12 @@ void main() {
       );
 
       await cubit.load(isAuthenticated: false);
-      expect(cubit.state.heroIndex, 0);
-
-      cubit.nextHero();
       expect(cubit.state.heroIndex, 1);
       expect(cubit.state.currentDestination?.id, 'rio');
 
       cubit.nextHero();
+      expect(cubit.state.heroIndex, 2);
+
       cubit.nextHero();
       expect(cubit.state.heroIndex, 0);
 
