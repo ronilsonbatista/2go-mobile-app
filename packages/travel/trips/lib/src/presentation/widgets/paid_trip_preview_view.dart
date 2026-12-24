@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_places/places.dart';
 import 'package:twogo_planning/twogo_planning.dart';
@@ -444,7 +445,11 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     PlanningPreview preview,
   ) async {
     final details = widget.controls?.getPlaceDetails;
-    final search = widget.controls?.searchPlaces;
+    final textSearch = widget.controls?.searchPlaceText;
+    final autocomplete = widget.controls?.searchPlaces;
+    final search = textSearch != null
+        ? textSearch.call
+        : autocomplete?.call;
     if (details == null && search == null) return preview;
 
     final days = <PlanningVisibleDay>[];
@@ -489,7 +494,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     PlanningVisibleActivity activity, {
     required String destination,
     required GetPlaceDetailsUseCase? details,
-    required SearchPlacesUseCase? search,
+    required Future<Result<List<PlaceSearchResult>>> Function(String query)?
+        search,
   }) async {
     double? latitude;
     double? longitude;

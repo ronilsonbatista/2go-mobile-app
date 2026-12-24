@@ -67,17 +67,27 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
       }
     }
 
-    final search = widget.controls.searchPlaces;
-    if (search == null) return;
+    final search = widget.controls.searchPlaceText;
+    final autocomplete = widget.controls.searchPlaces;
+    if (search == null && autocomplete == null) return;
     final query = [
       _candidate.address,
       _candidate.name,
       widget.destinationHint,
     ].where((part) => part != null && part.trim().isNotEmpty).join(', ');
     if (query.isEmpty) return;
-    final result = await search(query);
+    final result = search != null
+        ? await search(query)
+        : await autocomplete!(query);
     if (!mounted) return;
-    final hits = result.fold((value) => value, (_) => const <PlaceSearchResult>[]);
+    var hits = result.fold((value) => value, (_) => const <PlaceSearchResult>[]);
+    if (hits.every((hit) => hit.latitude == null || hit.longitude == null) &&
+        autocomplete != null &&
+        search != null) {
+      final fallback = await autocomplete(query);
+      if (!mounted) return;
+      hits = fallback.fold((value) => value, (_) => const <PlaceSearchResult>[]);
+    }
     var resolved = candidateWithResolvedPlace(_candidate, hits);
     if (!resolved.hasCoordinates && details != null) {
       for (final hit in hits) {

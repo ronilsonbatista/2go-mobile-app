@@ -4,6 +4,9 @@ import '../models/place_search_result.dart';
 abstract class PlacesRepository {
   Future<Result<List<PlaceSearchResult>>> searchPlaces(String query);
 
+  /// Text search with coordinates — Core `GET /places/search?query=`.
+  Future<Result<List<PlaceSearchResult>>> searchPlaceText(String query);
+
   /// Lodging typeahead — Core `GET /places/hotels/autocomplete`.
   Future<Result<List<PlaceSearchResult>>> searchHotelsAutocomplete(
     String query, {

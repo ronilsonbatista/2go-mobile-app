@@ -19,6 +19,7 @@ class TripControls {
   final SearchHotelsUseCase? searchHotels;
   final GetPlaceDetailsUseCase? getPlaceDetails;
   final SearchPlacesUseCase? searchPlaces;
+  final SearchPlaceTextUseCase? searchPlaceText;
 
   const TripControls({
     required this.repository,
@@ -26,6 +27,7 @@ class TripControls {
     this.searchHotels,
     this.getPlaceDetails,
     this.searchPlaces,
+    this.searchPlaceText,
   });
 
   bool get canSearchHotels =>

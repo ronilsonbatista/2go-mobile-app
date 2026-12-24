@@ -584,6 +584,7 @@ class AppRouter {
                       searchHotels: dependencies.searchHotelsUseCase,
                       getPlaceDetails: dependencies.getPlaceDetailsUseCase,
                       searchPlaces: dependencies.searchPlacesUseCase,
+                      searchPlaceText: dependencies.searchPlaceTextUseCase,
                       showInviteAcceptedToast: inviteAccepted,
                       loadCoverCatalog: interactions.loadCoverCatalog,
                       onShare: (trip) {

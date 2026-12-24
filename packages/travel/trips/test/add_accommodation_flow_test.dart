@@ -70,6 +70,10 @@ class _UnusedRepo implements PlacesRepository {
   @override
   Future<Result<List<PlaceSearchResult>>> searchPlaces(String query) async =>
       Result.success(const []);
+
+  @override
+  Future<Result<List<PlaceSearchResult>>> searchPlaceText(String query) async =>
+      Result.success(const []);
 }
 
 void main() {
