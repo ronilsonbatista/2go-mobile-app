@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/day_split.dart';
 import '../../domain/models/planning_preview.dart';
 import '../preview/widgets/planning_preview_day_chips.dart';
+import 'osm_tile_basemap.dart';
 
 /// One stop on the day map. Coordinates come from the itinerary or meal list.
 class DayMapStop {
@@ -27,8 +28,8 @@ class DayMapStop {
 
 /// Day map from layouts Mapa / Mapa - com refeição.
 ///
-/// The basemap is the same OpenStreetMap static image already used by place
-/// details. Pins are placed with Web Mercator from the coordinates Core sent.
+/// The basemap is drawn from OpenStreetMap tiles. Pins are placed with Web
+/// Mercator from the coordinates Core sent.
 class DayMapPage extends StatefulWidget {
   const DayMapPage({
     super.key,
@@ -292,21 +293,13 @@ class _DayMapCanvas extends StatelessWidget {
           width: width,
           height: height,
         );
-        final url =
-            'https://staticmap.openstreetmap.de/staticmap.php'
-            '?center=${view.centerLat},${view.centerLng}'
-            '&zoom=${view.zoom}'
-            '&size=${width.round()}x${height.round()}'
-            '&maptype=mapnik';
-
         return Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  const ColoredBox(color: Color(0xFFE7E4E0)),
+            OsmTileBasemap(
+              centerLat: view.centerLat,
+              centerLng: view.centerLng,
+              zoom: view.zoom,
             ),
             CustomPaint(
               painter: _RoutePainter(

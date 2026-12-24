@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../../domain/paid_trip_controls.dart';
 import '../trip_control_sheets.dart';
@@ -197,11 +198,6 @@ class _MapPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasPin = latitude != null && longitude != null;
-    final mapUrl = hasPin
-        ? 'https://staticmap.openstreetmap.de/staticmap.php'
-            '?center=$latitude,$longitude&zoom=15&size=640x360'
-            '&markers=$latitude,$longitude,red-pushpin'
-        : null;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -212,23 +208,17 @@ class _MapPreview extends StatelessWidget {
           children: [
             ColoredBox(
               color: TwoGoColors.surfaceSecondary,
-              child: mapUrl == null
-                  ? const Center(
+              child: hasPin
+                  ? OsmTileBasemap(
+                      centerLat: latitude!,
+                      centerLng: longitude!,
+                      zoom: 15,
+                    )
+                  : const Center(
                       child: Icon(
                         Icons.map_outlined,
                         size: 48,
                         color: TwoGoColors.contentSecondary,
-                      ),
-                    )
-                  : Image.network(
-                      mapUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(
-                          Icons.map_outlined,
-                          size: 48,
-                          color: TwoGoColors.contentSecondary,
-                        ),
                       ),
                     ),
             ),
