@@ -106,9 +106,11 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
           case TripsStatus.loading:
             return const Center(child: CircularProgressIndicator());
           case TripsStatus.error:
-            return const _TripsMessage(
+            return _TripsMessage(
               title: 'Não foi possível carregar a viagem',
-              body: 'Tente abrir o roteiro de novo a partir do pagamento.',
+              body: 'Tente abrir o roteiro de novo.',
+              onRetry: () => _cubit.loadTrip(widget.tripId),
+              onClose: widget.onClose,
             );
           case TripsStatus.initial:
           case TripsStatus.loaded:
@@ -148,8 +150,15 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
 class _TripsMessage extends StatelessWidget {
   final String title;
   final String body;
+  final VoidCallback? onRetry;
+  final VoidCallback? onClose;
 
-  const _TripsMessage({required this.title, required this.body});
+  const _TripsMessage({
+    required this.title,
+    required this.body,
+    this.onRetry,
+    this.onClose,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +185,18 @@ class _TripsMessage extends StatelessWidget {
                   color: TwoGoColors.contentSecondary,
                 ),
               ),
+              if (onRetry != null) ...[
+                const SizedBox(height: TwoGoSpacing.lg),
+                TwoGoButton(text: 'Tentar de novo', onPressed: onRetry),
+              ],
+              if (onClose != null) ...[
+                const SizedBox(height: TwoGoSpacing.sm),
+                TwoGoButton(
+                  text: 'Voltar',
+                  variant: TwoGoButtonVariant.secondary,
+                  onPressed: onClose,
+                ),
+              ],
             ],
           ),
         ),
