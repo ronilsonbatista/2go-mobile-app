@@ -6,6 +6,12 @@ import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_profile/profile.dart';
 
 void main() {
+  setUp(() {
+    for (final file in LocalAvatarStore.candidates()) {
+      if (file.existsSync()) file.deleteSync();
+    }
+  });
+
   group('RemoteAccountProfileRepository', () {
     test('fetchMe GETs /users/me and maps Core user payload', () async {
       final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
