@@ -180,7 +180,9 @@ void main() {
       'PATCH /itinerary-items/item%201/unpin-meal',
       'PATCH /itinerary-items/item%201',
       'GET /itinerary-items/item%201',
+      'GET /places/search',
       'GET /itinerary-items/item-details',
+      'GET /places/search',
       'DELETE /itinerary-items/item%201',
       'POST /trip-days/day%201/items',
       'PATCH /itinerary-items/item%201/reorder',
@@ -197,13 +199,13 @@ void main() {
     expect(calls[7].query, {'period': 'TARDE'});
     expect(calls[8].data, {'title': 'Trattoria'});
     expect(calls[10].data, {'duration': 90});
-    expect(calls[14].data, {
+    expect(calls[16].data, {
       'title': 'Coliseu',
       'category': 'TOURIST_ATTRACTION',
       'order': 9,
       'providerPlaceId': 'ChIJ-coliseu',
     });
-    expect(calls[15].data, {'order': 3});
+    expect(calls[17].data, {'order': 3});
 
     expect(
       api.updateItineraryItem('item 1', {'title': 'não'}),
@@ -217,6 +219,53 @@ void main() {
       MockTripsDataSource().getMealRecommendations('day'),
       throwsA(isA<UnsupportedError>()),
     );
+  });
+
+  test('place details fall back to Places when the item has no gallery', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final path = options.path;
+          final Object data;
+          if (path == '/itinerary-items/coliseu') {
+            data = {
+              'id': 'coliseu',
+              'title': 'Coliseu',
+              'location': 'Piazza del Colosseo, 1',
+              'providerPlaceId': 'ChIJ-coliseu',
+              'verifiedDetails': null,
+            };
+          } else if (path == '/places/ChIJ-coliseu') {
+            data = {
+              'name': 'Coliseu',
+              'formattedAddress': 'Piazza del Colosseo, 1, Roma',
+              'latitude': 41.8902,
+              'longitude': 12.4922,
+              'websiteUri': 'https://colosseo.example',
+              'photos': [
+                {'photoUri': 'https://lh3.googleusercontent.com/coliseu'},
+              ],
+              'reviews': [
+                {'authorName': 'Ana', 'rating': 5, 'text': 'Imperdível'},
+              ],
+            };
+          } else {
+            data = const <String, dynamic>{};
+          }
+          handler.resolve(
+            Response<dynamic>(requestOptions: options, data: data),
+          );
+        },
+      ),
+    );
+
+    final details = await ApiTripsDataSource(dio).getVerifiedDetails('coliseu');
+    expect(details?.name, 'Coliseu');
+    expect(details?.latitude, 41.8902);
+    expect(details?.photos?.single.photoUri, contains('googleusercontent'));
+    expect(details?.reviews?.single.authorName, 'Ana');
+    expect(details?.websiteUri, 'https://colosseo.example');
   });
 
   testWidgets('paid controls stay off a display-only itinerary', (

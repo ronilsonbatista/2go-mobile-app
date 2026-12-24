@@ -70,7 +70,7 @@ class RemoteHomeContentRepository implements HomeContentRepository {
     if (profile.photoUrl != null && profile.photoUrl!.trim().isNotEmpty) {
       return profile;
     }
-    final local = _localAvatarUrl();
+    final local = _localAvatarUrl(_userIdFrom(response.data));
     if (local == null) return profile;
     return HomeProfile.authenticated(
       displayName: profile.displayName,
@@ -80,20 +80,47 @@ class RemoteHomeContentRepository implements HomeContentRepository {
     );
   }
 
-  String? _localAvatarUrl() {
+  /// Only the photo saved by this account. An unscoped `current.jpg` from a
+  /// previous login must not replace another person's initials.
+  String? _localAvatarUrl(String? userId) {
+    if (userId == null || userId.trim().isEmpty) return null;
+    final safe = userId.trim().replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final name = 'user-$safe.jpg';
     final paths = <String>[];
     final home = Platform.environment['HOME'];
     if (home != null && home.isNotEmpty) {
-      paths.add('$home/Documents/twogo-avatars/current.jpg');
+      paths.add('$home/Documents/twogo-avatars/$name');
     }
-    paths.add('${Directory.systemTemp.path}/twogo-avatars/current.jpg');
+    paths.add('${Directory.systemTemp.path}/twogo-avatars/$name');
     for (final path in paths) {
       final file = File(path);
-      if (file.existsSync() && file.lengthSync() > 0) {
-        return 'file://${file.path}';
+      try {
+        if (file.existsSync() && file.lengthSync() > 0) {
+          final stamp =
+              '${file.lastModifiedSync().millisecondsSinceEpoch}-${file.lengthSync()}';
+          return 'file://${file.path}?v=$stamp';
+        }
+      } on FileSystemException {
+        continue;
       }
     }
     return null;
+  }
+
+  String? _userIdFrom(dynamic payload) {
+    Map<String, dynamic>? user;
+    if (payload is Map) {
+      final map = Map<String, dynamic>.from(payload);
+      final data = map['data'];
+      final root = data is Map ? Map<String, dynamic>.from(data) : map;
+      final nested = root['user'];
+      user = nested is Map ? Map<String, dynamic>.from(nested) : root;
+    }
+    if (user == null) return null;
+    final id = user['id'] ?? user['userId'];
+    if (id == null) return null;
+    final text = id.toString().trim();
+    return text.isEmpty ? null : text;
   }
 
   @override

@@ -15,9 +15,9 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
     required Dio dio,
     AccountProfileParser parser = const AccountProfileParser(),
     LocalAvatarStore avatarStore = const LocalAvatarStore(),
-  })  : _dio = dio,
-        _parser = parser,
-        _avatarStore = avatarStore;
+  }) : _dio = dio,
+       _parser = parser,
+       _avatarStore = avatarStore;
 
   final Dio _dio;
   final AccountProfileParser _parser;
@@ -30,9 +30,12 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
   Future<AccountProfile> fetchMe({String? fallbackEmail}) async {
     try {
       final response = await _dio.get<dynamic>(mePath);
-      final profile = _parser.parse(response.data, fallbackEmail: fallbackEmail);
+      final profile = _parser.parse(
+        response.data,
+        fallbackEmail: fallbackEmail,
+      );
       if (profile.photoUrl == null || profile.photoUrl!.trim().isEmpty) {
-        final local = _avatarStore.readUrl();
+        final local = _avatarStore.readUrl(profile.id);
         if (local != null) return profile.copyWith(photoUrl: local);
       }
       return profile;
@@ -88,9 +91,22 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
     } on DioException catch (e) {
       final status = e.response?.statusCode ?? 0;
       if (status >= 500) {
-        return _avatarStore.save(bytes);
+        final userId = await _currentUserId();
+        if (userId == null || userId.isEmpty) {
+          throw ErrorMapper.mapDioError(e);
+        }
+        return _avatarStore.save(bytes, userId: userId);
       }
       throw ErrorMapper.mapDioError(e);
+    }
+  }
+
+  Future<String?> _currentUserId() async {
+    try {
+      final profile = await fetchMe();
+      return profile.id;
+    } catch (_) {
+      return null;
     }
   }
 
