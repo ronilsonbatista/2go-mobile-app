@@ -6,6 +6,7 @@ import '../../domain/entities/itinerary_item_entity.dart';
 import '../../domain/entities/trip_accommodation.dart';
 import '../../domain/entities/trip_day_entity.dart';
 import '../../domain/entities/trip_entity.dart';
+import '../../domain/paid_trip_controls.dart';
 import '../../domain/place_details_view_data.dart';
 import '../../domain/trip_to_planning_preview.dart';
 import '../insert/insert_activity_page.dart';
@@ -58,7 +59,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   ImageProvider? _resolvedHeroImage;
   ImageProvider? _resolvedHeroFallback;
   String? _heroResolutionKey;
-  Map<String, String> _weatherByDate = const {};
+  Map<String, TripDayWeather> _weatherByDate = const {};
 
   Set<String> get _splitDates {
     final prefs = widget.trip.preferences;
@@ -90,9 +91,13 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     }
   }
 
-  IconData? _weatherIconFor(TripDayEntity? day) {
-    final raw = day?.date?.toIso8601String().split('T').first;
-    final icon = raw == null ? null : _weatherByDate[raw];
+  TripDayWeather? _weatherFor(TripDayEntity? day) {
+    final raw = day?.date?.toUtc().toIso8601String().split('T').first;
+    if (raw == null) return null;
+    return _weatherByDate[raw];
+  }
+
+  IconData _weatherIconFor(String icon) {
     switch (icon) {
       case 'clear':
         return Icons.wb_sunny_outlined;
@@ -109,8 +114,14 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       case 'storm':
         return Icons.thunderstorm_outlined;
       default:
-        return null;
+        return Icons.cloud_outlined;
     }
+  }
+
+  String _weatherLabel(TripDayWeather weather) {
+    final temp = weather.temperatureMax;
+    if (temp == null) return 'Previsão do dia';
+    return 'Previsão do dia · ${temp.round()}°';
   }
 
   @override
@@ -189,6 +200,11 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   }
 
   String get _destinationName {
+    for (final day in _preview.visibleDays) {
+      if (day.dayNumber != _selectedDay) continue;
+      final dayName = day.destination.trim();
+      if (dayName.isNotEmpty) return dayName;
+    }
     final d = widget.trip.destination.trim();
     if (d.isNotEmpty) return d;
     final t = widget.trip.title.trim();
@@ -428,11 +444,15 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DayMapPage(
-          destinationName: widget.trip.destination,
+          destinationName: _destinationName,
           preview: _preview,
           initialDayNumber: day.dayNumber,
           splitDates: _splitDates,
           initialHalf: _selectedHalf,
+          anchorLatitude: widget.trip.accommodation?.latitude,
+          anchorLongitude: widget.trip.accommodation?.longitude,
+          anchorTitle: widget.trip.accommodation?.name,
+          anchorAddress: widget.trip.accommodation?.address,
           onStopTap: (stop) {
             NavigatePlaceSheet.show(
               context,
@@ -518,20 +538,23 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (visibleDay != null && tripDay != null) ...[
-                            if (_weatherIconFor(tripDay) != null)
+                            if (_weatherFor(tripDay) != null)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: Row(
                                   children: [
                                     Icon(
-                                      _weatherIconFor(tripDay),
+                                      _weatherIconFor(
+                                        _weatherFor(tripDay)!.icon,
+                                      ),
                                       key: const Key('trip-weather-icon'),
                                       size: 22,
                                       color: const Color(0xFF5C6160),
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Previsão do dia',
+                                      _weatherLabel(_weatherFor(tripDay)!),
+                                      key: const Key('trip-weather-label'),
                                       style: TwoGoTypography.bodyMedium
                                           .copyWith(
                                             color: const Color(0xFF5C6160),

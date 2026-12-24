@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_places/places.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../../domain/paid_trip_controls.dart';
@@ -48,6 +49,24 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
 
   Future<void> _resolveManualCoordinates() async {
     if (_candidate.hasCoordinates) return;
+    final details = widget.controls.getPlaceDetails;
+    final placeId = _candidate.providerPlaceId?.trim() ?? '';
+    if (details != null && placeId.isNotEmpty) {
+      final detail = await details(placeId);
+      if (!mounted) return;
+      final resolved = detail.fold((value) => value, (_) => null);
+      if (resolved?.latitude != null && resolved?.longitude != null) {
+        setState(() {
+          _candidate = _candidate.copyWith(
+            latitude: resolved!.latitude,
+            longitude: resolved.longitude,
+            address: _candidate.address ?? resolved.formattedAddress,
+          );
+        });
+        return;
+      }
+    }
+
     final search = widget.controls.searchPlaces;
     if (search == null) return;
     final query = [
@@ -58,13 +77,35 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
     if (query.isEmpty) return;
     final result = await search(query);
     if (!mounted) return;
-    result.fold(
-      (hits) {
-        final resolved = candidateWithResolvedPlace(_candidate, hits);
-        if (!resolved.hasCoordinates) return;
-        setState(() => _candidate = resolved);
-      },
-      (_) {},
+    final hits = result.fold((value) => value, (_) => const <PlaceSearchResult>[]);
+    var resolved = candidateWithResolvedPlace(_candidate, hits);
+    if (!resolved.hasCoordinates && details != null) {
+      for (final hit in hits) {
+        final id = hit.providerPlaceId.trim();
+        if (id.isEmpty) continue;
+        final detail = await details(id);
+        if (!mounted) return;
+        final place = detail.fold((value) => value, (_) => null);
+        if (place?.latitude == null || place?.longitude == null) continue;
+        resolved = resolved.copyWith(
+          latitude: place!.latitude,
+          longitude: place.longitude,
+          providerPlaceId: resolved.providerPlaceId ?? id,
+          address: resolved.address ?? place.formattedAddress,
+        );
+        break;
+      }
+    }
+    if (!resolved.hasCoordinates) return;
+    setState(() => _candidate = resolved);
+  }
+
+  void _openPlaceActions() {
+    NavigatePlaceSheet.show(
+      context,
+      address: _candidate.address ?? _candidate.name,
+      latitude: _candidate.latitude,
+      longitude: _candidate.longitude,
     );
   }
 
@@ -149,11 +190,32 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
               ),
               if (c.address != null && c.address!.trim().isNotEmpty) ...[
                 const SizedBox(height: TwoGoSpacing.xs),
-                Text(
-                  c.address!,
-                  style: TwoGoTypography.bodyMedium.copyWith(
-                    fontSize: 16,
-                    color: const Color(0xFF5C6160),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        c.address!,
+                        style: TwoGoTypography.bodyMedium.copyWith(
+                          fontSize: 16,
+                          color: const Color(0xFF5C6160),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('lodging-copy-address'),
+                      tooltip: 'Copiar endereço',
+                      onPressed: _openPlaceActions,
+                      icon: const Icon(Icons.copy_rounded, size: 20),
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const Key('lodging-directions'),
+                    onPressed: _openPlaceActions,
+                    child: const Text('Obter direções'),
                   ),
                 ),
               ],

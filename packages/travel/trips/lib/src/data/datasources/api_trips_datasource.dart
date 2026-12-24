@@ -185,7 +185,7 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
   }
 
   @override
-  Future<Map<String, String>> getTripWeather(String tripId) async {
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) async {
     final response = await _dio.get<dynamic>(
       '/trips/${_id(tripId)}/weather',
     );
@@ -197,18 +197,29 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
         ? Map<String, dynamic>.from(map['data'] as Map)
         : map;
     final days = nested['days'];
-    final out = <String, String>{};
+    final out = <String, TripDayWeather>{};
     if (days is List) {
       for (final day in days) {
         if (day is! Map) continue;
-        final date = day['date']?.toString();
+        final date = _weatherDateKey(day['date']?.toString());
         final icon = day['icon']?.toString();
-        if (date != null && date.isNotEmpty && icon != null && icon.isNotEmpty) {
-          out[date] = icon;
-        }
+        if (date == null || icon == null || icon.isEmpty) continue;
+        final temp = day['temperatureMax'];
+        out[date] = TripDayWeather(
+          icon: icon,
+          temperatureMax: temp is num
+              ? temp.toDouble()
+              : double.tryParse(temp?.toString() ?? ''),
+        );
       }
     }
     return out;
+  }
+
+  String? _weatherDateKey(String? raw) {
+    final text = raw?.trim() ?? '';
+    if (text.length < 10) return null;
+    return text.substring(0, 10);
   }
 
   @override

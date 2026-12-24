@@ -201,7 +201,7 @@ class TripsRepositoryImpl implements TripsRepository {
   }
 
   @override
-  Future<Map<String, String>> getTripWeather(String tripId) {
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) {
     return _remoteDataSource.getTripWeather(tripId);
   }
 }

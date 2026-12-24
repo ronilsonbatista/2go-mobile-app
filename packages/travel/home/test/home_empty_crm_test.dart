@@ -53,7 +53,7 @@ class _Repo implements HomeContentRepository {
 }
 
 void main() {
-  testWidgets('authenticated Home without next trip shows suitcase layout', (
+  testWidgets('authenticated Home without next trip shows the Rio hero', (
     tester,
   ) async {
     LocalHomeContentRepository.usePackageAssetPrefix = false;
@@ -95,6 +95,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Criar novo roteiro'), findsOneWidget);
+    expect(find.text('Rio de Janeiro - Brasil'), findsOneWidget);
     expect(find.textContaining('Procurando algo novo?'), findsOneWidget);
     expect(find.textContaining('Roteiros expirados'), findsOneWidget);
     expect(find.text('Lisboa'), findsOneWidget);

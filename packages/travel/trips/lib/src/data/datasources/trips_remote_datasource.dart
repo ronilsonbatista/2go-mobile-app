@@ -44,5 +44,5 @@ abstract class TripsRemoteDataSource {
   Future<void> unpinMeal(String itemId);
   Future<void> updateItemDuration(String itemId, int duration);
   Future<VerifiedPlaceDetails?> getVerifiedDetails(String itemId);
-  Future<Map<String, String>> getTripWeather(String tripId);
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId);
 }

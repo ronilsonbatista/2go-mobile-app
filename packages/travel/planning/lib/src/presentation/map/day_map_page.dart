@@ -39,6 +39,10 @@ class DayMapPage extends StatefulWidget {
     this.onStopTap,
     this.splitDates = const {},
     this.initialHalf,
+    this.anchorLatitude,
+    this.anchorLongitude,
+    this.anchorTitle,
+    this.anchorAddress,
   });
 
   final String destinationName;
@@ -47,6 +51,10 @@ class DayMapPage extends StatefulWidget {
   final ValueChanged<DayMapStop>? onStopTap;
   final Set<String> splitDates;
   final String? initialHalf;
+  final double? anchorLatitude;
+  final double? anchorLongitude;
+  final String? anchorTitle;
+  final String? anchorAddress;
 
   static List<DayMapStop> stopsForDay(PlanningVisibleDay day, {String? half}) {
     final activities = [
@@ -100,7 +108,20 @@ class _DayMapPageState extends State<DayMapPage> {
     final stops = day == null
         ? const <DayMapStop>[]
         : DayMapPage.stopsForDay(day, half: half);
-    final mapped = stops.where((s) => s.hasCoordinates).toList();
+    final mapped = [
+      ...stops.where((s) => s.hasCoordinates),
+      if (stops.every((s) => !s.hasCoordinates) &&
+          widget.anchorLatitude != null &&
+          widget.anchorLongitude != null)
+        DayMapStop(
+          title: widget.anchorTitle?.trim().isNotEmpty == true
+              ? widget.anchorTitle!.trim()
+              : widget.destinationName,
+          latitude: widget.anchorLatitude,
+          longitude: widget.anchorLongitude,
+          address: widget.anchorAddress,
+        ),
+    ];
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -111,7 +132,14 @@ class _DayMapPageState extends State<DayMapPage> {
             height: 300,
             child: Stack(
               children: [
-                Positioned.fill(child: _DayMapCanvas(stops: mapped)),
+                Positioned.fill(
+                  child: _DayMapCanvas(
+                    stops: mapped,
+                    emptyLabel: stops.isEmpty
+                        ? 'Nenhuma parada neste dia.'
+                        : 'Sem coordenadas para este dia.',
+                  ),
+                ),
                 Positioned(
                   top: 74,
                   left: 26,
@@ -266,19 +294,20 @@ class _StopRow extends StatelessWidget {
 }
 
 class _DayMapCanvas extends StatelessWidget {
-  const _DayMapCanvas({required this.stops});
+  const _DayMapCanvas({required this.stops, required this.emptyLabel});
 
   final List<DayMapStop> stops;
+  final String emptyLabel;
 
   @override
   Widget build(BuildContext context) {
     if (stops.isEmpty) {
-      return const ColoredBox(
-        color: Color(0xFFE7E4E0),
+      return ColoredBox(
+        color: const Color(0xFFE7E4E0),
         child: Center(
           child: Text(
-            'Sem coordenadas para este dia.',
-            style: TextStyle(fontSize: 14, color: Color(0xFF5C6160)),
+            emptyLabel,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF5C6160)),
           ),
         ),
       );

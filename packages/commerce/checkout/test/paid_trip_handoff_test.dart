@@ -231,7 +231,8 @@ class MockTripsRepoForPhaseM implements TripsRepository {
       throw UnimplementedError();
 
   @override
-  Future<Map<String, String>> getTripWeather(String tripId) async => const {};
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) async =>
+      const {};
 
   @override
   Future<VerifiedPlaceDetails?> getVerifiedDetails(String itemId) async =>

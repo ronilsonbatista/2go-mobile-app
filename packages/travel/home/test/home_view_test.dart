@@ -95,6 +95,7 @@ void main() {
     expect(find.text('Acessar roteiros'), findsOneWidget);
     expect(find.textContaining('Destinos em alta'), findsOneWidget);
     expect(find.text('Capadócia'), findsWidgets);
+    expect(find.text('Rio de Janeiro - Brasil'), findsOneWidget);
     expect(homeCubit.state.profile.isAuthenticated, isFalse);
   });
 
