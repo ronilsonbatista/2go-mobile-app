@@ -76,5 +76,7 @@
 
 ## 5. Colaboradores e Viagens Compartilhadas
 * **Convidar Participante**: `POST /trips/:tripId/participants` (`{ email: "amigo@2go.com", role: "VIEWER" }`)
-* **Aceitar Convite**: `POST /trip-invites/accept` (`{ inviteToken: "tok_invite_991203" }`)
+* **Listar convites pendentes**: `GET /users/me/trip-invites/pending`
+* **Aceitar Convite**: `POST /trip-invites/accept` (`{ inviteToken }`, `{ tripId }` ou `{ participantId }`)
+* **Recusar Convite**: `POST /trip-invites/decline` (`{ inviteToken }`, `{ tripId }` ou `{ participantId }`)
 * **Listar Viagens Compartilhadas Comigo**: `GET /users/me/shared-trips`

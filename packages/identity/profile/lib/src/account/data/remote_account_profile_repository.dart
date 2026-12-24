@@ -5,8 +5,9 @@ import '../domain/account_profile.dart';
 import '../domain/account_profile_repository.dart';
 import 'account_profile_parser.dart';
 
-/// Wires existing Core endpoints only:
+/// Wires Core account endpoints:
 /// - `GET /users/me`
+/// - `PATCH /users/me`
 /// - `POST /media/upload/avatar`
 class RemoteAccountProfileRepository implements AccountProfileRepository {
   RemoteAccountProfileRepository({
@@ -26,6 +27,25 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
     try {
       final response = await _dio.get<dynamic>(mePath);
       return _parser.parse(response.data, fallbackEmail: fallbackEmail);
+    } on DioException catch (e) {
+      throw ErrorMapper.mapDioError(e);
+    }
+  }
+
+  @override
+  Future<AccountProfile> updateMe({
+    required String fullName,
+    String? phone,
+  }) async {
+    try {
+      final response = await _dio.patch<dynamic>(
+        mePath,
+        data: {
+          'fullName': fullName.trim(),
+          if (phone != null) 'phone': phone.trim(),
+        },
+      );
+      return _parser.parse(response.data);
     } on DioException catch (e) {
       throw ErrorMapper.mapDioError(e);
     }

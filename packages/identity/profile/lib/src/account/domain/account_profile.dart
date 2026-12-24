@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-/// Account fields from Core `GET /users/me` (+ local-only phone/cpf until Core
-/// exposes them).
+/// Account fields from Core `GET /users/me`. CPF stays local because Core
+/// has no CPF field.
 class AccountProfile extends Equatable {
   const AccountProfile({
     required this.id,
@@ -22,8 +22,7 @@ class AccountProfile extends Equatable {
   final String? displayName;
   final String? photoUrl;
 
-  /// Local-only — Core DB may store phone, but GET /users/me does not expose it
-  /// and there is no self-service PATCH.
+  /// From Core `GET/PATCH /users/me`.
   final String? phone;
 
   /// Local-only — Core has no cpf field / profile PATCH.

@@ -36,6 +36,34 @@ class _HomeTripWelcomeHostState extends State<HomeTripWelcomeHost> {
     if (_checked || !mounted) return;
     _checked = true;
     try {
+      final invites = await widget.apiClient.listPendingInvites();
+      if (!mounted) return;
+      if (invites.isNotEmpty) {
+        final item = invites.first;
+        await TripWelcomeSheet.show(
+          context,
+          item: item,
+          onAccept: () async {
+            await widget.apiClient.acceptInvite(
+              tripId: item.tripId,
+              participantId: item.participantId,
+            );
+            await widget.apiClient.markWelcomeSeen(item.tripId);
+            if (!mounted) return;
+            context.go(
+              '/app/trips?tripId=${Uri.encodeComponent(item.tripId)}&inviteAccepted=1',
+            );
+          },
+          onDecline: () async {
+            await widget.apiClient.declineInvite(
+              tripId: item.tripId,
+              participantId: item.participantId,
+            );
+          },
+        );
+        return;
+      }
+
       final pending = await widget.apiClient.listPendingWelcomes();
       if (!mounted || pending.isEmpty) return;
       final item = pending.first;

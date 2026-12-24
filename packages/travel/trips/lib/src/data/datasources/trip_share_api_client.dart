@@ -58,16 +58,58 @@ class TripShareApiClient {
   }
 
   Future<TripAcceptInviteResult> acceptInvite({
-    required String inviteToken,
+    String? inviteToken,
+    String? tripId,
+    String? participantId,
   }) async {
     try {
       final response = await _dio.post<dynamic>(
         '/trip-invites/accept',
-        data: {'inviteToken': inviteToken},
+        data: {
+          if (inviteToken != null) 'inviteToken': inviteToken,
+          if (tripId != null) 'tripId': tripId,
+          if (participantId != null) 'participantId': participantId,
+        },
       );
       final json = _asMap(_unwrap(response.data));
       return TripAcceptInviteResult.fromJson(json);
     } on DioException catch (e) {
+      throw ErrorMapper.mapDioError(e);
+    }
+  }
+
+  Future<void> declineInvite({
+    String? inviteToken,
+    String? tripId,
+    String? participantId,
+  }) async {
+    try {
+      await _dio.post<dynamic>(
+        '/trip-invites/decline',
+        data: {
+          if (inviteToken != null) 'inviteToken': inviteToken,
+          if (tripId != null) 'tripId': tripId,
+          if (participantId != null) 'participantId': participantId,
+        },
+      );
+    } on DioException catch (e) {
+      throw ErrorMapper.mapDioError(e);
+    }
+  }
+
+  Future<List<TripWelcomeItem>> listPendingInvites() async {
+    try {
+      final response = await _dio.get<dynamic>(
+        '/users/me/trip-invites/pending',
+      );
+      final data = _unwrap(response.data);
+      final items = _extractItems(data);
+      return items
+          .whereType<Map>()
+          .map((e) => TripWelcomeItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const [];
       throw ErrorMapper.mapDioError(e);
     }
   }

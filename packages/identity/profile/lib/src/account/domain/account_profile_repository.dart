@@ -6,6 +6,12 @@ abstract class AccountProfileRepository {
   /// Core `GET /users/me`.
   Future<AccountProfile> fetchMe({String? fallbackEmail});
 
+  /// Core `PATCH /users/me`.
+  Future<AccountProfile> updateMe({
+    required String fullName,
+    String? phone,
+  });
+
   /// Core `POST /media/upload/avatar` (multipart field `file`).
   Future<String> uploadAvatar({
     required List<int> bytes,
@@ -37,12 +43,23 @@ class LocalAccountProfileRepository implements AccountProfileRepository {
   }
 
   @override
+  Future<AccountProfile> updateMe({
+    required String fullName,
+    String? phone,
+  }) async {
+    _profile = _profile.copyWith(
+      displayName: fullName.trim(),
+      phone: phone?.trim(),
+    );
+    return _profile;
+  }
+
+  @override
   Future<String> uploadAvatar({
     required List<int> bytes,
     required String filename,
     String? contentType,
   }) async {
-    // Local stub — no Core call.
     final url = 'local://avatar/$filename';
     _profile = _profile.copyWith(photoUrl: url);
     return url;

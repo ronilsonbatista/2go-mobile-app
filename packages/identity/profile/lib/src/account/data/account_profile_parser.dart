@@ -17,12 +17,14 @@ class AccountProfileParser {
         _string(user['fullName']) ??
         _string(user['name']);
     final photoUrl = _string(user['photoUrl']);
+    final phone = _string(user['phone']);
 
     return AccountProfile(
       id: id,
       email: email,
       displayName: displayName,
       photoUrl: photoUrl,
+      phone: phone,
     );
   }
 
