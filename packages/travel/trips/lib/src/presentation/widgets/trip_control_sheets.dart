@@ -477,6 +477,18 @@ class _AlternativesSheetState extends State<_AlternativesSheet> {
   String? _error;
   String? _pendingTitle;
 
+  String get _recommendationsTitle {
+    final categories = (_result?.items ?? const <ItemAlternative>[])
+        .map((item) => (item.category ?? '').toUpperCase());
+    final food = categories.any(
+      (category) =>
+          category.contains('RESTAURANT') ||
+          category.contains('CAFE') ||
+          category.contains('BAR'),
+    );
+    return food ? 'Restaurantes recomendados' : 'Atrações recomendadas';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -626,7 +638,7 @@ class _AlternativesSheetState extends State<_AlternativesSheet> {
                   ),
                 ),
               Text(
-                'Atrações recomendadas',
+                _recommendationsTitle,
                 style: TwoGoTypography.titleSmall.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
