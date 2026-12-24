@@ -438,7 +438,7 @@ class TripItineraryView extends StatelessWidget {
                       controls: controls!,
                       dayId: item.tripDayId,
                       items: [item],
-                      initialPeriod: item.period ?? item.title,
+                      initialPeriod: '${item.period ?? ''} ${item.title}',
                     ),
               onTap: controls == null
                   ? null

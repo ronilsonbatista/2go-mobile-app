@@ -878,14 +878,15 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
   }
 
   String _resolveInitialPeriod() {
-    final fromArg = widget.initialPeriod?.trim();
-    if (fromArg != null && fromArg.isNotEmpty) {
-      return _normalizePeriod(fromArg);
-    }
+    final fromArg = widget.initialPeriod?.trim() ?? '';
     if (widget.items.length == 1) {
+      final item = widget.items.first;
       return _normalizePeriod(
-        widget.items.first.period ?? widget.items.first.title,
+        '$fromArg ${item.period ?? ''} ${item.title}',
       );
+    }
+    if (fromArg.isNotEmpty) {
+      return _normalizePeriod(fromArg);
     }
     return 'Jantar';
   }

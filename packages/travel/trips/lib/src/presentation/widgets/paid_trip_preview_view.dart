@@ -782,7 +782,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                   controls: c,
                   dayId: item.tripDayId,
                   items: [item],
-                  initialPeriod: item.period ?? item.title,
+                  initialPeriod: '${item.period ?? ''} ${item.title}',
                 );
               }
             : null,
