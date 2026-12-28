@@ -41,6 +41,7 @@ class ItineraryItemEntity {
   final int? transitDurationMinutes;
   final String? transitMode;
   final String? ticketStatus;
+  final String? imageUrl;
 
   const ItineraryItemEntity({
     required this.id,
@@ -68,6 +69,7 @@ class ItineraryItemEntity {
     this.transitDurationMinutes,
     this.transitMode,
     this.ticketStatus,
+    this.imageUrl,
   });
 
   ItineraryItemEntity copyWith({
@@ -94,6 +96,7 @@ class ItineraryItemEntity {
     int? transitDurationMinutes,
     String? transitMode,
     String? ticketStatus,
+    String? imageUrl,
   }) {
     return ItineraryItemEntity(
       id: id,
@@ -123,6 +126,7 @@ class ItineraryItemEntity {
           transitDurationMinutes ?? this.transitDurationMinutes,
       transitMode: transitMode ?? this.transitMode,
       ticketStatus: ticketStatus ?? this.ticketStatus,
+      imageUrl: imageUrl ?? this.imageUrl,
     );
   }
 }

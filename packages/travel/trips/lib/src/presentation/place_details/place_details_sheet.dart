@@ -7,6 +7,7 @@ import '../widgets/trip_control_sheets.dart';
 import 'place_details_page.dart';
 import 'place_details_tokens.dart';
 import 'widgets/place_duration_stepper.dart';
+import 'widgets/place_photo_credit.dart';
 
 /// Bottom-sheet Detalhes for meal slots (Modal) and placed items (Modal-2).
 class PlaceDetailsSheet extends StatefulWidget {
@@ -137,6 +138,10 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
             _SheetSummaryCard(
               data: data,
               imageProviderBuilder: widget.imageProviderBuilder,
+            ),
+            PlacePhotoCreditLine(
+              credit: data.photoCredits.isEmpty ? null : data.photoCredits.first,
+              onOpenUrl: widget.onOpenUrl,
             ),
             const SizedBox(height: 16),
             PlaceDurationStepper(

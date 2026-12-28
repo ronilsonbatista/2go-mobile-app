@@ -26,6 +26,7 @@ class ItineraryItemDto {
   final int? transitDurationMinutes;
   final String? transitMode;
   final String? ticketStatus;
+  final String? imageUrl;
 
   const ItineraryItemDto({
     required this.id,
@@ -53,6 +54,7 @@ class ItineraryItemDto {
     this.transitDurationMinutes,
     this.transitMode,
     this.ticketStatus,
+    this.imageUrl,
   });
 
   factory ItineraryItemDto.fromJson(Map<String, dynamic> json) {
@@ -82,6 +84,7 @@ class ItineraryItemDto {
       transitDurationMinutes: _readInt(json['transitDurationMinutes']),
       transitMode: _readText(json['transitMode']),
       ticketStatus: _readText(json['ticketStatus']),
+      imageUrl: _readText(json['imageUrl']),
     );
   }
 
@@ -112,6 +115,7 @@ class ItineraryItemDto {
       'transitDurationMinutes': transitDurationMinutes,
       'transitMode': transitMode,
       'ticketStatus': ticketStatus,
+      'imageUrl': imageUrl,
     };
   }
 
@@ -142,6 +146,7 @@ class ItineraryItemDto {
       transitDurationMinutes: transitDurationMinutes,
       transitMode: transitMode,
       ticketStatus: ticketStatus,
+      imageUrl: imageUrl,
     );
   }
 

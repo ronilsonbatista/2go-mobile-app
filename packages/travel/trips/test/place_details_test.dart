@@ -47,6 +47,49 @@ void main() {
       expect(details.latitude, 41.8902);
       expect(details.hasAny, isTrue);
     });
+
+    test('parses Commons credit on verified photos', () {
+      final details = VerifiedPlaceDetails.fromJson({
+        'name': 'Coliseu',
+        'photos': [
+          {
+            'name': 'Colosseo 2020.jpg',
+            'photoUri': 'https://core.example/uploads/place-photos/colosseo.jpg',
+            'licenseName': 'CC BY-SA 4.0',
+            'authorAttributions': [
+              {
+                'displayName': 'FeaturedPics',
+                'uri':
+                    'https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg',
+                'photoUri': 'https://creativecommons.org/licenses/by-sa/4.0',
+              },
+            ],
+          },
+        ],
+      });
+
+      final photo = details.photos!.single;
+      expect(photo.licenseName, 'CC BY-SA 4.0');
+      expect(photo.attributions.single.displayName, 'FeaturedPics');
+      expect(
+        photo.attributions.single.fileUri,
+        'https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg',
+      );
+      expect(
+        photo.attributions.single.licenseUri,
+        'https://creativecommons.org/licenses/by-sa/4.0',
+      );
+
+      final view = PlaceDetailsViewData.merge(verified: details);
+      expect(view.photoUrls.single, contains('place-photos/colosseo.jpg'));
+      expect(view.photoCredits.single.hasCredit, isTrue);
+      expect(view.photoCredits.single.label, contains('FeaturedPics'));
+      expect(view.photoCredits.single.label, contains('CC BY-SA 4.0'));
+      expect(
+        view.photoCredits.single.fileUri,
+        'https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg',
+      );
+    });
   });
 
   group('formatPriceLevelDisplay', () {
