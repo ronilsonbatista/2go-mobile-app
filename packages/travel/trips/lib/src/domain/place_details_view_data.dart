@@ -43,6 +43,7 @@ class PlaceDetailsViewData {
   final String? mapsUri;
   final String? ticketStatus;
   final List<String> photoUrls;
+  final List<PlacePhotoCredit> photoCredits;
   final List<PlaceReview> reviews;
   final String? timeLabel;
   final String? period;
@@ -69,6 +70,7 @@ class PlaceDetailsViewData {
     this.mapsUri,
     this.ticketStatus,
     this.photoUrls = const [],
+    this.photoCredits = const [],
     this.reviews = const [],
     this.timeLabel,
     this.period,
@@ -160,9 +162,13 @@ class PlaceDetailsViewData {
     final kind = _resolveKind(item: item, verified: verified, category: category);
 
     final photos = <String>[];
+    final credits = <PlacePhotoCredit>[];
     for (final photo in verified?.photos ?? const <PlacePhoto>[]) {
       final uri = photo.photoUri?.trim();
-      if (uri != null && uri.isNotEmpty) photos.add(uri);
+      if (uri != null && uri.isNotEmpty) {
+        photos.add(uri);
+        credits.add(PlacePhotoCredit.fromPhoto(photo));
+      }
     }
     if (photos.isEmpty) {
       final fallback = fallbackImageUrl?.trim();
@@ -207,6 +213,7 @@ class PlaceDetailsViewData {
           _nonEmpty(item?.googleMapsLink),
       ticketStatus: ticketStatus,
       photoUrls: photos,
+      photoCredits: credits,
       reviews: verified?.reviews ?? const [],
       timeLabel: item?.timeLabel,
       period: item?.period,
@@ -236,6 +243,7 @@ class PlaceDetailsViewData {
       mapsUri: mapsUri,
       ticketStatus: ticketStatus,
       photoUrls: photoUrls,
+      photoCredits: photoCredits,
       reviews: reviews,
       timeLabel: timeLabel,
       period: period,
@@ -392,6 +400,47 @@ String? _cuisineFromTypes(List<String>? types) {
   }
   if (labels.isEmpty) return null;
   return labels.toSet().join(', ');
+}
+
+/// Crédito visível na ficha. Sem autor e sem licença, a linha não aparece.
+class PlacePhotoCredit {
+  final String? author;
+  final String? licenseName;
+  final String? fileUri;
+  final String? licenseUri;
+
+  const PlacePhotoCredit({
+    this.author,
+    this.licenseName,
+    this.fileUri,
+    this.licenseUri,
+  });
+
+  factory PlacePhotoCredit.fromPhoto(PlacePhoto photo) {
+    final credit = photo.credit;
+    return PlacePhotoCredit(
+      author: credit?.displayName,
+      licenseName: photo.licenseName ?? credit?.licenseName,
+      fileUri: credit?.fileUri,
+      licenseUri: credit?.licenseUri,
+    );
+  }
+
+  bool get hasCredit =>
+      (author != null && author!.trim().isNotEmpty) ||
+      (licenseName != null && licenseName!.trim().isNotEmpty) ||
+      (fileUri != null && fileUri!.trim().isNotEmpty) ||
+      (licenseUri != null && licenseUri!.trim().isNotEmpty);
+
+  String get label {
+    final parts = <String>[
+      if (author != null && author!.trim().isNotEmpty) author!.trim(),
+      if (licenseName != null && licenseName!.trim().isNotEmpty)
+        licenseName!.trim(),
+    ];
+    if (parts.isEmpty) return 'Crédito da foto';
+    return 'Foto: ${parts.join(' · ')}';
+  }
 }
 
 String? _nonEmpty(String? value) {

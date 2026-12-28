@@ -470,12 +470,16 @@ class PlacePhoto {
   final String? photoUri;
   final int? widthPx;
   final int? heightPx;
+  final String? licenseName;
+  final List<PlacePhotoAttribution> attributions;
 
   const PlacePhoto({
     this.name,
     this.photoUri,
     this.widthPx,
     this.heightPx,
+    this.licenseName,
+    this.attributions = const [],
   });
 
   factory PlacePhoto.fromJson(Map<String, dynamic> json) {
@@ -487,10 +491,57 @@ class PlacePhoto {
           _readText(json['url']),
       widthPx: _readInt(json['widthPx']),
       heightPx: _readInt(json['heightPx']),
+      licenseName: _readText(json['licenseName']),
+      attributions:
+          _readList(json['authorAttributions'], PlacePhotoAttribution.fromJson) ??
+          const [],
     );
   }
 
   bool get hasUri => photoUri != null && photoUri!.trim().isNotEmpty;
+
+  PlacePhotoAttribution? get credit {
+    if (attributions.isEmpty && (licenseName == null || licenseName!.isEmpty)) {
+      return null;
+    }
+    final first = attributions.isEmpty ? null : attributions.first;
+    return PlacePhotoAttribution(
+      displayName: first?.displayName,
+      fileUri: first?.fileUri,
+      licenseUri: first?.licenseUri,
+      licenseName: licenseName ?? first?.licenseName,
+    );
+  }
+}
+
+/// Crédito da foto livre: autor, página do arquivo e licença.
+class PlacePhotoAttribution {
+  final String? displayName;
+  final String? fileUri;
+  final String? licenseUri;
+  final String? licenseName;
+
+  const PlacePhotoAttribution({
+    this.displayName,
+    this.fileUri,
+    this.licenseUri,
+    this.licenseName,
+  });
+
+  factory PlacePhotoAttribution.fromJson(Map<String, dynamic> json) {
+    return PlacePhotoAttribution(
+      displayName: _readText(json['displayName']),
+      fileUri: _readText(json['uri']),
+      licenseUri: _readText(json['photoUri']) ?? _readText(json['licenseUri']),
+      licenseName: _readText(json['licenseName']),
+    );
+  }
+
+  bool get hasCredit =>
+      (displayName != null && displayName!.trim().isNotEmpty) ||
+      (licenseName != null && licenseName!.trim().isNotEmpty) ||
+      (fileUri != null && fileUri!.trim().isNotEmpty) ||
+      (licenseUri != null && licenseUri!.trim().isNotEmpty);
 }
 
 /// Review from Core `verifiedDetails.reviews`.

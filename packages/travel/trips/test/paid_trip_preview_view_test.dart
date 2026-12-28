@@ -37,6 +37,7 @@ void main() {
     expect(preview.lockedDays, isEmpty);
     expect(preview.visibleDays.length, 2);
     expect(preview.visibleDays.first.activities.single.title, 'Coliseu');
+    expect(preview.visibleDays.first.activities.single.imageUrl, isNull);
     expect(
       preview.summary.resolvedCoverImageUrl,
       'https://example.com/roma.jpg',
@@ -83,6 +84,49 @@ void main() {
 
     expect(preview.visibleDays.first.destination, 'Roma');
     expect(preview.visibleDays.last.destination, 'Paris');
+  });
+
+  test('saved attraction card keeps Core imageUrl and meal card stays empty', () {
+    final preview = tripToPlanningPreview(
+      TripEntity(
+        id: 't-photo',
+        userId: 'u1',
+        title: 'Roma',
+        destination: 'Roma',
+        days: [
+          TripDayEntity(
+            id: 'd1',
+            tripId: 't-photo',
+            dayNumber: 1,
+            items: const [
+              ItineraryItemEntity(
+                id: 'a1',
+                tripDayId: 'd1',
+                title: 'Coliseu',
+                category: ItineraryCategory.touristAttraction,
+                order: 1,
+                imageUrl: 'https://core.example/uploads/place-photos/colosseo.jpg',
+              ),
+              ItineraryItemEntity(
+                id: 'm1',
+                tripDayId: 'd1',
+                title: 'Tonnarello',
+                category: ItineraryCategory.restaurant,
+                order: 2,
+                imageUrl: 'https://core.example/uploads/place-photos/food.jpg',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final activities = preview.visibleDays.single.activities;
+    expect(
+      activities.first.imageUrl,
+      'https://core.example/uploads/place-photos/colosseo.jpg',
+    );
+    expect(activities.last.imageUrl, isNull);
   });
 
   testWidgets('paid preview shows hero chips and never paywalls empty day 2', (

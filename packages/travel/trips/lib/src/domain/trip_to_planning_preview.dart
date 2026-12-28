@@ -3,6 +3,7 @@ import 'package:twogo_planning/twogo_planning.dart';
 import 'entities/itinerary_item_entity.dart';
 import 'entities/trip_day_entity.dart';
 import 'entities/trip_entity.dart';
+import 'place_details_view_data.dart';
 
 /// Maps an owned/paid [TripEntity] into a [PlanningPreview] shell so the
 /// Day-1 preview widgets can render the paid itinerary (all days visible).
@@ -119,7 +120,7 @@ PlanningVisibleActivity _mapItem(ItineraryItemEntity item) {
     latitude: item.latitude,
     longitude: item.longitude,
     providerPlaceId: item.providerPlaceId,
-    imageUrl: null,
+    imageUrl: categoryIsFood(item.category) ? null : item.imageUrl,
     reservationUrl: item.externalLink,
     ticketUrl: null,
     sourceType: 'TRIP_ITEM',

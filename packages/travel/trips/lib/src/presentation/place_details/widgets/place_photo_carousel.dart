@@ -6,12 +6,14 @@ class PlacePhotoCarousel extends StatefulWidget {
   final List<String> photoUrls;
   final double height;
   final ImageProvider Function(String url)? imageProviderBuilder;
+  final ValueChanged<int>? onPageChanged;
 
   const PlacePhotoCarousel({
     super.key,
     required this.photoUrls,
     this.height = PlaceDetailsTokens.heroHeight,
     this.imageProviderBuilder,
+    this.onPageChanged,
   });
 
   @override
@@ -51,7 +53,10 @@ class _PlacePhotoCarouselState extends State<PlacePhotoCarousel> {
           children: [
             PageView.builder(
               itemCount: urls.length,
-              onPageChanged: (i) => setState(() => _index = i),
+              onPageChanged: (i) {
+                setState(() => _index = i);
+                widget.onPageChanged?.call(i);
+              },
               itemBuilder: (context, i) {
                 final url = urls[i];
                 final provider = widget.imageProviderBuilder != null

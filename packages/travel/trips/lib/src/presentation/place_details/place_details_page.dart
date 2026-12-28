@@ -6,6 +6,7 @@ import 'place_details_tokens.dart';
 import 'widgets/place_duration_stepper.dart';
 import 'widgets/place_map_preview.dart';
 import 'widgets/place_photo_carousel.dart';
+import 'widgets/place_photo_credit.dart';
 import 'widgets/place_reviews_section.dart';
 
 /// Full-screen Detalhes (restaurant pick / attraction pick / itinerary edit).
@@ -65,6 +66,7 @@ class PlaceDetailsPage extends StatefulWidget {
 class _PlaceDetailsPageState extends State<PlaceDetailsPage> {
   late int _duration;
   var _saving = false;
+  var _photoIndex = 0;
 
   @override
   void initState() {
@@ -95,6 +97,9 @@ class _PlaceDetailsPageState extends State<PlaceDetailsPage> {
   Widget build(BuildContext context) {
     final data = widget.data;
     final edit = data.mode == PlaceDetailsMode.edit && !data.isMealSlot;
+    final credit = _photoIndex < data.photoCredits.length
+        ? data.photoCredits[_photoIndex]
+        : null;
 
     return Scaffold(
       backgroundColor: PlaceDetailsTokens.background,
@@ -114,6 +119,11 @@ class _PlaceDetailsPageState extends State<PlaceDetailsPage> {
                   PlacePhotoCarousel(
                     photoUrls: data.photoUrls,
                     imageProviderBuilder: widget.imageProviderBuilder,
+                    onPageChanged: (index) => setState(() => _photoIndex = index),
+                  ),
+                  PlacePhotoCreditLine(
+                    credit: credit,
+                    onOpenUrl: widget.onOpenUrl,
                   ),
                   const SizedBox(height: PlaceDetailsTokens.sectionGap),
                   _TitleRow(name: data.displayName, rating: data.rating),
