@@ -57,6 +57,7 @@ export 'src/presentation/preview/widgets/planning_preview_upsell_banner.dart';
 export 'src/presentation/preview/widgets/planning_timeline_item.dart';
 export 'src/presentation/preview/widgets/planning_unlock_sheet.dart';
 export 'src/presentation/map/day_map_page.dart';
+export 'src/presentation/map/osm_tile_basemap.dart';
 export 'src/presentation/map/navigate_place_sheet.dart';
 export 'src/presentation/new_dates/discount_duration_sheet.dart';
 export 'src/presentation/new_dates/new_dates_page.dart';

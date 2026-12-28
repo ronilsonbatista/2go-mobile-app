@@ -384,10 +384,10 @@ Future<void> showPlaceDetailsFlow(
       onSubstitute: () async {
         await Navigator.of(context).maybePop();
         if (!context.mounted) return;
-        await showAlternativesSheet(
+        await showItemSubstitute(
           context,
           controls: controls,
-          itemId: item.id,
+          item: item,
         );
       },
       onDelete: () async {
@@ -454,7 +454,7 @@ Future<void> showPlaceDetailsFlow(
     onSubstitute: () async {
       await Navigator.of(context).maybePop();
       if (!context.mounted) return;
-      await showAlternativesSheet(context, controls: controls, itemId: item.id);
+      await showItemSubstitute(context, controls: controls, item: item);
     },
     onDelete: () async {
       await Navigator.of(context).maybePop();

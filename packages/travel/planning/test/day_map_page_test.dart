@@ -88,6 +88,79 @@ void main() {
     expect(find.text('Sáb 25/07'), findsOneWidget);
   });
 
+  testWidgets('day without activities still lists lodging points', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: DayMapPage(
+          destinationName: 'Roma',
+          preview: PlanningPreview(
+            id: 'trip',
+            status: GuestJourneyStatus.paid,
+            summary: const PlanningPreviewSummary(
+              destinations: [
+                {'name': 'Roma'},
+              ],
+              totalDays: 1,
+            ),
+            policy: const PlanningPreviewPolicy(
+              visibleDayCount: 1,
+              autoPaywallDelaySeconds: 0,
+            ),
+            visibleDays: const [
+              PlanningVisibleDay(
+                dayNumber: 1,
+                date: '2026-07-25',
+                destination: 'Roma',
+                title: 'Dia 1',
+                activities: [],
+              ),
+            ],
+            lockedDays: const [],
+            unlockOffer: const PlanningUnlockOffer(
+              code: 'PAID',
+              name: 'Roteiro',
+              price: 0,
+              amount: 0,
+              currency: 'BRL',
+              days: 0,
+              tier: '',
+              available: false,
+            ),
+          ),
+          initialDayNumber: 1,
+          lodgingStops: const [
+            DayMapStop(
+              title: 'Via Nationals',
+              latitude: 41.9,
+              longitude: 12.5,
+              address: 'Via Nationals, 22',
+            ),
+            DayMapStop(
+              title: 'Fim do dia',
+              latitude: 41.9,
+              longitude: 12.5,
+              address: 'Via Nationals, 22',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Via Nationals'), findsOneWidget);
+    expect(find.text('Fim do dia'), findsOneWidget);
+    expect(find.text('Nenhuma parada neste dia.'), findsNothing);
+    expect(find.text('Sem coordenadas para este dia.'), findsNothing);
+  });
+
   test('projection keeps the center coordinate in the middle of the canvas', () {
     const view = DayMapProjection(
       centerLat: 41.9,

@@ -43,6 +43,48 @@ void main() {
     );
   });
 
+  test('tripToPlanningPreview names each day from the destination dates', () {
+    final preview = tripToPlanningPreview(
+      TripEntity(
+        id: 't-multi',
+        userId: 'u1',
+        title: 'Roma e Paris',
+        destination: 'Roma',
+        preferences: const {
+          'destinations': [
+            {
+              'name': 'Roma',
+              'arrivalDate': '2026-12-30',
+              'departureDate': '2027-01-02',
+            },
+            {
+              'name': 'Paris',
+              'arrivalDate': '2027-01-02',
+              'departureDate': '2027-01-05',
+            },
+          ],
+        },
+        days: [
+          TripDayEntity(
+            id: 'd1',
+            tripId: 't-multi',
+            dayNumber: 1,
+            date: DateTime.utc(2026, 12, 30),
+          ),
+          TripDayEntity(
+            id: 'd4',
+            tripId: 't-multi',
+            dayNumber: 4,
+            date: DateTime.utc(2027, 1, 2),
+          ),
+        ],
+      ),
+    );
+
+    expect(preview.visibleDays.first.destination, 'Roma');
+    expect(preview.visibleDays.last.destination, 'Paris');
+  });
+
   testWidgets('paid preview shows hero chips and never paywalls empty day 2', (
     tester,
   ) async {

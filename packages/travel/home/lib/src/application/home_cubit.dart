@@ -115,7 +115,7 @@ class HomeCubit extends Cubit<HomeState> {
           destinations: destinations,
           heroIndex: destinations.isEmpty
               ? 0
-              : state.heroIndex.clamp(0, destinations.length - 1),
+              : _rioHeroIndex(destinations, state.heroIndex),
           profile: profile,
           crm: crm,
         ),
@@ -130,6 +130,22 @@ class HomeCubit extends Cubit<HomeState> {
       );
       _timer?.cancel();
     }
+  }
+
+  /// Visitor and empty Home open on Rio when that destination is in the catalog.
+  static int _rioHeroIndex(List<HomeDestination> destinations, int current) {
+    if (current != 0) {
+      return current.clamp(0, destinations.length - 1);
+    }
+    final rio = destinations.indexWhere((destination) {
+      final name = destination.name.toLowerCase();
+      final id = destination.id.toLowerCase();
+      return name.contains('rio de janeiro') ||
+          id.contains('rio-de-janeiro') ||
+          id == 'rio';
+    });
+    if (rio >= 0) return rio;
+    return current.clamp(0, destinations.length - 1);
   }
 
   void setHeroIndex(int index) {

@@ -210,20 +210,27 @@ class _MealFilterSheetState extends State<_MealFilterSheet> {
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               child: Row(
                 children: [
-                  TextButton(
-                    onPressed: _clear,
-                    child: const Text(
-                      'Limpar filtros',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF000000),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _clear,
+                        child: const Text(
+                          'Limpar filtros',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF000000),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   SizedBox(
-                    width: 78,
+                    width: 112,
                     height: 38,
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context, _current),

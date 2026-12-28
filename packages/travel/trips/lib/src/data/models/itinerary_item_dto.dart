@@ -64,8 +64,8 @@ class ItineraryItemDto {
       category: json['category'] as String? ?? 'TOURIST_ATTRACTION',
       location: json['location'] as String?,
       googleMapsLink: json['googleMapsLink'] as String?,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
+      latitude: _readCoord(json['latitude']),
+      longitude: _readCoord(json['longitude']),
       timeLabel: json['timeLabel'] as String?,
       period: json['period'] as String?,
       duration: json['duration'] as int?,
@@ -178,6 +178,12 @@ class ItineraryItemDto {
         return ItineraryCategory.touristAttraction;
     }
   }
+}
+
+double? _readCoord(dynamic raw) {
+  if (raw is num) return raw.toDouble();
+  if (raw is String) return double.tryParse(raw.trim());
+  return null;
 }
 
 int? _readInt(dynamic raw) {

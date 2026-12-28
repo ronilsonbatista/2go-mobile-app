@@ -63,76 +63,124 @@ class _PlanningPreviewDayChipsState extends State<PlanningPreviewDayChips> {
       ),
     ]..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
 
+    String destinationOf(int dayNumber) {
+      for (final day in preview.visibleDays) {
+        if (day.dayNumber == dayNumber) return day.destination.trim();
+      }
+      for (final day in preview.lockedDays) {
+        if (day.dayNumber == dayNumber) return day.destination.trim();
+      }
+      return '';
+    }
+
+    bool destinationChangesAfter(int index) {
+      if (index < 0 || index + 1 >= entries.length) return false;
+      final current = entries[index];
+      final next = entries[index + 1];
+      if (current.locked || next.locked) return false;
+      final from = destinationOf(current.dayNumber).toLowerCase();
+      final to = destinationOf(next.dayNumber).toLowerCase();
+      return from.isNotEmpty && to.isNotEmpty && from != to;
+    }
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
       padding: const EdgeInsets.symmetric(vertical: TwoGoSpacing.xxs),
       child: Row(
         children: [
-          for (final entry in entries) ...[
-            if (!entry.locked &&
-                splitDates.contains(dayDateKey(entry.date) ?? '') &&
-                _expanded.contains(dayDateKey(entry.date) ?? '')) ...[
-              _DayChip(
-                label:
-                    '${PlanningPreviewDayChips.formatDayChipLabel(entry.date, entry.dayNumber)} (Tarde)',
-                selected:
-                    entry.dayNumber == selectedDayNumber &&
-                    selectedHalf != 'noite',
-                locked: false,
-                onTap: () {
-                  onSelectDay(entry.dayNumber);
-                  onSelectHalf?.call(entry.dayNumber, 'tarde');
-                },
-              ),
-              const SizedBox(width: TwoGoSpacing.sm),
-              const _TransferArrow(),
-              const SizedBox(width: TwoGoSpacing.sm),
-              _DayChip(
-                label:
-                    '${PlanningPreviewDayChips.formatDayChipLabel(entry.date, entry.dayNumber)} (Noite)',
-                selected:
-                    entry.dayNumber == selectedDayNumber &&
-                    selectedHalf == 'noite',
-                locked: false,
-                onTap: () {
-                  onSelectDay(entry.dayNumber);
-                  onSelectHalf?.call(entry.dayNumber, 'noite');
-                },
-              ),
-            ] else if (!entry.locked &&
-                splitDates.contains(dayDateKey(entry.date) ?? '')) ...[
-              _DayChip(
-                label: PlanningPreviewDayChips.formatDayChipLabel(
-                  entry.date,
-                  entry.dayNumber,
-                ),
-                selected: entry.dayNumber == selectedDayNumber,
-                locked: false,
-                onTap: () => onSelectDay(entry.dayNumber),
-              ),
-              const SizedBox(width: TwoGoSpacing.sm),
-              _TransferArrow(
-                onTap: () {
-                  final key = dayDateKey(entry.date) ?? '';
-                  setState(() => _expanded.add(key));
-                },
-              ),
-            ] else
-              _DayChip(
-                label: PlanningPreviewDayChips.formatDayChipLabel(
-                  entry.date,
-                  entry.dayNumber,
-                ),
-                selected: entry.dayNumber == selectedDayNumber,
-                locked: entry.locked,
-                onTap: () => onSelectDay(entry.dayNumber),
-              ),
+          for (var index = 0; index < entries.length; index++) ...[
+            ..._chipsFor(
+              entry: entries[index],
+              selectedDayNumber: selectedDayNumber,
+              selectedHalf: selectedHalf,
+              splitDates: splitDates,
+              onSelectDay: onSelectDay,
+              onSelectHalf: onSelectHalf,
+              showDayChangeArrow: destinationChangesAfter(index) &&
+                  !splitDates.contains(
+                    dayDateKey(entries[index].date) ?? '',
+                  ),
+            ),
             const SizedBox(width: TwoGoSpacing.sm),
           ],
         ],
       ),
     );
+  }
+
+  List<Widget> _chipsFor({
+    required _DayEntry entry,
+    required int selectedDayNumber,
+    required String? selectedHalf,
+    required Set<String> splitDates,
+    required ValueChanged<int> onSelectDay,
+    required void Function(int dayNumber, String half)? onSelectHalf,
+    required bool showDayChangeArrow,
+  }) {
+    final dateKey = dayDateKey(entry.date) ?? '';
+    final split = !entry.locked && splitDates.contains(dateKey);
+    if (split && _expanded.contains(dateKey)) {
+      return [
+        _DayChip(
+          label:
+              '${PlanningPreviewDayChips.formatDayChipLabel(entry.date, entry.dayNumber)} (Tarde)',
+          selected:
+              entry.dayNumber == selectedDayNumber && selectedHalf != 'noite',
+          locked: false,
+          onTap: () {
+            onSelectDay(entry.dayNumber);
+            onSelectHalf?.call(entry.dayNumber, 'tarde');
+          },
+        ),
+        const SizedBox(width: TwoGoSpacing.sm),
+        const _TransferArrow(),
+        const SizedBox(width: TwoGoSpacing.sm),
+        _DayChip(
+          label:
+              '${PlanningPreviewDayChips.formatDayChipLabel(entry.date, entry.dayNumber)} (Noite)',
+          selected:
+              entry.dayNumber == selectedDayNumber && selectedHalf == 'noite',
+          locked: false,
+          onTap: () {
+            onSelectDay(entry.dayNumber);
+            onSelectHalf?.call(entry.dayNumber, 'noite');
+          },
+        ),
+      ];
+    }
+    if (split) {
+      return [
+        _DayChip(
+          label: PlanningPreviewDayChips.formatDayChipLabel(
+            entry.date,
+            entry.dayNumber,
+          ),
+          selected: entry.dayNumber == selectedDayNumber,
+          locked: false,
+          onTap: () => onSelectDay(entry.dayNumber),
+        ),
+        const SizedBox(width: TwoGoSpacing.sm),
+        _TransferArrow(
+          onTap: () => setState(() => _expanded.add(dateKey)),
+        ),
+      ];
+    }
+    return [
+      _DayChip(
+        label: PlanningPreviewDayChips.formatDayChipLabel(
+          entry.date,
+          entry.dayNumber,
+        ),
+        selected: entry.dayNumber == selectedDayNumber,
+        locked: entry.locked,
+        onTap: () => onSelectDay(entry.dayNumber),
+      ),
+      if (showDayChangeArrow) ...[
+        const SizedBox(width: TwoGoSpacing.sm),
+        const _TransferArrow(),
+      ],
+    ];
   }
 }
 

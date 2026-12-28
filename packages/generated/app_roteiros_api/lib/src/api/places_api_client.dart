@@ -106,6 +106,21 @@ class PlacesApiClient {
         .toList();
   }
 
+  /// Core `GET /places/search?query=` — text search with coordinates.
+  Future<List<PlaceSearchResultDto>> searchPlaceText(String query) async {
+    final response = await _dio.get<dynamic>(
+      '/places/search',
+      queryParameters: {'query': query},
+    );
+    return _parseItems(response.data)
+        .map(
+          (e) => PlaceSearchResultDto.fromJson(
+            Map<String, dynamic>.from(e as Map),
+          ),
+        )
+        .toList();
+  }
+
   Future<PlaceSearchResultDto?> getPlaceDetails(String providerPlaceId) async {
     final response = await _dio.get<dynamic>(
       '/places/$providerPlaceId',

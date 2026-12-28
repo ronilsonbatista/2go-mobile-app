@@ -1,3 +1,11 @@
+/// Daily forecast for one itinerary date.
+class TripDayWeather {
+  final String icon;
+  final double? temperatureMax;
+
+  const TripDayWeather({required this.icon, this.temperatureMax});
+}
+
 /// Campos que os endpoints da Fase 3 devolvem.
 ///
 /// Cada fábrica só lê chaves presentes. Corpo de escrita omite nulos.

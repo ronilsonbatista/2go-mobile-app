@@ -338,4 +338,8 @@ class _RecordingTripsRepository implements TripsRepository {
   @override
   Future<VerifiedPlaceDetails?> getVerifiedDetails(String itemId) =>
       throw UnimplementedError();
+
+  @override
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) async =>
+      const {};
 }

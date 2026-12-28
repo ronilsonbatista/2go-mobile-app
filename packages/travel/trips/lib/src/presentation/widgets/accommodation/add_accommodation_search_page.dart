@@ -17,6 +17,7 @@ class AddAccommodationSearchPage extends StatefulWidget {
   final GetPlaceDetailsUseCase getPlaceDetails;
   final double? biasLatitude;
   final double? biasLongitude;
+  final String? destinationHint;
 
   /// When true, skip Core save (debug preview only).
   final bool previewOnly;
@@ -29,6 +30,7 @@ class AddAccommodationSearchPage extends StatefulWidget {
     required this.getPlaceDetails,
     this.biasLatitude,
     this.biasLongitude,
+    this.destinationHint,
     this.previewOnly = false,
   });
 
@@ -193,6 +195,7 @@ class _AddAccommodationSearchPageState
           candidate: candidate,
           onChange: () => Navigator.of(context).pop(),
           previewOnly: widget.previewOnly,
+          destinationHint: widget.destinationHint,
         ),
       ),
     );

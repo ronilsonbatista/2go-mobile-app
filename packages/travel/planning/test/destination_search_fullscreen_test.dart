@@ -19,6 +19,10 @@ class _FakePlacesApiClient implements PlacesApiClient {
   }
 
   @override
+  Future<List<PlaceSearchResultDto>> searchPlaceText(String query) async =>
+      const [];
+
+  @override
   Future<List<PlaceSearchResultDto>> searchHotelsAutocomplete(
     String query, {
     double? latitude,

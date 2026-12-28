@@ -14,7 +14,8 @@ class ApiConfig {
     this.environment = Environment.development,
     this.customBaseUrl,
     this.connectTimeout = const Duration(seconds: 15),
-    this.receiveTimeout = const Duration(seconds: 15),
+    // Trip reads repair coordinates and can take longer than 15s.
+    this.receiveTimeout = const Duration(seconds: 45),
     this.sendTimeout = const Duration(seconds: 15),
   });
 

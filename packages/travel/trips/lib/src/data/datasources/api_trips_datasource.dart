@@ -185,6 +185,44 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
   }
 
   @override
+  Future<Map<String, TripDayWeather>> getTripWeather(String tripId) async {
+    final response = await _dio.get<dynamic>(
+      '/trips/${_id(tripId)}/weather',
+    );
+    final data = response.data;
+    final map = data is Map
+        ? Map<String, dynamic>.from(data)
+        : <String, dynamic>{};
+    final nested = map['data'] is Map
+        ? Map<String, dynamic>.from(map['data'] as Map)
+        : map;
+    final days = nested['days'];
+    final out = <String, TripDayWeather>{};
+    if (days is List) {
+      for (final day in days) {
+        if (day is! Map) continue;
+        final date = _weatherDateKey(day['date']?.toString());
+        final icon = day['icon']?.toString();
+        if (date == null || icon == null || icon.isEmpty) continue;
+        final temp = day['temperatureMax'];
+        out[date] = TripDayWeather(
+          icon: icon,
+          temperatureMax: temp is num
+              ? temp.toDouble()
+              : double.tryParse(temp?.toString() ?? ''),
+        );
+      }
+    }
+    return out;
+  }
+
+  String? _weatherDateKey(String? raw) {
+    final text = raw?.trim() ?? '';
+    if (text.length < 10) return null;
+    return text.substring(0, 10);
+  }
+
+  @override
   Future<MealRecommendationsResult> getMealRecommendations(
     String dayId, {
     String? period,
@@ -228,11 +266,92 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
   Future<VerifiedPlaceDetails?> getVerifiedDetails(String itemId) async {
     final response = await _dio.get<dynamic>('/itinerary-items/${_id(itemId)}');
     final data = _asMap(response.data, 'GET /itinerary-items/:id');
-    if (!data.containsKey('verifiedDetails')) return null;
-    final raw = data['verifiedDetails'];
-    if (raw == null) return null;
+    final verified = data.containsKey('verifiedDetails')
+        ? _verifiedFrom(data['verifiedDetails'])
+        : null;
+    if (_detailsComplete(verified)) return verified;
+    try {
+      final resolved = await _resolvePlaceDetails(data);
+      if (resolved != null) return resolved;
+    } catch (_) {
+      // Keep the itinerary payload when Places lookup is unavailable.
+    }
+    return verified;
+  }
+
+  VerifiedPlaceDetails? _verifiedFrom(dynamic raw) {
     if (raw is! Map) return null;
     return VerifiedPlaceDetails.fromJson(Map<String, dynamic>.from(raw));
+  }
+
+  bool _detailsComplete(VerifiedPlaceDetails? details) {
+    if (details == null) return false;
+    final hasPhoto = (details.photos ?? const <PlacePhoto>[]).any(
+      (photo) => photo.hasUri,
+    );
+    return hasPhoto && details.latitude != null && details.longitude != null;
+  }
+
+  Future<VerifiedPlaceDetails?> _resolvePlaceDetails(
+    Map<String, dynamic> item,
+  ) async {
+    var placeId = _text(item['providerPlaceId']);
+    if (placeId == null) {
+      final query = [
+        _text(item['title']),
+        _text(item['location']),
+      ].whereType<String>().join(', ');
+      if (query.isEmpty) return null;
+      placeId = await _searchPlaceId(query);
+    }
+    if (placeId == null || placeId.isEmpty) return null;
+    final response = await _dio.get<dynamic>('/places/${_id(placeId)}');
+    final payload = _unwrap(response.data);
+    if (payload is! Map) return null;
+    final details = VerifiedPlaceDetails.fromJson(
+      Map<String, dynamic>.from(payload),
+    );
+    if (!_detailsComplete(details) &&
+        details.latitude == null &&
+        (details.photos == null || details.photos!.isEmpty)) {
+      return null;
+    }
+    return details;
+  }
+
+  Future<String?> _searchPlaceId(String query) async {
+    final response = await _dio.get<dynamic>(
+      '/places/search',
+      queryParameters: {'query': query},
+    );
+    for (final hit in _searchHits(response.data)) {
+      final id = _text(hit['providerPlaceId']);
+      if (id != null) return id;
+    }
+    return null;
+  }
+
+  List<Map<String, dynamic>> _searchHits(dynamic payload) {
+    final unwrapped = _unwrap(payload);
+    final raw = unwrapped is Map
+        ? (unwrapped['items'] ?? unwrapped['results'] ?? unwrapped['data'])
+        : unwrapped;
+    if (raw is! List) return const [];
+    return [
+      for (final item in raw)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+  }
+
+  dynamic _unwrap(dynamic payload) {
+    if (payload is Map && payload['data'] != null) return payload['data'];
+    return payload;
+  }
+
+  String? _text(dynamic value) {
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
   }
 
   String _accommodationPath(String tripId) =>

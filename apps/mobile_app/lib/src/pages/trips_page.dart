@@ -12,6 +12,7 @@ class TripsPage extends StatelessWidget {
   final SearchHotelsUseCase? searchHotels;
   final GetPlaceDetailsUseCase? getPlaceDetails;
   final SearchPlacesUseCase? searchPlaces;
+  final SearchPlaceTextUseCase? searchPlaceText;
   final ValueChanged<TripEntity>? onShare;
   final bool showInviteAcceptedToast;
   final Future<List<PreviewCoverCatalogEntry>> Function()? loadCoverCatalog;
@@ -24,6 +25,7 @@ class TripsPage extends StatelessWidget {
     this.searchHotels,
     this.getPlaceDetails,
     this.searchPlaces,
+    this.searchPlaceText,
     this.onShare,
     this.showInviteAcceptedToast = false,
     this.loadCoverCatalog,
@@ -39,6 +41,7 @@ class TripsPage extends StatelessWidget {
       searchHotels: searchHotels,
       getPlaceDetails: getPlaceDetails,
       searchPlaces: searchPlaces,
+      searchPlaceText: searchPlaceText,
       onShare: onShare,
       showInviteAcceptedToast: showInviteAcceptedToast,
       loadCoverCatalog: loadCoverCatalog,

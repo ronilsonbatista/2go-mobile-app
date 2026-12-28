@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 
@@ -77,7 +79,7 @@ class _Avatar extends StatelessWidget {
       // Home-10: customer photo + light border.
       final ImageProvider image;
       if (profile.photoUrl != null && profile.photoUrl!.isNotEmpty) {
-        image = NetworkImage(profile.photoUrl!);
+        image = _homePhoto(profile.photoUrl!);
       } else {
         image = HomeAssetImage.provider(profile.photoAssetPath!);
       }
@@ -112,4 +114,37 @@ class _Avatar extends StatelessWidget {
       ),
     );
   }
+}
+
+ImageProvider _homePhoto(String url) {
+  final trimmed = url.trim();
+  if (trimmed.startsWith('file://')) {
+    final uri = Uri.parse(trimmed);
+    return _VersionedFileImage(
+      File(Uri(scheme: 'file', path: uri.path).toFilePath()),
+      version: uri.queryParameters['v'] ?? '',
+    );
+  }
+  if (trimmed.startsWith('/')) {
+    return FileImage(File(trimmed));
+  }
+  return NetworkImage(trimmed);
+}
+
+class _VersionedFileImage extends FileImage {
+  const _VersionedFileImage(super.file, {required this.version});
+
+  final String version;
+
+  @override
+  bool operator ==(Object other) {
+    if (other.runtimeType != runtimeType) return false;
+    return other is _VersionedFileImage &&
+        other.file.path == file.path &&
+        other.scale == scale &&
+        other.version == version;
+  }
+
+  @override
+  int get hashCode => Object.hash(file.path, scale, version);
 }

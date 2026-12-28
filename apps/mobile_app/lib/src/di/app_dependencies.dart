@@ -28,6 +28,7 @@ class AppDependencies {
     required this.tripsRepository,
     required this.tripShareApiClient,
     required this.searchPlacesUseCase,
+    required this.searchPlaceTextUseCase,
     required this.searchHotelsUseCase,
     required this.getPlaceDetailsUseCase,
     required this.cardTokenizer,
@@ -57,6 +58,7 @@ class AppDependencies {
   final TripsRepository tripsRepository;
   final TripShareApiClient tripShareApiClient;
   final SearchPlacesUseCase searchPlacesUseCase;
+  final SearchPlaceTextUseCase searchPlaceTextUseCase;
   final SearchHotelsUseCase searchHotelsUseCase;
   final GetPlaceDetailsUseCase getPlaceDetailsUseCase;
   final CardTokenizer cardTokenizer;
@@ -124,6 +126,9 @@ class AppDependencies {
     final searchPlacesUseCase = SearchPlacesUseCase(
       repository: placesRepository,
     );
+    final searchPlaceTextUseCase = SearchPlaceTextUseCase(
+      repository: placesRepository,
+    );
     final searchHotelsUseCase = SearchHotelsUseCase(
       repository: placesRepository,
     );
@@ -165,6 +170,7 @@ class AppDependencies {
       tripsRepository: tripsRepository,
       tripShareApiClient: tripShareApiClient,
       searchPlacesUseCase: searchPlacesUseCase,
+      searchPlaceTextUseCase: searchPlaceTextUseCase,
       searchHotelsUseCase: searchHotelsUseCase,
       getPlaceDetailsUseCase: getPlaceDetailsUseCase,
       cardTokenizer: NativeCardTokenizer(),

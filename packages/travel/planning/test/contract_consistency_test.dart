@@ -69,22 +69,14 @@ void main() {
     );
   });
 
-  test('known claim nextAction is checkout and unknown stays on checkout', () {
+  test('claim opens the saved trip instead of checkout', () {
     expect(
       claimNavigationPath(tripId: 'trip 1', nextAction: 'CHECKOUT'),
-      '/checkout?tripId=trip+1',
-    );
-    expect(
-      claimNavigationPath(tripId: 'trip 1', nextAction: ' checkout '),
-      '/checkout?tripId=trip+1',
+      '/app/trips?tripId=trip+1',
     );
     expect(
       claimNavigationPath(tripId: 'trip 1', nextAction: null),
-      '/checkout?tripId=trip+1',
-    );
-    expect(
-      claimNavigationPath(tripId: 'trip 1', nextAction: 'HOME'),
-      '/checkout?tripId=trip+1',
+      '/app/trips?tripId=trip+1',
     );
   });
 

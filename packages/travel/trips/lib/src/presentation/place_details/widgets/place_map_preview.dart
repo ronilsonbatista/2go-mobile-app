@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
+import 'package:twogo_planning/twogo_planning.dart';
 
 import '../place_details_tokens.dart';
 
@@ -20,20 +21,11 @@ class PlaceMapPreview extends StatelessWidget {
     this.imageProviderBuilder,
   });
 
-  String? get _staticMapUrl {
-    if (latitude == null || longitude == null) return null;
-    // OSM static map — no API key; used as visual anchor only.
-    return 'https://staticmap.openstreetmap.de/staticmap.php'
-        '?center=$latitude,$longitude'
-        '&zoom=15&size=600x300&maptype=mapnik'
-        '&markers=$latitude,$longitude,red-pushpin';
-  }
+  bool get _hasPin => latitude != null && longitude != null;
 
   @override
   Widget build(BuildContext context) {
     if (address == null && latitude == null) return const SizedBox.shrink();
-
-    final mapUrl = _staticMapUrl;
 
     return Material(
       color: Colors.transparent,
@@ -52,7 +44,7 @@ class PlaceMapPreview extends StatelessWidget {
               children: [
                 SizedBox(
                   height: PlaceDetailsTokens.mapHeight,
-                  child: mapUrl == null
+                  child: !_hasPin
                       ? Container(
                           color: PlaceDetailsTokens.chipSurface,
                           alignment: Alignment.center,
@@ -65,21 +57,19 @@ class PlaceMapPreview extends StatelessWidget {
                       : Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image(
-                              image: imageProviderBuilder != null
-                                  ? imageProviderBuilder!(mapUrl)
-                                  : NetworkImage(mapUrl),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                color: const Color(0xFFE8EEF2),
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.map_outlined,
-                                  color: PlaceDetailsTokens.muted,
-                                  size: 40,
+                            if (imageProviderBuilder != null)
+                              Image(
+                                image: imageProviderBuilder!(
+                                  'https://tile.openstreetmap.org/15/0/0.png',
                                 ),
+                                fit: BoxFit.cover,
+                              )
+                            else
+                              OsmTileBasemap(
+                                centerLat: latitude!,
+                                centerLng: longitude!,
+                                zoom: 15,
                               ),
-                            ),
                             const Center(
                               child: Icon(
                                 Icons.location_on,

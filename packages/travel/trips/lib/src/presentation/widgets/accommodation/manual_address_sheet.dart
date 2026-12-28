@@ -107,8 +107,7 @@ class _ManualAddressFormState extends State<_ManualAddressForm> {
                 ),
               ),
               const SizedBox(width: 24),
-              SizedBox(
-                width: 230,
+              Expanded(
                 child: _ManualField(
                   key: const Key('manual-neighborhood'),
                   label: 'Bairro',
@@ -152,8 +151,8 @@ class _ManualField extends StatelessWidget {
           style: const TextStyle(fontSize: 16, color: Color(0xFF5C6160)),
         ),
         const SizedBox(height: 11),
-        SizedBox(
-          height: 52,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
           child: TextField(
             controller: controller,
             style: const TextStyle(fontSize: 16, color: Color(0xFF353838)),

@@ -19,6 +19,7 @@ class TripControls {
   final SearchHotelsUseCase? searchHotels;
   final GetPlaceDetailsUseCase? getPlaceDetails;
   final SearchPlacesUseCase? searchPlaces;
+  final SearchPlaceTextUseCase? searchPlaceText;
 
   const TripControls({
     required this.repository,
@@ -26,6 +27,7 @@ class TripControls {
     this.searchHotels,
     this.getPlaceDetails,
     this.searchPlaces,
+    this.searchPlaceText,
   });
 
   bool get canSearchHotels =>
@@ -103,6 +105,36 @@ Future<void> confirmDeleteAccommodation(
     if (!context.mounted) return;
     await _showError(context, error);
   }
+}
+
+bool itineraryItemIsMeal(ItineraryItemEntity item) {
+  return item.category == ItineraryCategory.cafe ||
+      item.category == ItineraryCategory.restaurant ||
+      item.category == ItineraryCategory.bar;
+}
+
+/// Meals open the restaurant list. Attractions keep the alternatives flow.
+Future<void> showItemSubstitute(
+  BuildContext context, {
+  required TripControls controls,
+  required ItineraryItemEntity item,
+  String? destinationHint,
+}) {
+  if (itineraryItemIsMeal(item)) {
+    return showMealRecommendationsSheet(
+      context,
+      controls: controls,
+      dayId: item.tripDayId,
+      items: [item],
+      initialPeriod: item.period ?? item.title,
+    );
+  }
+  return showAlternativesSheet(
+    context,
+    controls: controls,
+    itemId: item.id,
+    destinationHint: destinationHint,
+  );
 }
 
 Future<void> showAlternativesSheet(
@@ -477,6 +509,18 @@ class _AlternativesSheetState extends State<_AlternativesSheet> {
   String? _error;
   String? _pendingTitle;
 
+  String get _recommendationsTitle {
+    final categories = (_result?.items ?? const <ItemAlternative>[])
+        .map((item) => (item.category ?? '').toUpperCase());
+    final food = categories.any(
+      (category) =>
+          category.contains('RESTAURANT') ||
+          category.contains('CAFE') ||
+          category.contains('BAR'),
+    );
+    return food ? 'Restaurantes recomendados' : 'Atrações recomendadas';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -626,7 +670,7 @@ class _AlternativesSheetState extends State<_AlternativesSheet> {
                   ),
                 ),
               Text(
-                'Atrações recomendadas',
+                _recommendationsTitle,
                 style: TwoGoTypography.titleSmall.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -834,14 +878,15 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
   }
 
   String _resolveInitialPeriod() {
-    final fromArg = widget.initialPeriod?.trim();
-    if (fromArg != null && fromArg.isNotEmpty) {
-      return _normalizePeriod(fromArg);
-    }
+    final fromArg = widget.initialPeriod?.trim() ?? '';
     if (widget.items.length == 1) {
+      final item = widget.items.first;
       return _normalizePeriod(
-        widget.items.first.period ?? widget.items.first.title,
+        '$fromArg ${item.period ?? ''} ${item.title}',
       );
+    }
+    if (fromArg.isNotEmpty) {
+      return _normalizePeriod(fromArg);
     }
     return 'Jantar';
   }

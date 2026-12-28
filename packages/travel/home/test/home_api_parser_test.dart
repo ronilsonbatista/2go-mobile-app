@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_home/twogo_home.dart';
@@ -56,10 +58,7 @@ void main() {
         },
       });
 
-      expect(destinations.map((d) => d.id), [
-        'rio-de-janeiro',
-        'capadocia',
-      ]);
+      expect(destinations.map((d) => d.id), ['rio-de-janeiro', 'capadocia']);
       expect(destinations.first.imageUrl, 'https://cdn.example/rio.jpg');
       expect(destinations.first.providerPlaceId, 'places/ChIJrio');
       expect(
@@ -67,9 +66,16 @@ void main() {
         'https://cdn.example/capadocia-card.jpg',
       );
       expect(destinations.last.providerPlaceId, 'places/ChIJcapadocia');
-      expect(destinations, isNot(contains(predicate((HomeDestination d) {
-        return d.id == 'root-poison' || d.id == 'hidden';
-      }))));
+      expect(
+        destinations,
+        isNot(
+          contains(
+            predicate((HomeDestination d) {
+              return d.id == 'root-poison' || d.id == 'hidden';
+            }),
+          ),
+        ),
+      );
     });
 
     test('parses unwrapped { items } after ApiEnvelopeInterceptor', () {
@@ -225,11 +231,7 @@ void main() {
 
     test('empty photoUrl string is treated as no photo', () {
       final profile = parser.parse({
-        'user': {
-          'id': 'usr_3',
-          'displayName': 'Bo',
-          'photoUrl': '   ',
-        },
+        'user': {'id': 'usr_3', 'displayName': 'Bo', 'photoUrl': '   '},
       });
 
       expect(profile.hasPhoto, isFalse);
@@ -324,22 +326,25 @@ void main() {
       expect(items.single.cardAssetPath, 'assets/destinations/lisboa.jpg');
     });
 
-    test('remote destinations without a packaged JPEG keep empty asset paths', () {
-      const remote = HomeDestination(
-        id: 'santorini',
-        name: 'Santorini',
-        country: 'Grécia',
-        imageUrl: 'https://cdn.example/santorini.jpg',
-        cardImageUrl: 'https://cdn.example/santorini-card.jpg',
-        providerPlaceId: 'places/santorini',
-      );
+    test(
+      'remote destinations without a packaged JPEG keep empty asset paths',
+      () {
+        const remote = HomeDestination(
+          id: 'santorini',
+          name: 'Santorini',
+          country: 'Grécia',
+          imageUrl: 'https://cdn.example/santorini.jpg',
+          cardImageUrl: 'https://cdn.example/santorini-card.jpg',
+          providerPlaceId: 'places/santorini',
+        );
 
-      final attached = attachLocalDestinationAsset(remote);
-      expect(attached.imageUrl, remote.imageUrl);
-      expect(attached.cardImageUrl, remote.cardImageUrl);
-      expect(attached.heroAssetPath, isEmpty);
-      expect(attached.cardAssetPath, isEmpty);
-    });
+        final attached = attachLocalDestinationAsset(remote);
+        expect(attached.imageUrl, remote.imageUrl);
+        expect(attached.cardImageUrl, remote.cardImageUrl);
+        expect(attached.heroAssetPath, isEmpty);
+        expect(attached.cardAssetPath, isEmpty);
+      },
+    );
 
     test('Capadócia uses the packaged balloon photo instead of the Core URL', () {
       const remote = HomeDestination(
@@ -377,10 +382,7 @@ void main() {
       );
 
       final repo = RemoteHomeContentRepository(dio: dio);
-      expect(
-        () => repo.fetchDestinations(),
-        throwsA(isA<DioException>()),
-      );
+      expect(() => repo.fetchDestinations(), throwsA(isA<DioException>()));
     });
 
     test('resolveProfile maps null photoUrl from /users/me', () async {
@@ -414,6 +416,90 @@ void main() {
 
       expect(profile.hasPhoto, isFalse);
       expect(profile.initials, 'GV');
+    });
+
+    test(
+      'resolveProfile ignores an unscoped photo from another login',
+      () async {
+        final file = File(
+          '${Directory.systemTemp.path}/twogo-avatars/current.jpg',
+        );
+        file.parent.createSync(recursive: true);
+        file.writeAsBytesSync([1, 2, 3]);
+        addTearDown(() {
+          if (file.existsSync()) file.deleteSync();
+        });
+
+        final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              handler.resolve(
+                Response<dynamic>(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'user': {
+                      'id': 'usr_other',
+                      'displayName': 'Outra Conta',
+                      'photoUrl': null,
+                    },
+                  },
+                ),
+              );
+            },
+          ),
+        );
+
+        final repo = RemoteHomeContentRepository(dio: dio);
+        final profile = await repo.resolveProfile(
+          isAuthenticated: true,
+          userId: 'other@2go.app',
+        );
+
+        expect(profile.hasPhoto, isFalse);
+        expect(profile.initials, 'OC');
+      },
+    );
+
+    test('resolveProfile versions the local photo of this account', () async {
+      final file = File(
+        '${Directory.systemTemp.path}/twogo-avatars/user-usr_home_owner.jpg',
+      );
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync([1, 2, 3, 4]);
+      addTearDown(() {
+        if (file.existsSync()) file.deleteSync();
+      });
+
+      final dio = Dio(BaseOptions(baseUrl: 'https://core.test'));
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response<dynamic>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'user': {
+                    'id': 'usr_home_owner',
+                    'displayName': 'Dono',
+                    'photoUrl': null,
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final repo = RemoteHomeContentRepository(dio: dio);
+      final profile = await repo.resolveProfile(
+        isAuthenticated: true,
+        userId: 'owner@2go.app',
+      );
+
+      expect(profile.photoUrl, contains('user-usr_home_owner.jpg?v='));
     });
   });
 

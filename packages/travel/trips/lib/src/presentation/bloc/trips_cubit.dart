@@ -50,12 +50,20 @@ class TripsCubit extends ValueNotifier<TripsState> {
       return;
     }
 
-    value = TripsState.loading();
+    // Reload after delete/reorder must keep the itinerary mounted.
+    // Replacing it with a spinner disposes the view and drops the empty slot.
+    final keepVisible =
+        value.status == TripsStatus.loaded && value.trips.isNotEmpty;
+    if (!keepVisible) {
+      value = TripsState.loading();
+    }
     try {
       final trip = await _tripsRepository.getTripById(id);
       value = TripsState.loaded([trip]);
     } catch (e) {
-      value = TripsState.error(e.toString());
+      if (!keepVisible) {
+        value = TripsState.error(e.toString());
+      }
     }
   }
 

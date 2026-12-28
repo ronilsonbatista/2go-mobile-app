@@ -70,6 +70,10 @@ class _UnusedRepo implements PlacesRepository {
   @override
   Future<Result<List<PlaceSearchResult>>> searchPlaces(String query) async =>
       Result.success(const []);
+
+  @override
+  Future<Result<List<PlaceSearchResult>>> searchPlaceText(String query) async =>
+      Result.success(const []);
 }
 
 void main() {
@@ -183,6 +187,8 @@ void main() {
 
   testWidgets('manual address sheet returns candidate', (tester) async {
     AccommodationCandidate? result;
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         theme: TwoGoTheme.light,
@@ -203,6 +209,8 @@ void main() {
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Bairro'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('manual-street')), 'Via Roma');
     await tester.enterText(find.byKey(const Key('manual-number')), '10');
@@ -215,6 +223,29 @@ void main() {
     expect(result?.zipCode, '00184');
     expect(result?.neighborhood, 'Centro');
     expect(result?.address, contains('Via Roma, 10'));
+  });
+
+  test('manual address takes coordinates from the first Places hit', () {
+    const candidate = AccommodationCandidate(
+      name: 'Via Nazionale',
+      address: 'Via Nazionale, 22 · Centro · 00184',
+    );
+    final resolved = candidateWithResolvedPlace(candidate, const [
+      PlaceSearchResult(
+        providerPlaceId: 'skip',
+        name: 'Sem ponto',
+      ),
+      PlaceSearchResult(
+        providerPlaceId: 'manual-place',
+        name: 'Via Nazionale',
+        formattedAddress: 'Via Nazionale, 22, Roma',
+        latitude: 41.901,
+        longitude: 12.494,
+      ),
+    ]);
+    expect(resolved.latitude, 41.901);
+    expect(resolved.longitude, 12.494);
+    expect(resolved.providerPlaceId, 'manual-place');
   });
 }
 
