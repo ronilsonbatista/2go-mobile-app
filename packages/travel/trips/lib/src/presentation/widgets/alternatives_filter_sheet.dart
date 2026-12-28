@@ -228,6 +228,8 @@ class _AlternativesFilterSheetState extends State<_AlternativesFilterSheet> {
                         onPressed: _clear,
                         child: Text(
                           'Limpar filtros',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TwoGoTypography.labelLarge.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
