@@ -1,6 +1,7 @@
 import 'entities/itinerary_item_entity.dart';
 import 'entities/trip_accommodation.dart';
 import 'paid_trip_controls.dart';
+import 'place_photo_cache.dart';
 
 /// Full-screen / modal mode for Detalhes.
 enum PlaceDetailsMode {
@@ -159,11 +160,13 @@ class PlaceDetailsViewData {
     String? cuisineOverride,
   }) {
     final category = item?.category ?? ItineraryCategory.touristAttraction;
-    final kind = _resolveKind(item: item, verified: verified, category: category);
+    // Busca Places pode devolver outro ponto. A ficha fica no lugar salvo.
+    final trusted = _verifiedMatchesItem(item, verified) ? verified : null;
+    final kind = _resolveKind(item: item, verified: trusted, category: category);
 
     final photos = <String>[];
     final credits = <PlacePhotoCredit>[];
-    for (final photo in verified?.photos ?? const <PlacePhoto>[]) {
+    for (final photo in trusted?.photos ?? const <PlacePhoto>[]) {
       final uri = photo.photoUri?.trim();
       if (uri != null && uri.isNotEmpty) {
         photos.add(uri);
@@ -171,50 +174,58 @@ class PlaceDetailsViewData {
       }
     }
     if (photos.isEmpty) {
-      final fallback = fallbackImageUrl?.trim();
+      final fallback = (fallbackImageUrl ?? photoUrlForItemSafe(item))?.trim();
       if (fallback != null && fallback.isNotEmpty) photos.add(fallback);
+    }
+    if (credits.isEmpty && photos.isNotEmpty && item != null) {
+      credits.addAll(PlacePhotoCache.instance.creditsFor(item));
     }
 
     final priceDisplay =
-        verified?.priceLevelDisplay ??
-        formatPriceLevelDisplay(verified?.priceLevel);
+        trusted?.priceLevelDisplay ??
+        formatPriceLevelDisplay(trusted?.priceLevel);
 
     final cuisine =
         cuisineOverride ??
-        verified?.cuisineType ??
-        _cuisineFromTypes(verified?.types) ??
-        verified?.primaryTypeDisplayName;
+        trusted?.cuisineType ??
+        _cuisineFromTypes(trusted?.types) ??
+        trusted?.primaryTypeDisplayName;
 
     final ticketStatus = item?.ticketStatus;
     final external = _nonEmpty(item?.externalLink);
-    final website = _nonEmpty(verified?.websiteUri) ?? external;
+    final website = _nonEmpty(trusted?.websiteUri) ?? external;
     final ticketUri = ticketStatus?.toUpperCase() == 'TICKET_REQUIRED'
         ? external ?? website
         : null;
 
     return PlaceDetailsViewData(
       itemId: item?.id,
-      displayName: _nonEmpty(verified?.name) ??
+      displayName: _nonEmpty(trusted?.name) ??
           _nonEmpty(item?.title) ??
           'Lugar',
       description: _nonEmpty(item?.description) ??
-          _nonEmpty(verified?.editorialSummary),
-      rating: verified?.rating,
+          _nonEmpty(trusted?.editorialSummary),
+      rating: trusted?.rating,
       priceLevelDisplay: priceDisplay,
       cuisineTags: cuisine,
-      openingHoursText: verified?.openingHoursText,
-      address: _nonEmpty(verified?.formattedAddress) ??
-          _nonEmpty(item?.location),
-      latitude: verified?.latitude ?? item?.latitude,
-      longitude: verified?.longitude ?? item?.longitude,
+      openingHoursText: trusted?.openingHoursText,
+      address: trusted == null
+          ? _nonEmpty(item?.location)
+          : (_nonEmpty(trusted.formattedAddress) ?? _nonEmpty(item?.location)),
+      latitude: trusted == null
+          ? item?.latitude
+          : (item?.latitude ?? trusted.latitude),
+      longitude: trusted == null
+          ? item?.longitude
+          : (item?.longitude ?? trusted.longitude),
       websiteUri: website,
       ticketUri: ticketUri,
-      mapsUri: _nonEmpty(verified?.googleMapsUri) ??
-          _nonEmpty(item?.googleMapsLink),
+      mapsUri: _nonEmpty(item?.googleMapsLink) ??
+          _nonEmpty(trusted?.googleMapsUri),
       ticketStatus: ticketStatus,
       photoUrls: photos,
       photoCredits: credits,
-      reviews: verified?.reviews ?? const [],
+      reviews: trusted?.reviews ?? const [],
       timeLabel: item?.timeLabel,
       period: item?.period,
       durationMinutes: item?.duration,
@@ -311,7 +322,11 @@ bool _isMealSlot(ItineraryItemEntity item) {
     'lanche',
     'pausa',
   };
-  if (slots.contains(title)) return true;
+  // Aviso do Core fica na descrição. Com esse texto, o horário deixa de ser
+  // só um slot vazio e a ficha mostra o que a viagem trouxe.
+  if (slots.contains(title)) {
+    return item.description == null || item.description!.trim().isEmpty;
+  }
   final period = item.period?.trim().toLowerCase() ?? '';
   if ((period == 'almoço' ||
           period == 'almoco' ||
@@ -441,6 +456,58 @@ class PlacePhotoCredit {
     if (parts.isEmpty) return 'Crédito da foto';
     return 'Foto: ${parts.join(' · ')}';
   }
+}
+
+String? photoUrlForItemSafe(ItineraryItemEntity? item) {
+  if (item == null) return null;
+  return photoUrlForItem(item);
+}
+
+bool _verifiedMatchesItem(
+  ItineraryItemEntity? item,
+  VerifiedPlaceDetails? verified,
+) {
+  if (verified == null) return false;
+  if (item == null) return true;
+  final title = _normalizePlaceName(item.title);
+  final name = _normalizePlaceName(verified.name);
+  if (title == null || name == null) return true;
+  if (title == name) return true;
+  // Título genérico de refeição não herda o nome de outro estabelecimento.
+  if (_isGenericMealTitle(item.title)) return false;
+  if (title.contains(name) || name.contains(title)) return true;
+  return false;
+}
+
+bool _isGenericMealTitle(String? title) {
+  final text = _normalizePlaceName(title);
+  if (text == null) return false;
+  return text == 'cafe da manha' ||
+      text == 'almoco' ||
+      text == 'jantar' ||
+      text == 'lanche' ||
+      text == 'pausa';
+}
+
+String? _normalizePlaceName(String? raw) {
+  final text = raw?.trim().toLowerCase();
+  if (text == null || text.isEmpty) return null;
+  return text
+      .replaceAll('á', 'a')
+      .replaceAll('à', 'a')
+      .replaceAll('ã', 'a')
+      .replaceAll('â', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('ê', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ô', 'o')
+      .replaceAll('õ', 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll('ç', 'c')
+      .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 String? _nonEmpty(String? value) {

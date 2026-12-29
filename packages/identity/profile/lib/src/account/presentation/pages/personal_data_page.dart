@@ -95,9 +95,9 @@ class _PersonalDataPageState extends State<PersonalDataPage> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(24, 25, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 25, 16, 24),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),

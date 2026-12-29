@@ -15,6 +15,7 @@ export 'src/domain/entities/trip_day_entity.dart';
 export 'src/domain/entities/trip_entity.dart';
 export 'src/domain/paid_trip_controls.dart';
 export 'src/domain/place_details_view_data.dart';
+export 'src/domain/place_photo_cache.dart';
 export 'src/domain/repositories/trips_repository.dart';
 export 'src/domain/trip_share_models.dart';
 export 'src/domain/trip_to_planning_preview.dart';

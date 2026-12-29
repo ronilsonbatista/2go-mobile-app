@@ -7,6 +7,7 @@ import 'package:twogo_planning/twogo_planning.dart';
 import '../../domain/entities/itinerary_item_entity.dart';
 import '../../domain/meal_recommendation_filter.dart';
 import '../../domain/paid_trip_controls.dart';
+import '../../domain/place_photo_cache.dart';
 import '../../domain/repositories/trips_repository.dart';
 import '../substitute/substitute_attraction_page.dart';
 import 'alternatives_filter_sheet.dart';
@@ -589,6 +590,7 @@ class _AlternativesSheetState extends State<_AlternativesSheet> {
     setState(() => _pendingTitle = alternative.title);
     try {
       await widget.controls.repository.substituteItem(widget.itemId, body);
+      PlacePhotoCache.instance.forget(widget.itemId);
       if (!mounted) return;
       Navigator.pop(context);
       await widget.controls.reloadTrip();
@@ -998,6 +1000,7 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
     setState(() => _busy = true);
     try {
       await widget.controls.repository.pinMeal(targetId, body);
+      PlacePhotoCache.instance.forget(targetId);
       if (!mounted) return;
       Navigator.pop(context);
       await widget.controls.reloadTrip();

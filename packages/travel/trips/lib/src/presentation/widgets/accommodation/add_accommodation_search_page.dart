@@ -187,7 +187,7 @@ class _AddAccommodationSearchPageState
   }
 
   Future<void> _openConfirm(AccommodationCandidate candidate) async {
-    final saved = await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<AccommodationCandidate>(
       MaterialPageRoute(
         builder: (context) => ConfirmAccommodationPage(
           controls: widget.controls,
@@ -199,8 +199,8 @@ class _AddAccommodationSearchPageState
         ),
       ),
     );
-    if (saved == true && mounted) {
-      Navigator.of(context).pop();
+    if (saved != null && mounted) {
+      Navigator.of(context).pop(saved);
     }
   }
 

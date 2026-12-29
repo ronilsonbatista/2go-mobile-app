@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/entities/itinerary_item_entity.dart';
+import '../../domain/paid_trip_controls.dart';
 import '../../domain/place_details_view_data.dart';
+import '../../domain/place_photo_cache.dart';
 import '../widgets/trip_control_sheets.dart';
 import 'place_details_page.dart';
 import 'place_details_tokens.dart';
@@ -139,6 +141,18 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
               data: data,
               imageProviderBuilder: widget.imageProviderBuilder,
             ),
+            if (data.description != null &&
+                data.description!.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                data.description!,
+                style: TwoGoTypography.bodyMedium.copyWith(
+                  fontSize: 14,
+                  color: PlaceDetailsTokens.muted,
+                  height: 1.45,
+                ),
+              ),
+            ],
             PlacePhotoCreditLine(
               credit: data.photoCredits.isEmpty ? null : data.photoCredits.first,
               onOpenUrl: widget.onOpenUrl,
@@ -250,19 +264,39 @@ class _SheetSummaryCard extends StatelessWidget {
             child: SizedBox(
               width: data.isMealSlot ? 60 : 80,
               height: data.isMealSlot ? 60 : 80,
-              child: meal || thumb == null
-                  ? Container(
-                      color: PlaceDetailsTokens.chipSurface,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        _mealIcon(data),
-                        color: PlaceDetailsTokens.muted,
-                      ),
-                    )
+              child: thumb == null
+                  ? (data.isRestaurantLike
+                        ? Image.asset(
+                            MealTypeAssets.pathFor(
+                              MealTypeAssets.resolve(
+                                category: data.category.name,
+                                title: data.displayName,
+                                period: data.period,
+                              ),
+                            ),
+                            package: MealTypeAssets.package,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            color: PlaceDetailsTokens.chipSurface,
+                            alignment: Alignment.center,
+                            child: Icon(
+                              meal ? _mealIcon(data) : Icons.place_outlined,
+                              color: PlaceDetailsTokens.muted,
+                            ),
+                          ))
                   : Image(
-                      image: imageProviderBuilder != null
-                          ? imageProviderBuilder!(thumb)
-                          : NetworkImage(thumb),
+                      image: ResizeImage.resizeIfNeeded(
+                        ((data.isMealSlot ? 60 : 80) *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .round(),
+                        ((data.isMealSlot ? 60 : 80) *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .round(),
+                        imageProviderBuilder != null
+                            ? imageProviderBuilder!(thumb)
+                            : NetworkImage(thumb),
+                      ),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: PlaceDetailsTokens.chipSurface,
@@ -359,13 +393,20 @@ Future<void> showPlaceDetailsFlow(
   ValueChanged<Uri>? onOpenUrl,
   ImageProvider Function(String url)? imageProviderBuilder,
 }) async {
-  final verified = await controls.repository.getVerifiedDetails(item.id);
-  if (!context.mounted) return;
+  PlacePhotoCache.instance.rememberItem(item);
+  VerifiedPlaceDetails? verified = PlacePhotoCache.instance.verifiedFor(item);
+  if (PlacePhotoCache.instance.needsFetch(item)) {
+    verified = await controls.repository.getVerifiedDetails(item.id);
+    PlacePhotoCache.instance.rememberVerified(item, verified);
+    if (!context.mounted) return;
+  }
 
   final data = PlaceDetailsViewData.merge(
     item: item,
     verified: verified,
     mode: PlaceDetailsMode.edit,
+    fallbackImageUrl: photoUrlForItem(item) ??
+        PlacePhotoCache.instance.fallbackUrl(item),
   );
 
   Future<void> saveDuration(int minutes) async {
@@ -379,6 +420,8 @@ Future<void> showPlaceDetailsFlow(
       item: item,
       verified: verified,
       mode: PlaceDetailsMode.edit,
+      fallbackImageUrl: photoUrlForItem(item) ??
+          PlacePhotoCache.instance.fallbackUrl(item),
     );
     await PlaceDetailsPage.open<void>(
       context,
@@ -418,6 +461,7 @@ Future<void> showPlaceDetailsFlow(
         if (ok != true || !context.mounted) return;
         try {
           await controls.repository.deleteItineraryItem(item.id);
+          PlacePhotoCache.instance.forget(item.id);
           await controls.reloadTrip();
           if (context.mounted) await Navigator.of(context).maybePop();
         } catch (error) {
@@ -486,6 +530,7 @@ Future<void> showPlaceDetailsFlow(
       if (ok != true || !context.mounted) return;
       try {
         await controls.repository.deleteItineraryItem(item.id);
+        PlacePhotoCache.instance.forget(item.id);
         await controls.reloadTrip();
       } catch (error) {
         if (!context.mounted) return;

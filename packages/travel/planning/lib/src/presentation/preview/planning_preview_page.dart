@@ -33,6 +33,17 @@ class PlanningPreviewPage extends StatefulWidget {
   /// Guest Day-1: open existing Adicionar hospedagem flow (preview-only save).
   final VoidCallback? onAddLodging;
 
+  /// Hospedagem já escolhida nesta prévia. A timeline mostra o nome.
+  final String? lodgingTitle;
+  final String? lodgingAddress;
+
+  /// Refeição escolhida nesta prévia, chave `$dayNumber:$order`.
+  final Map<String, PlanningVisibleActivity> mealOverrides;
+
+  /// Completa coordenadas que a prévia ainda não tem, antes de abrir o mapa.
+  final Future<PlanningPreview> Function(PlanningPreview preview)?
+      resolveMapPreview;
+
   /// Guest Day-1: open existing Detalhes for an activity / check-in point.
   final ValueChanged<PlanningVisibleActivity>? onActivityTap;
 
@@ -56,6 +67,10 @@ class PlanningPreviewPage extends StatefulWidget {
     this.coverImageProviderBuilder,
     this.loadCoverCatalog,
     this.onAddLodging,
+    this.lodgingTitle,
+    this.lodgingAddress,
+    this.mealOverrides = const {},
+    this.resolveMapPreview,
     this.onActivityTap,
     this.onMealRecommendationsTap,
     this.onItemMenuTap,
@@ -119,15 +134,24 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     }
   }
 
-  void _openMapForDay(PlanningVisibleDay? day) {
+  Future<void> _openMapForDay(PlanningVisibleDay? day) async {
     if (day == null) return;
     final preview = _bloc.state;
     if (preview is! PlanningPreviewLoadedState) return;
+    var mapped = _previewWithMealOverrides(preview.preview);
+    final resolve = widget.resolveMapPreview;
+    if (resolve != null) {
+      mapped = await resolve(mapped);
+      if (!mounted) return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DayMapPage(
-          destinationName: _destinationName(preview.preview.summary),
-          preview: preview.preview,
+          destinationName: _selectedDestinationName(
+            mapped.summary,
+            dayNumber: day.dayNumber,
+          ),
+          preview: mapped,
           initialDayNumber: day.dayNumber,
           splitDates: transferSplitDates(preview.preview.summary.destinations),
           initialHalf: _selectedHalf,
@@ -145,7 +169,63 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     );
   }
 
-  String _destinationName(PlanningPreviewSummary summary) {
+  PlanningPreview _previewWithMealOverrides(PlanningPreview preview) {
+    if (widget.mealOverrides.isEmpty) return preview;
+    return PlanningPreview(
+      id: preview.id,
+      status: preview.status,
+      summary: preview.summary,
+      policy: preview.policy,
+      visibleDays: [
+        for (final day in preview.visibleDays)
+          PlanningVisibleDay(
+            dayNumber: day.dayNumber,
+            date: day.date,
+            destination: day.destination,
+            title: day.title,
+            description: day.description,
+            activities: [
+              for (final activity in day.activities)
+                widget.mealOverrides['${day.dayNumber}:${activity.order}'] ??
+                    activity,
+            ],
+          ),
+      ],
+      lockedDays: preview.lockedDays,
+      unlockOffer: preview.unlockOffer,
+    );
+  }
+
+  String _selectedDestinationName(
+    PlanningPreviewSummary summary, {
+    int? dayNumber,
+  }) {
+    final state = _bloc.state;
+    final preview = state is PlanningPreviewLoadedState ? state.preview : null;
+    final selected = dayNumber ??
+        (state is PlanningPreviewLoadedState ? state.selectedDayNumber : null);
+    PlanningVisibleDay? day;
+    PlanningLockedDay? locked;
+    if (preview != null && selected != null) {
+      for (final item in preview.visibleDays) {
+        if (item.dayNumber == selected) day = item;
+      }
+      for (final item in preview.lockedDays) {
+        if (item.dayNumber == selected) locked = item;
+      }
+    }
+    return _destinationName(summary, day: day, locked: locked);
+  }
+
+  String _destinationName(
+    PlanningPreviewSummary summary, {
+    PlanningVisibleDay? day,
+    PlanningLockedDay? locked,
+  }) {
+    final fromDay = day?.destination.trim() ?? '';
+    if (fromDay.isNotEmpty) return fromDay;
+    final fromLocked = locked?.destination.trim() ?? '';
+    if (fromLocked.isNotEmpty) return fromLocked;
     if (summary.destinations.isNotEmpty && summary.destinations[0] is Map) {
       return (summary.destinations[0] as Map)['name']?.toString() ??
           'Sua Viagem';
@@ -154,8 +234,9 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   }
 
   Future<void> _resolveHeroCover(PlanningPreviewSummary summary) async {
+    final dayName = _selectedDestinationName(summary);
     final key =
-        '${summary.coverImageUrl}|${summary.destinations}|${summary.totalDays}';
+        '${summary.coverImageUrl}|${summary.destinations}|${summary.totalDays}|$dayName';
     if (_heroResolutionKey == key &&
         (_resolvedHeroImage != null || _resolvedHeroFallback != null)) {
       return;
@@ -172,7 +253,11 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
       }
     }
 
-    final resolution = resolvePreviewCover(summary: summary, catalog: catalog);
+    final resolution = resolvePreviewCover(
+      summary: summary,
+      catalog: catalog,
+      destinationName: dayName,
+    );
     if (!mounted) return;
 
     ImageProvider? primary;
@@ -271,17 +356,22 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     final preview = state.preview;
     final summary = preview.summary;
     final selectedDay = state.selectedDayNumber;
-    final destinationName = _destinationName(summary);
-
     final visibleDayMatch = preview.visibleDays
         .cast<PlanningVisibleDay?>()
         .firstWhere((d) => d?.dayNumber == selectedDay, orElse: () => null);
-
     final lockedDayMatch = preview.lockedDays
         .cast<PlanningLockedDay?>()
         .firstWhere((d) => d?.dayNumber == selectedDay, orElse: () => null);
+    final destinationName = _destinationName(
+      summary,
+      day: visibleDayMatch,
+      locked: lockedDayMatch,
+    );
 
-    final syncCover = resolvePreviewCover(summary: summary);
+    final syncCover = resolvePreviewCover(
+      summary: summary,
+      destinationName: destinationName,
+    );
     final heroImage = _resolvedHeroImage ?? syncCover?.toImageProvider();
     final heroFallback =
         _resolvedHeroFallback ?? syncCover?.toAssetImageProvider();
@@ -329,6 +419,14 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                                 const OpenPaywallEvent(source: 'BANNER'),
                               );
                             },
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Na prévia sem conta, hotel e restaurante escolhidos ficam só nesta tela. Eles entram no roteiro quando ele estiver na sua conta.',
+                            style: TwoGoTypography.bodySmall.copyWith(
+                              color: TwoGoColors.contentSecondary,
+                              height: 1.35,
+                            ),
                           ),
                         ],
                       ),
@@ -411,11 +509,17 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
     ]..sort((a, b) => a.order.compareTo(b.order));
 
     final children = <Widget>[
-      PlanningLodgingTimelineItem(onTap: widget.onAddLodging),
+      PlanningLodgingTimelineItem(
+        onTap: widget.onAddLodging,
+        title: widget.lodgingTitle,
+        subtitle: widget.lodgingAddress,
+      ),
     ];
 
     for (var i = 0; i < activities.length; i++) {
-      final activity = activities[i];
+      final raw = activities[i];
+      final activity =
+          widget.mealOverrides['${day.dayNumber}:${raw.order}'] ?? raw;
       final isLast = i == activities.length - 1;
       children.add(
         PlanningTimelineItem(

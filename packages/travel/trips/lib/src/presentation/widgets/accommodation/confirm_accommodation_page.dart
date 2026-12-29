@@ -148,7 +148,7 @@ class _ConfirmAccommodationPageState extends State<ConfirmAccommodationPage> {
         await widget.controls.reloadTrip();
       }
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(_candidate);
     } catch (error) {
       if (!mounted) return;
       setState(() {

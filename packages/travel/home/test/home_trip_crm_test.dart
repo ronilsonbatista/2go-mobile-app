@@ -275,6 +275,61 @@ void main() {
       expect(snap.tips, hasLength(3));
     });
 
+    test('guest home lists accepted shared trip when home trip is null', () async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path == '/home/trip') {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  data: {
+                    'success': true,
+                    'data': {'trip': null},
+                  },
+                  statusCode: 200,
+                ),
+              );
+              return;
+            }
+            if (options.path == '/users/me/shared-trips') {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  data: [
+                    {
+                      'id': 'trip-guest',
+                      'destination': 'Roma',
+                      'title': 'Roma',
+                      'startDate': '2027-05-10',
+                      'endDate': '2027-05-13',
+                    },
+                  ],
+                  statusCode: 200,
+                ),
+              );
+              return;
+            }
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {'success': true, 'data': <dynamic>[]},
+                statusCode: 200,
+              ),
+            );
+          },
+        ),
+      );
+
+      final snap = await HomeCrmRemote(
+        dio: dio,
+        now: () => DateTime(2026, 12, 29),
+      ).fetch(isAuthenticated: true);
+      expect(snap.trip?.id, 'trip-guest');
+      expect(snap.trip?.destinationNames, ['Roma']);
+    });
+
     test('404 soft-empty for staging before deploy', () async {
       final dio = Dio();
       dio.interceptors.add(

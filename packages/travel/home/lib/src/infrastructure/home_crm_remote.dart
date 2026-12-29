@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../domain/models/home_crm_snapshot.dart';
 import '../domain/models/home_expired_trip.dart';
 import '../domain/models/home_tip.dart';
+import '../domain/models/home_trip_summary.dart';
 import 'home_expired_trips_parser.dart';
 import 'home_tips_parser.dart';
 import 'home_trip_summary_parser.dart';
@@ -44,7 +45,22 @@ class HomeCrmRemote {
       final trip = _tripParser.parseHomeTripResponse(response.data);
       final expired = await _fetchExpiredTrips();
       if (trip == null) {
-        return HomeCrmSnapshot(expiredTrips: expired);
+        final guestTrip = await _fetchSharedGuestTrip();
+        if (guestTrip == null) {
+          return HomeCrmSnapshot(expiredTrips: expired);
+        }
+        var tips = guestTrip.tips;
+        if (tips.isEmpty) {
+          tips = await _fetchTipsForTrip(
+            guestTrip.destinationKeys,
+            guestTrip.destinationNames,
+          );
+        }
+        return HomeCrmSnapshot(
+          trip: guestTrip,
+          tips: tips,
+          expiredTrips: expired,
+        );
       }
 
       var tips = trip.tips;
@@ -64,6 +80,41 @@ class HomeCrmRemote {
       }
       rethrow;
     }
+  }
+
+  /// Quando `GET /home/trip` não traz viagem, a Home do convidado ainda
+  /// lista a viagem aceita em `GET /users/me/shared-trips`.
+  Future<HomeTripSummary?> _fetchSharedGuestTrip() async {
+    try {
+      final response = await _dio.get<dynamic>('/users/me/shared-trips');
+      final trips = _sharedTripMaps(response.data);
+      final now = _now();
+      for (final map in trips) {
+        final parsed = _tripParser.parseTripObject(map);
+        if (parsed == null) continue;
+        final end = parsed.endDate;
+        if (end != null && end.isBefore(DateTime(now.year, now.month, now.day))) {
+          continue;
+        }
+        return parsed;
+      }
+    } catch (_) {
+      // Sem viagem compartilhada, a Home segue o estado vazio.
+    }
+    return null;
+  }
+
+  List<Map<String, dynamic>> _sharedTripMaps(dynamic raw) {
+    dynamic list = raw;
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      list = map['data'] ?? map['items'] ?? map['trips'] ?? raw;
+    }
+    if (list is! List) return const [];
+    return [
+      for (final item in list)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
   }
 
   Future<List<HomeExpiredTrip>> _fetchExpiredTrips() async {

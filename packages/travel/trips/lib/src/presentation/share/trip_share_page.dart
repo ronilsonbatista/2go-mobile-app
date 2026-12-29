@@ -153,13 +153,26 @@ class _TripSharePageState extends State<TripSharePage> {
       context,
       participant: participant,
       onResend: () async {
-        // Core has no dedicated resend — toast matches design after invite.
         if (!mounted) return;
-        TwoGoSnackbar.show(
-          context,
-          message: 'Roteiro enviado!',
-          variant: TwoGoSnackbarVariant.success,
-        );
+        try {
+          await widget.apiClient.resendParticipant(
+            widget.tripId,
+            participant.id,
+          );
+          if (!mounted) return;
+          TwoGoSnackbar.show(
+            context,
+            message: 'Roteiro enviado!',
+            variant: TwoGoSnackbarVariant.success,
+          );
+        } catch (e) {
+          if (!mounted) return;
+          final failure = e is AppFailure
+              ? e
+              : UnknownFailure(message: e.toString(), statusCode: 500);
+          TwoGoErrorFeedback.present(context, failure);
+          rethrow;
+        }
       },
       onExclude: () async {
         try {

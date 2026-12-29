@@ -3,10 +3,11 @@ import 'package:twogo_places/places.dart';
 
 import '../../../domain/entities/trip_entity.dart';
 import '../trip_control_sheets.dart';
+import 'accommodation_candidate.dart';
 import 'add_accommodation_search_page.dart';
 
 /// Opens the Adicionar hospedagem flow (search → details → save).
-Future<void> showAddAccommodationFlow(
+Future<AccommodationCandidate?> showAddAccommodationFlow(
   BuildContext context, {
   required TripControls controls,
   required String tripId,
@@ -23,7 +24,7 @@ Future<void> showAddAccommodationFlow(
     latitude: biasLatitude,
     longitude: biasLongitude,
   );
-  return Navigator.of(context).push<void>(
+  return Navigator.of(context).push<AccommodationCandidate>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (context) => AddAccommodationSearchPage(

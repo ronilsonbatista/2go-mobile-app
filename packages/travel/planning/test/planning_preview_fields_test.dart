@@ -38,6 +38,12 @@ void main() {
     expect(find.textContaining('R\$ 99,90'), findsWidgets);
     expect(find.text('Sáb 25/07'), findsOneWidget);
     expect(find.text('Adicionar hospedagem'), findsOneWidget);
+    expect(
+      find.text(
+        'Na prévia sem conta, hotel e restaurante escolhidos ficam só nesta tela. Eles entram no roteiro quando ele estiver na sua conta.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Café da manhã'), findsOneWidget);
     expect(find.text('Ver recomendações'), findsWidgets);
     expect(find.text('Piazza Venezia'), findsOneWidget);
@@ -124,6 +130,19 @@ void main() {
     expect(fromName?.networkUrl, 'https://cdn.example/roma-by-name.jpg');
 
     final fromThumb = resolvePreviewCover(summary: empty);
+    final parisDay = resolvePreviewCover(
+      summary: const PlanningPreviewSummary(
+        destinations: [
+          {'name': 'Roma', 'coverImage': 'https://cdn.example/roma.jpg'},
+          {'name': 'Paris'},
+        ],
+        totalDays: 4,
+        coverImageUrl: 'https://cdn.example/roma.jpg',
+      ),
+      destinationName: 'Paris',
+    );
+    expect(parisDay?.networkUrl, isNot('https://cdn.example/roma.jpg'));
+    expect(parisDay?.assetPath, contains('paris'));
     expect(fromThumb?.assetPath, contains('roma'));
     expect(fromThumb?.assetPackage, DestinationThumbCatalog.package);
   });
@@ -431,9 +450,12 @@ void main() {
 
     expect(find.text('Foto'), findsOneWidget);
     expect(
-      find.byWidgetPredicate(
-        (widget) => widget is Image && widget.image is MemoryImage,
-      ),
+      find.byWidgetPredicate((widget) {
+        if (widget is! Image) return false;
+        final image = widget.image;
+        if (image is MemoryImage) return true;
+        return image is ResizeImage && image.imageProvider is MemoryImage;
+      }),
       findsOneWidget,
     );
   });

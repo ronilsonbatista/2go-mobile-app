@@ -95,26 +95,40 @@ class _ManualAddressFormState extends State<_ManualAddressForm> {
             controller: _street,
           ),
           const SizedBox(height: 17),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final number = SizedBox(
                 width: 100,
                 child: _ManualField(
                   key: const Key('manual-number'),
                   label: 'Número',
                   controller: _number,
                 ),
-              ),
-              const SizedBox(width: 24),
-              Expanded(
-                child: _ManualField(
-                  key: const Key('manual-neighborhood'),
-                  label: 'Bairro',
-                  controller: _neighborhood,
-                ),
-              ),
-            ],
+              );
+              final neighborhood = _ManualField(
+                key: const Key('manual-neighborhood'),
+                label: 'Bairro',
+                controller: _neighborhood,
+              );
+              if (constraints.maxWidth < 340) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    number,
+                    const SizedBox(height: 17),
+                    neighborhood,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  number,
+                  const SizedBox(width: 24),
+                  Expanded(child: neighborhood),
+                ],
+              );
+            },
           ),
           const SizedBox(height: TwoGoSpacing.lg),
           TwoGoButton(

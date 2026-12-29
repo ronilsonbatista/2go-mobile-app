@@ -86,7 +86,7 @@ void main() {
     expect(preview.visibleDays.last.destination, 'Paris');
   });
 
-  test('saved attraction card keeps Core imageUrl and meal card stays empty', () {
+  test('saved cards keep Core imageUrl when the item already has a photo', () {
     final preview = tripToPlanningPreview(
       TripEntity(
         id: 't-photo',
@@ -113,7 +113,16 @@ void main() {
                 title: 'Tonnarello',
                 category: ItineraryCategory.restaurant,
                 order: 2,
+                providerPlaceId: 'tonnarello-1',
                 imageUrl: 'https://core.example/uploads/place-photos/food.jpg',
+              ),
+              ItineraryItemEntity(
+                id: 'm2',
+                tripDayId: 'd1',
+                title: 'Almoço',
+                category: ItineraryCategory.restaurant,
+                order: 3,
+                imageUrl: 'https://core.example/uploads/place-photos/slot.jpg',
               ),
             ],
           ),
@@ -125,6 +134,10 @@ void main() {
     expect(
       activities.first.imageUrl,
       'https://core.example/uploads/place-photos/colosseo.jpg',
+    );
+    expect(
+      activities[1].imageUrl,
+      'https://core.example/uploads/place-photos/food.jpg',
     );
     expect(activities.last.imageUrl, isNull);
   });

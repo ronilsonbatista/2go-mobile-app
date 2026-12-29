@@ -93,7 +93,7 @@ PlanningVisibleDay _mapDay(
   List<Map<String, dynamic>> destinations,
 ) {
   final items = [...day.items]..sort((a, b) => a.order.compareTo(b.order));
-  final date = day.date?.toUtc().toIso8601String().split('T').first;
+  final date = _calendarDateKey(day.date);
   return PlanningVisibleDay(
     dayNumber: day.dayNumber,
     date: date,
@@ -104,6 +104,14 @@ PlanningVisibleDay _mapDay(
     description: day.description,
     activities: items.map(_mapItem).toList(growable: false),
   );
+}
+
+String? _calendarDateKey(DateTime? date) {
+  if (date == null) return null;
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
 }
 
 PlanningVisibleActivity _mapItem(ItineraryItemEntity item) {
@@ -120,12 +128,33 @@ PlanningVisibleActivity _mapItem(ItineraryItemEntity item) {
     latitude: item.latitude,
     longitude: item.longitude,
     providerPlaceId: item.providerPlaceId,
-    imageUrl: categoryIsFood(item.category) ? null : item.imageUrl,
+    imageUrl: _cardImageUrl(item),
     reservationUrl: item.externalLink,
     ticketUrl: null,
     sourceType: 'TRIP_ITEM',
     sourceId: item.id,
   );
+}
+
+/// Card do roteiro salvo. Refeição genérica sem foto própria fica na arte local.
+String? _cardImageUrl(ItineraryItemEntity item) {
+  final url = item.imageUrl?.trim();
+  if (url == null || url.isEmpty) return null;
+  if (!categoryIsFood(item.category)) return url;
+  final hasPlace = item.providerPlaceId?.trim().isNotEmpty ?? false;
+  if (!hasPlace && _genericMealTitle(item.title)) return null;
+  return url;
+}
+
+bool _genericMealTitle(String title) {
+  final text = title.trim().toLowerCase();
+  return text == 'café da manhã' ||
+      text == 'cafe da manha' ||
+      text == 'almoço' ||
+      text == 'almoco' ||
+      text == 'jantar' ||
+      text == 'lanche' ||
+      text == 'pausa';
 }
 
 String _categoryString(ItineraryCategory category) {

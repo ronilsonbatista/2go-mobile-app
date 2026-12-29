@@ -376,38 +376,11 @@ class AppRouter {
           parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) {
             final journeyId = state.pathParameters['journeyId']!;
-            final interactions = PreviewDay1Interactions(dependencies);
             final bloc = dependencies.createPlanningPreviewBloc();
-            return PlanningPreviewPage(
+            return GuestPlanningPreviewHost(
               journeyId: journeyId,
               bloc: bloc,
-              loadCoverCatalog: interactions.loadCoverCatalog,
-              onAddLodging: () {
-                final current = bloc.state;
-                if (current is! PlanningPreviewLoadedState) return;
-                interactions.openAddLodging(
-                  context,
-                  preview: current.preview,
-                );
-              },
-              onActivityTap: (activity) {
-                interactions.openActivityDetails(
-                  context,
-                  activity: activity,
-                );
-              },
-              onMealRecommendationsTap: (activity) {
-                interactions.openActivityDetails(
-                  context,
-                  activity: activity,
-                );
-              },
-              onItemMenuTap: (activity) {
-                interactions.openActivityDetails(
-                  context,
-                  activity: activity,
-                );
-              },
+              dependencies: dependencies,
               onShare: () {
                 final current = bloc.state;
                 final preview = current is PlanningPreviewLoadedState

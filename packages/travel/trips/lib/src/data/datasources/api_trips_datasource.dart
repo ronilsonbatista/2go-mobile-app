@@ -269,14 +269,81 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
     final verified = data.containsKey('verifiedDetails')
         ? _verifiedFrom(data['verifiedDetails'])
         : null;
-    if (_detailsComplete(verified)) return verified;
+    final knownImage = _text(data['imageUrl']) ?? _imageLink(data['externalLink']);
+    if (_detailsComplete(verified) && _detailsMatchItem(data, verified)) {
+      return knownImage == null ? verified : _withKnownPhoto(verified, knownImage);
+    }
+    // Horário sem estabelecimento: a ficha fica no título salvo e no aviso
+    // da viagem. Não busca outro café para inventar um nome.
+    if (_genericMealWithoutPlace(data)) {
+      final kept = _detailsMatchItem(data, verified) ? verified : null;
+      if (knownImage != null) return _withKnownPhoto(kept, knownImage);
+      return kept;
+    }
     try {
       final resolved = await _resolvePlaceDetails(data);
-      if (resolved != null) return resolved;
+      if (resolved != null) {
+        if (knownImage != null &&
+            (resolved.photos == null || resolved.photos!.isEmpty)) {
+          return _withKnownPhoto(resolved, knownImage);
+        }
+        return resolved;
+      }
     } catch (_) {
       // Keep the itinerary payload when Places lookup is unavailable.
     }
+    if (knownImage != null) return _withKnownPhoto(verified, knownImage);
     return verified;
+  }
+
+  VerifiedPlaceDetails _withKnownPhoto(
+    VerifiedPlaceDetails? verified,
+    String imageUrl,
+  ) {
+    final photos = verified?.photos ?? const <PlacePhoto>[];
+    if (photos.any((photo) => photo.hasUri)) {
+      return verified!;
+    }
+    return VerifiedPlaceDetails(
+      name: verified?.name,
+      formattedAddress: verified?.formattedAddress,
+      rating: verified?.rating,
+      userRatingsTotal: verified?.userRatingsTotal,
+      googleMapsUri: verified?.googleMapsUri,
+      websiteUri: verified?.websiteUri,
+      internationalPhoneNumber: verified?.internationalPhoneNumber,
+      priceLevel: verified?.priceLevel,
+      priceLevelDisplay: verified?.priceLevelDisplay,
+      types: verified?.types,
+      primaryType: verified?.primaryType,
+      primaryTypeDisplayName: verified?.primaryTypeDisplayName,
+      latitude: verified?.latitude,
+      longitude: verified?.longitude,
+      openingHoursText: verified?.openingHoursText,
+      weekdayDescriptions: verified?.weekdayDescriptions,
+      editorialSummary: verified?.editorialSummary,
+      cuisineType: verified?.cuisineType,
+      photos: [PlacePhoto(photoUri: imageUrl)],
+      reviews: verified?.reviews,
+    );
+  }
+
+  String? _imageLink(dynamic value) {
+    final text = _text(value);
+    if (text == null) return null;
+    final lower = text.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+      return null;
+    }
+    if (lower.contains('place-photos') ||
+        lower.contains('/uploads/') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp')) {
+      return text;
+    }
+    return null;
   }
 
   VerifiedPlaceDetails? _verifiedFrom(dynamic raw) {
@@ -302,7 +369,7 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
         _text(item['location']),
       ].whereType<String>().join(', ');
       if (query.isEmpty) return null;
-      placeId = await _searchPlaceId(query);
+      placeId = await _searchPlaceId(query, expectedName: _text(item['title']));
     }
     if (placeId == null || placeId.isEmpty) return null;
     final response = await _dio.get<dynamic>('/places/${_id(placeId)}');
@@ -311,6 +378,7 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
     final details = VerifiedPlaceDetails.fromJson(
       Map<String, dynamic>.from(payload),
     );
+    if (!_detailsMatchItem(item, details)) return null;
     if (!_detailsComplete(details) &&
         details.latitude == null &&
         (details.photos == null || details.photos!.isEmpty)) {
@@ -319,16 +387,76 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
     return details;
   }
 
-  Future<String?> _searchPlaceId(String query) async {
+  Future<String?> _searchPlaceId(String query, {String? expectedName}) async {
     final response = await _dio.get<dynamic>(
       '/places/search',
       queryParameters: {'query': query},
     );
     for (final hit in _searchHits(response.data)) {
       final id = _text(hit['providerPlaceId']);
-      if (id != null) return id;
+      if (id == null) continue;
+      final name = _text(hit['name']) ?? _text(hit['displayName']);
+      if (expectedName != null &&
+          (name == null || !_nameFits(expectedName, name))) {
+        continue;
+      }
+      return id;
     }
     return null;
+  }
+
+  bool _detailsMatchItem(
+    Map<String, dynamic> item,
+    VerifiedPlaceDetails? details,
+  ) {
+    final title = _text(item['title']);
+    final name = details?.name?.trim();
+    if (title == null || name == null || name.isEmpty) return true;
+    if (_isGenericMealTitle(title)) {
+      return _normalizeName(title) == _normalizeName(name);
+    }
+    return _nameFits(title, name);
+  }
+
+  bool _genericMealWithoutPlace(Map<String, dynamic> item) {
+    return _isMealSlotTitle(_text(item['title'])) &&
+        _text(item['providerPlaceId']) == null;
+  }
+
+  bool _isGenericMealTitle(String? title) => _isMealSlotTitle(title);
+
+  bool _isMealSlotTitle(String? title) {
+    final text = _normalizeName(title);
+    return text == 'cafe da manha' ||
+        text == 'almoco' ||
+        text == 'jantar' ||
+        text == 'lanche' ||
+        text == 'pausa';
+  }
+
+  String _normalizeName(String? raw) {
+    return (raw ?? '')
+        .trim()
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('à', 'a')
+        .replaceAll('ã', 'a')
+        .replaceAll('â', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('ê', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ô', 'o')
+        .replaceAll('õ', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ç', 'c');
+  }
+
+  bool _nameFits(String expected, String actual) {
+    final left = expected.trim().toLowerCase();
+    final right = actual.trim().toLowerCase();
+    if (left.isEmpty || right.isEmpty) return false;
+    return left == right || left.contains(right) || right.contains(left);
   }
 
   List<Map<String, dynamic>> _searchHits(dynamic payload) {

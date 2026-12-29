@@ -202,6 +202,107 @@ void main() {
       expect(view.cuisineTags, 'Italiana, Mediterrânea');
     });
 
+    test('ficha usa a URL que o card já mostrou quando o detalhe vem sem foto', () {
+      const item = ItineraryItemEntity(
+        id: 'campo',
+        tripDayId: 'day-1',
+        title: 'Campo de\' Fiori',
+        category: ItineraryCategory.touristAttraction,
+        order: 1,
+        imageUrl: 'https://core.example/uploads/place-photos/campo.jpg',
+      );
+      const verified = VerifiedPlaceDetails(
+        name: 'Campo de\' Fiori',
+        photos: [],
+      );
+
+      final view = PlaceDetailsViewData.merge(
+        item: item,
+        verified: verified,
+        fallbackImageUrl: item.imageUrl,
+      );
+
+      expect(view.photoUrls, [item.imageUrl]);
+      expect(view.photoCredits, isEmpty);
+    });
+
+    test('detalhe de outro lugar não troca nome, endereço nem pino', () {
+      const item = ItineraryItemEntity(
+        id: 'regoli',
+        tripDayId: 'day-1',
+        title: 'Pasticceria Regoli',
+        description: 'Pasticceria em Roma.',
+        category: ItineraryCategory.cafe,
+        location: 'Via dello Statuto, 60',
+        latitude: 41.89,
+        longitude: 12.50,
+        order: 1,
+      );
+      const verified = VerifiedPlaceDetails(
+        name: 'Colosseo',
+        formattedAddress: 'Piazza del Colosseo, 1',
+        editorialSummary: 'Anfiteatro',
+        latitude: 41.8902,
+        longitude: 12.4922,
+      );
+
+      final view = PlaceDetailsViewData.merge(item: item, verified: verified);
+
+      expect(view.displayName, 'Pasticceria Regoli');
+      expect(view.address, 'Via dello Statuto, 60');
+      expect(view.latitude, 41.89);
+      expect(view.description, 'Pasticceria em Roma.');
+    });
+
+    test('ficha guardada some quando o item é trocado ou apagado', () {
+      PlacePhotoCache.instance.clear();
+      addTearDown(PlacePhotoCache.instance.clear);
+      const item = ItineraryItemEntity(
+        id: 'campo',
+        tripDayId: 'day-1',
+        title: 'Campo de\' Fiori',
+        category: ItineraryCategory.touristAttraction,
+        order: 1,
+        providerPlaceId: 'campo-1',
+        imageUrl: 'https://core.example/uploads/place-photos/campo.jpg',
+      );
+      PlacePhotoCache.instance.rememberItem(item);
+      PlacePhotoCache.instance.rememberVerified(
+        item,
+        const VerifiedPlaceDetails(
+          name: 'Campo de\' Fiori',
+          photos: [
+            PlacePhoto(
+              photoUri: 'https://core.example/uploads/place-photos/campo.jpg',
+              licenseName: 'CC BY-SA 4.0',
+            ),
+          ],
+        ),
+      );
+      expect(PlacePhotoCache.instance.verifiedFor(item), isNotNull);
+      expect(
+        PlacePhotoCache.instance.creditsFor(item).single.licenseName,
+        'CC BY-SA 4.0',
+      );
+
+      const swapped = ItineraryItemEntity(
+        id: 'campo',
+        tripDayId: 'day-1',
+        title: 'Panteão',
+        category: ItineraryCategory.touristAttraction,
+        order: 1,
+        providerPlaceId: 'panteao-1',
+        imageUrl: 'https://core.example/uploads/place-photos/panteao.jpg',
+      );
+      PlacePhotoCache.instance.retainTrip([swapped]);
+      expect(PlacePhotoCache.instance.verifiedFor(item), isNull);
+      expect(PlacePhotoCache.instance.fallbackUrl(item), item.imageUrl);
+
+      PlacePhotoCache.instance.rememberItem(item);
+      PlacePhotoCache.instance.forget(item.id);
+      expect(PlacePhotoCache.instance.read(item.id), isNull);
+    });
+
     test('detects meal slot without providerPlaceId', () {
       const item = ItineraryItemEntity(
         id: 'm1',
@@ -221,6 +322,33 @@ void main() {
 
       expect(view.isMealSlot, isTrue);
       expect(view.kind, PlaceDetailsKind.mealSlot);
+    });
+
+    test('aviso do Core no café sem estabelecimento aparece sem trocar o título', () {
+      const notice =
+          'Este horário é um ponto de refeição no mapa. Ainda não há estabelecimento nem descrição gravados.';
+      const item = ItineraryItemEntity(
+        id: 'cafe-1',
+        tripDayId: 'day-1',
+        title: 'Café da manhã',
+        description: notice,
+        category: ItineraryCategory.cafe,
+        order: 0,
+        period: 'Manhã',
+      );
+
+      final view = PlaceDetailsViewData.merge(
+        item: item,
+        verified: const VerifiedPlaceDetails(
+          name: 'Antico Caffè Greco',
+          editorialSummary: 'Café histórico.',
+        ),
+        mode: PlaceDetailsMode.edit,
+      );
+
+      expect(view.isMealSlot, isFalse);
+      expect(view.displayName, 'Café da manhã');
+      expect(view.description, notice);
     });
   });
 

@@ -497,10 +497,12 @@ class DayMapProjection {
       );
       final fits = stops.every((stop) {
         final point = probe.project(stop.latitude!, stop.longitude!);
-        return point.dx > 28 &&
-            point.dx < width - 28 &&
-            point.dy > 28 &&
-            point.dy < height - 28;
+        // O pino tem 34 pt. A margem guarda o círculo inteiro dentro do mapa.
+        const margin = 40.0;
+        return point.dx > margin &&
+            point.dx < width - margin &&
+            point.dy > margin &&
+            point.dy < height - margin;
       });
       if (fits) {
         zoom = candidate;

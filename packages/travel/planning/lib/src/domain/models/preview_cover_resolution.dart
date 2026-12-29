@@ -72,23 +72,43 @@ PreviewCoverResolution? resolvePreviewCover({
   required PlanningPreviewSummary summary,
   List<PreviewCoverCatalogEntry> catalog = const [],
   bool includePayloadUrl = true,
+  String? destinationName,
 }) {
   String? networkUrl;
   String? assetPath;
   String? assetPackage;
 
-  if (includePayloadUrl) {
+  final active = _destinationMap(summary, destinationName);
+  final first = _firstDestinationMap(summary);
+  final activeName = _nonEmpty(destinationName) ??
+      _nonEmpty(active?['name']?.toString()) ??
+      _nonEmpty(active?['city']?.toString());
+  final firstName = _nonEmpty(first?['name']?.toString()) ??
+      _nonEmpty(first?['city']?.toString());
+  final sameCity = activeName == null ||
+      firstName == null ||
+      _normalizeName(activeName) == _normalizeName(firstName);
+
+  if (includePayloadUrl && sameCity) {
     final fromPayload = summary.resolvedCoverImageUrl;
     if (fromPayload != null && fromPayload.isNotEmpty) {
       networkUrl = fromPayload;
     }
   }
 
-  final first = _firstDestinationMap(summary);
+  final dayCover = _nonEmpty(active?['coverImage']?.toString()) ??
+      _nonEmpty(active?['coverImageUrl']?.toString()) ??
+      _nonEmpty(active?['imageUrl']?.toString());
+  if ((networkUrl == null || networkUrl.isEmpty) &&
+      dayCover != null &&
+      dayCover.isNotEmpty) {
+    networkUrl = dayCover;
+  }
+
   final placeId =
-      _nonEmpty(first?['providerPlaceId']?.toString()) ??
-      _nonEmpty(first?['placeId']?.toString());
-  final name = _nonEmpty(first?['name']?.toString());
+      _nonEmpty(active?['providerPlaceId']?.toString()) ??
+      _nonEmpty(active?['placeId']?.toString());
+  final name = activeName ?? _nonEmpty(first?['name']?.toString());
 
   if (catalog.isNotEmpty) {
     final match = _matchCatalog(catalog: catalog, placeId: placeId, name: name);
@@ -176,6 +196,23 @@ Map<dynamic, dynamic>? _firstDestinationMap(PlanningPreviewSummary summary) {
   final first = summary.destinations[0];
   if (first is Map) return first;
   return null;
+}
+
+Map<dynamic, dynamic>? _destinationMap(
+  PlanningPreviewSummary summary,
+  String? destinationName,
+) {
+  final wanted = _normalizeName(destinationName);
+  if (wanted != null) {
+    for (final item in summary.destinations) {
+      if (item is! Map) continue;
+      final name = _normalizeName(
+        item['name']?.toString() ?? item['city']?.toString(),
+      );
+      if (name == wanted) return item;
+    }
+  }
+  return _firstDestinationMap(summary);
 }
 
 String? _nonEmpty(String? value) {

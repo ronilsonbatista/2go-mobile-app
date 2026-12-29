@@ -7,6 +7,8 @@ class PlacePhotoCarousel extends StatefulWidget {
   final double height;
   final ImageProvider Function(String url)? imageProviderBuilder;
   final ValueChanged<int>? onPageChanged;
+  final String? fallbackAsset;
+  final String? fallbackPackage;
 
   const PlacePhotoCarousel({
     super.key,
@@ -14,6 +16,8 @@ class PlacePhotoCarousel extends StatefulWidget {
     this.height = PlaceDetailsTokens.heroHeight,
     this.imageProviderBuilder,
     this.onPageChanged,
+    this.fallbackAsset,
+    this.fallbackPackage,
   });
 
   @override
@@ -27,6 +31,7 @@ class _PlacePhotoCarouselState extends State<PlacePhotoCarousel> {
   Widget build(BuildContext context) {
     final urls = widget.photoUrls;
     if (urls.isEmpty) {
+      final asset = widget.fallbackAsset?.trim();
       return ClipRRect(
         borderRadius: BorderRadius.circular(PlaceDetailsTokens.heroRadius),
         child: Container(
@@ -34,11 +39,19 @@ class _PlacePhotoCarouselState extends State<PlacePhotoCarousel> {
           width: double.infinity,
           color: PlaceDetailsTokens.chipSurface,
           alignment: Alignment.center,
-          child: const Icon(
-            Icons.image_outlined,
-            size: 48,
-            color: PlaceDetailsTokens.muted,
-          ),
+          child: asset != null && asset.isNotEmpty
+              ? Image.asset(
+                  asset,
+                  package: widget.fallbackPackage,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: widget.height,
+                )
+              : const Icon(
+                  Icons.image_outlined,
+                  size: 48,
+                  color: PlaceDetailsTokens.muted,
+                ),
         ),
       );
     }
@@ -62,8 +75,14 @@ class _PlacePhotoCarouselState extends State<PlacePhotoCarousel> {
                 final provider = widget.imageProviderBuilder != null
                     ? widget.imageProviderBuilder!(url)
                     : NetworkImage(url);
+                final dpr = MediaQuery.devicePixelRatioOf(context);
+                final width = MediaQuery.sizeOf(context).width;
                 return Image(
-                  image: provider,
+                  image: ResizeImage.resizeIfNeeded(
+                    (width * dpr).round(),
+                    (widget.height * dpr).round(),
+                    provider,
+                  ),
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
                     color: PlaceDetailsTokens.chipSurface,

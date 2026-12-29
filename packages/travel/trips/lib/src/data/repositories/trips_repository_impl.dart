@@ -2,6 +2,7 @@ import '../../domain/entities/itinerary_item_entity.dart';
 import '../../domain/entities/trip_day_entity.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/paid_trip_controls.dart';
+import '../../domain/place_photo_cache.dart';
 import '../../domain/repositories/trips_repository.dart';
 import '../datasources/trips_remote_datasource.dart';
 
@@ -20,7 +21,11 @@ class TripsRepositoryImpl implements TripsRepository {
   @override
   Future<TripEntity> getTripById(String id) async {
     final dto = await _remoteDataSource.getTripById(id);
-    return dto.toEntity();
+    final trip = dto.toEntity();
+    PlacePhotoCache.instance.retainTrip([
+      for (final day in trip.days) ...day.items,
+    ]);
+    return trip;
   }
 
   @override

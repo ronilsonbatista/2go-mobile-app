@@ -40,5 +40,25 @@ void main() {
     expect(card.selected, isTrue);
     expect(card.rating, 4.9);
     expect(card.priceRange, '\$\$\$');
+    expect(card.imageUrl, 'https://cdn.example/x.jpg');
+  });
+
+  test('MealTimelineCard.fromItineraryItem keeps the saved imageUrl', () {
+    const item = ItineraryItemEntity(
+      id: '1',
+      tripDayId: 'd1',
+      title: 'Tonnarello',
+      category: ItineraryCategory.restaurant,
+      order: 0,
+      providerPlaceId: 'ChIJ',
+      imageUrl: 'https://core.example/uploads/place-photos/food.jpg',
+      externalLink: 'https://tonnarello.example',
+    );
+    final card = MealTimelineCard.fromItineraryItem(item);
+    expect(card.selected, isTrue);
+    expect(
+      card.imageUrl,
+      'https://core.example/uploads/place-photos/food.jpg',
+    );
   });
 }

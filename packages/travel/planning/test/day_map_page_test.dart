@@ -161,6 +161,28 @@ void main() {
     expect(find.text('Sem coordenadas para este dia.'), findsNothing);
   });
 
+  test('day map fit keeps every Rome stop, including the first three', () {
+    const stops = [
+      DayMapStop(title: '1', latitude: 41.9022, longitude: 12.4539),
+      DayMapStop(title: '2', latitude: 41.8955, longitude: 12.4722),
+      DayMapStop(title: '3', latitude: 41.9008, longitude: 12.4833),
+      DayMapStop(title: '4', latitude: 41.8902, longitude: 12.4922),
+      DayMapStop(title: '5', latitude: 41.8986, longitude: 12.4769),
+      DayMapStop(title: '6', latitude: 41.8925, longitude: 12.4853),
+      DayMapStop(title: '7', latitude: 41.9009, longitude: 12.4833),
+      DayMapStop(title: '8', latitude: 41.9065, longitude: 12.4536),
+      DayMapStop(title: '9', latitude: 41.8956, longitude: 12.4823),
+    ];
+    final view = DayMapProjection.fit(stops: stops, width: 402, height: 300);
+    for (final stop in stops) {
+      final point = view.project(stop.latitude!, stop.longitude!);
+      expect(point.dx, greaterThan(40));
+      expect(point.dx, lessThan(402 - 40));
+      expect(point.dy, greaterThan(40));
+      expect(point.dy, lessThan(300 - 40));
+    }
+  });
+
   test('projection keeps the center coordinate in the middle of the canvas', () {
     const view = DayMapProjection(
       centerLat: 41.9,
