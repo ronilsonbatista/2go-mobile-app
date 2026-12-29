@@ -25,6 +25,7 @@ export 'src/components/buttons/twogo_button.dart';
 export 'src/components/buttons/twogo_icon_button.dart';
 export 'src/components/cards/twogo_card.dart';
 export 'src/components/feedback/two_go_inline_feedback.dart';
+export 'src/components/gestures/twogo_swipe_delete.dart';
 export 'src/components/feedback/twogo_error_feedback.dart';
 export 'src/components/feedback/twogo_snackbar.dart';
 export 'src/components/feedback/twogo_status_message.dart';

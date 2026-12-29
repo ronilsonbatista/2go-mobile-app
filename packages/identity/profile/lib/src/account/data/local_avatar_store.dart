@@ -57,12 +57,14 @@ class LocalAvatarStore {
   String save(List<int> bytes, {required String userId}) {
     final file = _writableFile(userId);
     file.writeAsBytesSync(bytes, flush: true);
+    clearRemoved(userId);
     return urlFor(file);
   }
 
   /// Local photo URL for [userId] when that account saved a photo here.
   String? readUrl(String userId) {
     if (userId.trim().isEmpty) return null;
+    if (isRemoved(userId)) return null;
     final name = 'user-${_safeUserId(userId)}.jpg';
     for (final dir in directories()) {
       final file = File('${dir.path}/$name');
@@ -71,6 +73,38 @@ class LocalAvatarStore {
       }
     }
     return null;
+  }
+
+  /// True after this account removed the photo on this device.
+  bool isRemoved(String userId) {
+    if (userId.trim().isEmpty) return false;
+    final name = 'user-${_safeUserId(userId)}.removed';
+    for (final dir in directories()) {
+      if (File('${dir.path}/$name').existsSync()) return true;
+    }
+    return false;
+  }
+
+  /// Drops the on-device photo and remembers the removal for this account.
+  void remove(String userId) {
+    if (userId.trim().isEmpty) return;
+    final safe = _safeUserId(userId);
+    for (final dir in directories()) {
+      final photo = File('${dir.path}/user-$safe.jpg');
+      if (photo.existsSync()) photo.deleteSync();
+      final marker = File('${dir.path}/user-$safe.removed');
+      marker.parent.createSync(recursive: true);
+      marker.writeAsStringSync('1', flush: true);
+    }
+  }
+
+  void clearRemoved(String userId) {
+    if (userId.trim().isEmpty) return;
+    final name = 'user-${_safeUserId(userId)}.removed';
+    for (final dir in directories()) {
+      final marker = File('${dir.path}/$name');
+      if (marker.existsSync()) marker.deleteSync();
+    }
   }
 
   /// `file://` URL whose query changes with the file contents.

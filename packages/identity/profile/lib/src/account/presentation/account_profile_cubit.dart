@@ -16,9 +16,8 @@ class AccountProfileState {
     this.failure,
   });
 
-  factory AccountProfileState.initial() => const AccountProfileState(
-        status: AccountProfileStatus.initial,
-      );
+  factory AccountProfileState.initial() =>
+      const AccountProfileState(status: AccountProfileStatus.initial);
 
   final AccountProfileStatus status;
   final AccountProfile profile;
@@ -52,17 +51,16 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
   AccountProfileCubit({
     required AccountProfileRepository repository,
     this.fallbackEmail,
-  })  : _repository = repository,
-        super(AccountProfileState.initial());
+  }) : _repository = repository,
+       super(AccountProfileState.initial());
 
   final AccountProfileRepository _repository;
   final String? fallbackEmail;
 
   Future<void> load() async {
-    emit(state.copyWith(
-      status: AccountProfileStatus.loading,
-      clearError: true,
-    ));
+    emit(
+      state.copyWith(status: AccountProfileStatus.loading, clearError: true),
+    );
     try {
       final profile = await _repository.fetchMe(fallbackEmail: fallbackEmail);
       emit(
@@ -93,10 +91,7 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
     String? phone,
     String? cpf,
   }) async {
-    emit(state.copyWith(
-      status: AccountProfileStatus.saving,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: AccountProfileStatus.saving, clearError: true));
     try {
       final updated = await _repository.updateMe(
         fullName: displayName.trim(),
@@ -146,11 +141,17 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
 
   /// Optimistic local clear — Core has no delete-avatar endpoint.
   void clearPhotoLocally() {
-    emit(
-      state.copyWith(
-        profile: state.profile.copyWith(clearPhotoUrl: true),
-      ),
-    );
+    emit(state.copyWith(profile: state.profile.copyWith(clearPhotoUrl: true)));
+  }
+
+  /// Removes the photo from this device so a later profile load stays empty.
+  Future<void> removePhoto() async {
+    clearPhotoLocally();
+    try {
+      await _repository.removeAvatar();
+    } catch (_) {
+      // The profile already shows initials. A later load still reads the store.
+    }
   }
 
   Future<bool> uploadAvatarBytes({
@@ -158,10 +159,7 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
     required String filename,
     String? contentType,
   }) async {
-    emit(state.copyWith(
-      status: AccountProfileStatus.saving,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: AccountProfileStatus.saving, clearError: true));
     try {
       final url = await _repository.uploadAvatar(
         bytes: bytes,
@@ -192,8 +190,9 @@ class AccountProfileCubit extends Cubit<AccountProfileState> {
   void removeSavedCard(String cardId) {
     emit(
       state.copyWith(
-        savedCards:
-            state.savedCards.where((c) => c.id != cardId).toList(growable: false),
+        savedCards: state.savedCards
+            .where((c) => c.id != cardId)
+            .toList(growable: false),
       ),
     );
   }

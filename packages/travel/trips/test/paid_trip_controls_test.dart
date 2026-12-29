@@ -221,52 +221,57 @@ void main() {
     );
   });
 
-  test('place details fall back to Places when the item has no gallery', () async {
-    final dio = Dio();
-    dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          final path = options.path;
-          final Object data;
-          if (path == '/itinerary-items/coliseu') {
-            data = {
-              'id': 'coliseu',
-              'title': 'Coliseu',
-              'location': 'Piazza del Colosseo, 1',
-              'providerPlaceId': 'ChIJ-coliseu',
-              'verifiedDetails': null,
-            };
-          } else if (path == '/places/ChIJ-coliseu') {
-            data = {
-              'name': 'Coliseu',
-              'formattedAddress': 'Piazza del Colosseo, 1, Roma',
-              'latitude': 41.8902,
-              'longitude': 12.4922,
-              'websiteUri': 'https://colosseo.example',
-              'photos': [
-                {'photoUri': 'https://lh3.googleusercontent.com/coliseu'},
-              ],
-              'reviews': [
-                {'authorName': 'Ana', 'rating': 5, 'text': 'Imperdível'},
-              ],
-            };
-          } else {
-            data = const <String, dynamic>{};
-          }
-          handler.resolve(
-            Response<dynamic>(requestOptions: options, data: data),
-          );
-        },
-      ),
-    );
+  test(
+    'place details fall back to Places when the item has no gallery',
+    () async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final path = options.path;
+            final Object data;
+            if (path == '/itinerary-items/coliseu') {
+              data = {
+                'id': 'coliseu',
+                'title': 'Coliseu',
+                'location': 'Piazza del Colosseo, 1',
+                'providerPlaceId': 'ChIJ-coliseu',
+                'verifiedDetails': null,
+              };
+            } else if (path == '/places/ChIJ-coliseu') {
+              data = {
+                'name': 'Coliseu',
+                'formattedAddress': 'Piazza del Colosseo, 1, Roma',
+                'latitude': 41.8902,
+                'longitude': 12.4922,
+                'websiteUri': 'https://colosseo.example',
+                'photos': [
+                  {'photoUri': 'https://lh3.googleusercontent.com/coliseu'},
+                ],
+                'reviews': [
+                  {'authorName': 'Ana', 'rating': 5, 'text': 'Imperdível'},
+                ],
+              };
+            } else {
+              data = const <String, dynamic>{};
+            }
+            handler.resolve(
+              Response<dynamic>(requestOptions: options, data: data),
+            );
+          },
+        ),
+      );
 
-    final details = await ApiTripsDataSource(dio).getVerifiedDetails('coliseu');
-    expect(details?.name, 'Coliseu');
-    expect(details?.latitude, 41.8902);
-    expect(details?.photos?.single.photoUri, contains('googleusercontent'));
-    expect(details?.reviews?.single.authorName, 'Ana');
-    expect(details?.websiteUri, 'https://colosseo.example');
-  });
+      final details = await ApiTripsDataSource(
+        dio,
+      ).getVerifiedDetails('coliseu');
+      expect(details?.name, 'Coliseu');
+      expect(details?.latitude, 41.8902);
+      expect(details?.photos?.single.photoUri, contains('googleusercontent'));
+      expect(details?.reviews?.single.authorName, 'Ana');
+      expect(details?.websiteUri, 'https://colosseo.example');
+    },
+  );
 
   testWidgets('paid controls stay off a display-only itinerary', (
     tester,
@@ -686,7 +691,9 @@ void main() {
     expect(find.text('Substituir por'), findsOneWidget);
   });
 
-  testWidgets('dinner recommendations open the restaurant list', (tester) async {
+  testWidgets('dinner recommendations open the restaurant list', (
+    tester,
+  ) async {
     final repository = _ScriptedTripsRepository([
       _trip(
         items: [
@@ -717,37 +724,38 @@ void main() {
     expect(find.text('Duração'), findsNothing);
   });
 
-  testWidgets('café sem estabelecimento mostra o aviso do Core e mantém o título', (
-    tester,
-  ) async {
-    const notice =
-        'Este horário é um ponto de refeição no mapa. Ainda não há estabelecimento nem descrição gravados.';
-    final repository = _ScriptedTripsRepository([
-      _trip(
-        items: [
-          _item(
-            id: 'cafe',
-            title: 'Café da manhã',
-            period: 'Manhã',
-            category: ItineraryCategory.cafe,
-          ),
-        ],
-      ),
-    ]);
-    repository.details = const VerifiedPlaceDetails(
-      name: 'Antico Caffè Greco',
-      editorialSummary: 'Não deve aparecer.',
-    );
-    await _pumpHandoff(tester, repository);
-    await tester.tap(find.text('Café da manhã'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+  testWidgets(
+    'café sem estabelecimento mostra o aviso do Core e mantém o título',
+    (tester) async {
+      const notice =
+          'Este horário é um ponto de refeição no mapa. Ainda não há estabelecimento nem descrição gravados.';
+      final repository = _ScriptedTripsRepository([
+        _trip(
+          items: [
+            _item(
+              id: 'cafe',
+              title: 'Café da manhã',
+              period: 'Manhã',
+              category: ItineraryCategory.cafe,
+            ),
+          ],
+        ),
+      ]);
+      repository.details = const VerifiedPlaceDetails(
+        name: 'Antico Caffè Greco',
+        editorialSummary: 'Não deve aparecer.',
+      );
+      await _pumpHandoff(tester, repository);
+      await tester.tap(find.text('Café da manhã'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text(notice), findsNothing);
-    expect(find.text('Café da manhã'), findsWidgets);
-    expect(find.text('Antico Caffè Greco'), findsNothing);
-    expect(find.text('Mostrar sugestões'), findsOneWidget);
-  });
+      expect(find.text(notice), findsNothing);
+      expect(find.text('Café da manhã'), findsWidgets);
+      expect(find.text('Antico Caffè Greco'), findsNothing);
+      expect(find.text('Mostrar sugestões'), findsOneWidget);
+    },
+  );
 
   testWidgets('café com aviso do Core mostra o texto e não inventa nome', (
     tester,
@@ -788,7 +796,9 @@ void main() {
 
   testWidgets('edit itinerary shows reorder handles', (tester) async {
     final repository = _ScriptedTripsRepository([
-      _trip(items: [_item(id: 'sight', title: 'Panteão')]),
+      _trip(
+        items: [_item(id: 'sight', title: 'Panteão')],
+      ),
     ]);
     await _pumpHandoff(tester, repository);
     expect(find.byKey(const Key('reorder-handle-sight')), findsOneWidget);
@@ -813,6 +823,9 @@ void main() {
         items: [_item(id: 'sight', title: 'Panteão', order: 2)],
       ),
     ]);
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
     await _pumpHandoff(tester, repository);
 
     final mealSwipe = find.byKey(const ValueKey('paid-swipe-delete-lunch'));
@@ -825,8 +838,6 @@ void main() {
       const Duration(milliseconds: 300),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
     expect(find.text('Excluído'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
@@ -838,6 +849,45 @@ void main() {
     expect(find.text('roteiro'), findsOneWidget);
     expect(find.text('Inserir nova'), findsOneWidget);
     expect(find.text('atividade'), findsOneWidget);
+
+    await tester.tap(find.text('Reorganizar'));
+    await tester.pump();
+    expect(find.text('Reorganizar'), findsNothing);
+    expect(find.text('Panteão'), findsOneWidget);
+  });
+
+  testWidgets('short swipe keeps the trash visible until it is tapped', (
+    tester,
+  ) async {
+    final repository = _ScriptedTripsRepository([
+      _trip(
+        items: [_item(id: 'sight', title: 'Panteão')],
+      ),
+      _trip(items: const []),
+    ]);
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    await _pumpHandoff(tester, repository);
+
+    final swipe = find.byKey(const ValueKey('paid-swipe-delete-sight'));
+    await tester.ensureVisible(swipe);
+    await tester.timedDrag(
+      swipe,
+      const Offset(-80, 0),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pump();
+
+    final trash = find.byKey(const Key('paid-swipe-trash-sight'));
+    expect(trash, findsOneWidget);
+    await tester.tap(trash);
+    await tester.pump();
+    expect(find.text('Excluído'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(repository.deleted, ['sight']);
+    expect(find.text('Inserir nova'), findsOneWidget);
   });
 }
 

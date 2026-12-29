@@ -42,7 +42,7 @@ class PlanningPreviewPage extends StatefulWidget {
 
   /// Completa coordenadas que a prévia ainda não tem, antes de abrir o mapa.
   final Future<PlanningPreview> Function(PlanningPreview preview)?
-      resolveMapPreview;
+  resolveMapPreview;
 
   /// Guest Day-1: open existing Detalhes for an activity / check-in point.
   final ValueChanged<PlanningVisibleActivity>? onActivityTap;
@@ -55,6 +55,14 @@ class PlanningPreviewPage extends StatefulWidget {
 
   /// Unlocks Share in the hero header (Edit/PDF stay blocked).
   final VoidCallback? onShare;
+
+  /// Preview-only insert after a deletion. Returns the activity to place
+  /// in the empty slot. Null cancels.
+  final Future<PlanningVisibleActivity?> Function(
+    PlanningVisibleDay day,
+    int order,
+  )?
+  onInsertActivity;
 
   const PlanningPreviewPage({
     super.key,
@@ -75,6 +83,7 @@ class PlanningPreviewPage extends StatefulWidget {
     this.onMealRecommendationsTap,
     this.onItemMenuTap,
     this.onShare,
+    this.onInsertActivity,
   });
 
   @override
@@ -88,6 +97,11 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   ImageProvider? _resolvedHeroFallback;
   String? _heroResolutionKey;
   String? _selectedHalf;
+  final Set<String> _removedKeys = <String>{};
+  final Map<int, List<PlanningVisibleActivity>> _insertedByDay =
+      <int, List<PlanningVisibleActivity>>{};
+  int? _deletedSlotDay;
+  int? _deletedSlotIndex;
 
   @override
   void initState() {
@@ -202,7 +216,8 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
   }) {
     final state = _bloc.state;
     final preview = state is PlanningPreviewLoadedState ? state.preview : null;
-    final selected = dayNumber ??
+    final selected =
+        dayNumber ??
         (state is PlanningPreviewLoadedState ? state.selectedDayNumber : null);
     PlanningVisibleDay? day;
     PlanningLockedDay? locked;
@@ -505,7 +520,10 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
         : null;
     final activities = [
       for (final activity in day.activities)
-        if (activityMatchesHalf(activity, half)) activity,
+        if (activityMatchesHalf(activity, half) &&
+            !_removedKeys.contains(_activityKey(day.dayNumber, activity)))
+          activity,
+      ...?_insertedByDay[day.dayNumber],
     ]..sort((a, b) => a.order.compareTo(b.order));
 
     final children = <Widget>[
@@ -521,37 +539,60 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
       final activity =
           widget.mealOverrides['${day.dayNumber}:${raw.order}'] ?? raw;
       final isLast = i == activities.length - 1;
-      children.add(
-        PlanningTimelineItem(
-          activity: activity,
-          isLast: isLast && activity.isTransport,
-          nodeStyle: activity.isMeal
-              ? PlanningTimelineNodeStyle.solid
-              : PlanningTimelineNodeStyle.solid,
-          onOpenUrl: widget.onOpenUrl,
-          onTap: activity.isTransport
-              ? null
-              : () {
-                  final open = widget.onActivityTap;
-                  if (open != null) {
-                    open(activity);
-                  } else {
-                    // Day-1 stays interactive; paywall only on locked chips / banner.
-                  }
-                },
-          onRecommendationsTap: activity.isMeal
-              ? () {
-                  final open =
-                      widget.onMealRecommendationsTap ?? widget.onActivityTap;
-                  open?.call(activity);
+      if (_deletedSlotDay == day.dayNumber && _deletedSlotIndex == i) {
+        children.add(
+          _PreviewDeletedSlot(
+            onReorder: _closeDeletedSlot,
+            onInsert: () => _insertAtDeletedSlot(day),
+          ),
+        );
+      }
+      Widget card = PlanningTimelineItem(
+        activity: activity,
+        isLast: isLast && activity.isTransport,
+        nodeStyle: activity.isMeal
+            ? PlanningTimelineNodeStyle.solid
+            : PlanningTimelineNodeStyle.solid,
+        onOpenUrl: widget.onOpenUrl,
+        onTap: activity.isTransport
+            ? null
+            : () {
+                final open = widget.onActivityTap;
+                if (open != null) {
+                  open(activity);
+                } else {
+                  // Day-1 stays interactive; paywall only on locked chips / banner.
                 }
-              : null,
-          onMenuTap: () {
-            final open = widget.onItemMenuTap ?? widget.onActivityTap;
-            open?.call(activity);
-          },
-        ),
+              },
+        onRecommendationsTap: activity.isMeal
+            ? () {
+                final open =
+                    widget.onMealRecommendationsTap ?? widget.onActivityTap;
+                open?.call(activity);
+              }
+            : null,
+        onMenuTap: () {
+          final open = widget.onItemMenuTap ?? widget.onActivityTap;
+          open?.call(activity);
+        },
       );
+      if (!activity.isTransport) {
+        final slotIndex = i;
+        card = TwoGoSwipeDelete(
+          keyPrefix: 'preview',
+          itemId: _activityKey(day.dayNumber, activity),
+          onDelete: () async {
+            if (!mounted) return;
+            setState(() {
+              _removedKeys.add(_activityKey(day.dayNumber, activity));
+              _deletedSlotDay = day.dayNumber;
+              _deletedSlotIndex = slotIndex;
+            });
+          },
+          child: card,
+        );
+      }
+      children.add(card);
 
       if (!activity.isTransport && i < activities.length - 1) {
         final next = activities[i + 1];
@@ -564,10 +605,51 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
       }
     }
 
+    if (_deletedSlotDay == day.dayNumber &&
+        _deletedSlotIndex != null &&
+        _deletedSlotIndex! >= activities.length) {
+      children.add(
+        _PreviewDeletedSlot(
+          onReorder: _closeDeletedSlot,
+          onInsert: () => _insertAtDeletedSlot(day),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
     );
+  }
+
+  String _activityKey(int dayNumber, PlanningVisibleActivity activity) {
+    final source = activity.sourceId?.trim();
+    if (source != null && source.isNotEmpty) return source;
+    return '$dayNumber:${activity.order}:${activity.title}';
+  }
+
+  void _closeDeletedSlot() {
+    setState(() {
+      _deletedSlotDay = null;
+      _deletedSlotIndex = null;
+    });
+  }
+
+  Future<void> _insertAtDeletedSlot(PlanningVisibleDay day) async {
+    final insert = widget.onInsertActivity;
+    final order = (_deletedSlotIndex ?? 0) + 1;
+    if (insert == null) {
+      _closeDeletedSlot();
+      return;
+    }
+    final added = await insert(day, order);
+    if (!mounted || added == null) return;
+    setState(() {
+      final list = [...?_insertedByDay[day.dayNumber], added];
+      _insertedByDay[day.dayNumber] = list;
+      _deletedSlotDay = null;
+      _deletedSlotIndex = null;
+    });
   }
 
   Widget _buildLockedDayCard(PlanningLockedDay? lockedDay) {
@@ -842,6 +924,45 @@ class _MapFab extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewDeletedSlot extends StatelessWidget {
+  const _PreviewDeletedSlot({required this.onReorder, required this.onInsert});
+
+  final VoidCallback onReorder;
+  final VoidCallback onInsert;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 36, bottom: 12),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 84),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEBE9E6),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFB7B3AE)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed: onReorder,
+                child: const Text('Reorganizar roteiro'),
+              ),
+            ),
+            Expanded(
+              child: TextButton(
+                onPressed: onInsert,
+                child: const Text('Inserir nova atividade'),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -21,6 +21,7 @@ class ProfileHubPage extends StatefulWidget {
     required this.onCropPhoto,
     this.onHelp,
     this.pickImage,
+    this.onPhotoRemoved,
   });
 
   final VoidCallback onBack;
@@ -30,6 +31,7 @@ class ProfileHubPage extends StatefulWidget {
   final ValueChanged<String> onCropPhoto;
   final VoidCallback? onHelp;
   final ProfilePhotoPick? pickImage;
+  final VoidCallback? onPhotoRemoved;
 
   @override
   State<ProfileHubPage> createState() => _ProfileHubPageState();
@@ -52,7 +54,8 @@ class _ProfileHubPageState extends State<ProfileHubPage> {
 
     switch (action) {
       case PhotoSheetAction.removePhoto:
-        cubit.clearPhotoLocally();
+        await cubit.removePhoto();
+        widget.onPhotoRemoved?.call();
         return;
       case PhotoSheetAction.editCrop:
         final url = cubit.state.profile.photoUrl;
@@ -197,10 +200,10 @@ class _MenuCard extends StatelessWidget {
                       top: Radius.circular(ProfileTokens.menuRadius),
                     )
                   : i == items.length - 1
-                      ? const BorderRadius.vertical(
-                          bottom: Radius.circular(ProfileTokens.menuRadius),
-                        )
-                      : BorderRadius.zero,
+                  ? const BorderRadius.vertical(
+                      bottom: Radius.circular(ProfileTokens.menuRadius),
+                    )
+                  : BorderRadius.zero,
               child: SizedBox(
                 height: ProfileTokens.menuItemHeight,
                 child: Padding(

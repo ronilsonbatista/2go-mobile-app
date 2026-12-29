@@ -120,10 +120,7 @@ class _FailingAvatarRepository implements AccountProfileRepository {
   }
 
   @override
-  Future<AccountProfile> updateMe({
-    required String fullName,
-    String? phone,
-  }) {
+  Future<AccountProfile> updateMe({required String fullName, String? phone}) {
     return Future.error(const NetworkFailure());
   }
 
@@ -135,4 +132,7 @@ class _FailingAvatarRepository implements AccountProfileRepository {
   }) {
     return Future.error(const NetworkFailure());
   }
+
+  @override
+  Future<void> removeAvatar() async {}
 }

@@ -24,15 +24,17 @@ class TripDayDto {
     return TripDayDto(
       id: json['id'] as String? ?? '',
       tripId: json['tripId'] as String? ?? '',
-      dayNumber: json['dayNumber'] as int? ?? 1,
-      date: json['date'] as String?,
+      dayNumber: _readDayNumber(json['dayNumber']),
+      date: json['date']?.toString(),
       title: json['title'] as String?,
       description: json['description'] as String?,
-      items:
-          (json['items'] as List<dynamic>?)
-              ?.map((e) => ItineraryItemDto.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      items: json['items'] is List
+          ? [
+              for (final item in json['items'] as List)
+                if (item is Map)
+                  ItineraryItemDto.fromJson(Map<String, dynamic>.from(item)),
+            ]
+          : const [],
     );
   }
 
@@ -59,4 +61,10 @@ class TripDayDto {
       items: items.map((e) => e.toEntity()).toList(),
     );
   }
+}
+
+int _readDayNumber(dynamic raw) {
+  if (raw is int) return raw;
+  if (raw is num) return raw.toInt();
+  return int.tryParse(raw?.toString() ?? '') ?? 1;
 }

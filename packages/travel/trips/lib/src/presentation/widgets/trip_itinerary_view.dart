@@ -174,11 +174,7 @@ class TripItineraryView extends StatelessWidget {
       );
       return;
     }
-    await showAccommodationSheet(
-      context,
-      controls: c,
-      tripId: trip.id,
-    );
+    await showAccommodationSheet(context, controls: c, tripId: trip.id);
   }
 
   Widget _buildDay(BuildContext context, TripDayEntity day) {
@@ -222,8 +218,10 @@ class TripItineraryView extends StatelessWidget {
                 dayId: day.id,
                 nextOrder: items.isEmpty
                     ? 1
-                    : items.map((i) => i.order).reduce((a, b) => a > b ? a : b) +
-                        1,
+                    : items
+                              .map((i) => i.order)
+                              .reduce((a, b) => a > b ? a : b) +
+                          1,
                 destinationHint: trip.destination,
               ),
             ),
@@ -256,9 +254,9 @@ class TripItineraryView extends StatelessWidget {
   }
 
   void _toast(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _buildAccommodation(BuildContext context, TripAccommodation stay) {
@@ -324,10 +322,7 @@ class TripItineraryView extends StatelessWidget {
     );
   }
 
-  Widget _buildEndOfDayLodging(
-    BuildContext context,
-    TripAccommodation stay,
-  ) {
+  Widget _buildEndOfDayLodging(BuildContext context, TripAccommodation stay) {
     final place = [
       stay.address,
       stay.neighborhood,
@@ -535,7 +530,7 @@ class TripItineraryView extends StatelessWidget {
           if (controls == null)
             card
           else
-            _SwipeDeleteItem(
+            TwoGoSwipeDelete(
               itemId: item.id,
               onDelete: () => _deleteItem(context, item),
               child: card,
@@ -642,14 +637,12 @@ class TripItineraryView extends StatelessWidget {
     return iso.split('T').first;
   }
 }
+
 class _DayEditActions extends StatelessWidget {
   final VoidCallback onReorder;
   final VoidCallback onInsert;
 
-  const _DayEditActions({
-    required this.onReorder,
-    required this.onInsert,
-  });
+  const _DayEditActions({required this.onReorder, required this.onInsert});
 
   @override
   Widget build(BuildContext context) {
@@ -685,80 +678,6 @@ class _DayEditActions extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Swipe left → trash; confirm → DELETE immediately; brief "Excluído" flash.
-class _SwipeDeleteItem extends StatefulWidget {
-  final Widget child;
-  final String itemId;
-  final Future<void> Function() onDelete;
-
-  const _SwipeDeleteItem({
-    required this.child,
-    required this.itemId,
-    required this.onDelete,
-  });
-
-  @override
-  State<_SwipeDeleteItem> createState() => _SwipeDeleteItemState();
-}
-
-class _SwipeDeleteItemState extends State<_SwipeDeleteItem> {
-  var _deletedLabel = false;
-  var _busy = false;
-
-  Future<void> _confirmAndDelete() async {
-    if (_busy) return;
-    setState(() {
-      _deletedLabel = true;
-      _busy = true;
-    });
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    if (!mounted) return;
-    try {
-      await widget.onDelete();
-    } finally {
-      if (mounted) {
-        setState(() {
-          _deletedLabel = false;
-          _busy = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dismissible(
-      key: ValueKey('swipe-delete-${widget.itemId}'),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (_) async {
-        await _confirmAndDelete();
-        return false;
-      },
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        decoration: BoxDecoration(
-          color: _deletedLabel
-              ? const Color(0xFFFFA496)
-              : const Color(0xFFFFDCD6),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: _deletedLabel
-            ? Text(
-                'Excluído',
-                style: TwoGoTypography.titleSmall.copyWith(
-                  color: const Color(0xFF000000),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              )
-            : const Icon(Icons.delete_outline_rounded, color: Color(0xFFC62F1B)),
-      ),
-      child: widget.child,
     );
   }
 }

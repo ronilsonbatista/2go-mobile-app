@@ -135,9 +135,9 @@ class _NewDatesRoutePageState extends State<NewDatesRoutePage> {
       }
     }
     if (match == null) {
-      throw Exception(
-        'O Core não devolveu o identificador do destino ${destination.name}.',
-      );
+      // Reactivation can continue with the destination already saved on the
+      // trip. The places search is only used to fill a missing place id.
+      return destination;
     }
     return destination.copyWith(
       providerPlaceId: match.providerPlaceId,
@@ -150,14 +150,10 @@ class _NewDatesRoutePageState extends State<NewDatesRoutePage> {
   Widget build(BuildContext context) {
     final seed = _seed;
     if (_error != null) {
-      return Scaffold(
-        body: Center(child: Text(_error!)),
-      );
+      return Scaffold(body: Center(child: Text(_error!)));
     }
     if (seed == null) {
-      return const Scaffold(
-        body: Center(child: TwoGoLoadingIndicator()),
-      );
+      return const Scaffold(body: Center(child: TwoGoLoadingIndicator()));
     }
     if (seed.destinations.isEmpty) {
       return const Scaffold(

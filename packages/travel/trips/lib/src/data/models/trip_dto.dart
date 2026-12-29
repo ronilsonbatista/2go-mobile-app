@@ -41,18 +41,20 @@ class TripDto {
 
   factory TripDto.fromJson(Map<String, dynamic> json) {
     return TripDto(
-      id: json['id'] as String? ?? '',
-      userId: json['userId'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      destination: json['destination'] as String? ?? '',
-      coverImage: json['coverImage'] as String?,
-      startDate: json['startDate'] as String?,
-      endDate: json['endDate'] as String?,
-      status: json['status'] as String? ?? 'DRAFT',
-      preferences: json['preferences'] as Map<String, dynamic>?,
-      premiumUnlockedAt: json['premiumUnlockedAt'] as String?,
-      arrivalDateTime: json['arrivalDateTime'] as String?,
-      departureDateTime: json['departureDateTime'] as String?,
+      id: _readText(json['id']) ?? '',
+      userId: _readText(json['userId']) ?? '',
+      title: _readText(json['title']) ?? '',
+      destination: _readText(json['destination']) ?? '',
+      coverImage: _readText(json['coverImage']),
+      startDate: _readText(json['startDate']),
+      endDate: _readText(json['endDate']),
+      status: _readText(json['status']) ?? 'DRAFT',
+      preferences: json['preferences'] is Map
+          ? Map<String, dynamic>.from(json['preferences'] as Map)
+          : null,
+      premiumUnlockedAt: _readText(json['premiumUnlockedAt']),
+      arrivalDateTime: _readText(json['arrivalDateTime']),
+      departureDateTime: _readText(json['departureDateTime']),
       usedSwapsCount: _readCount(json['usedSwapsCount']),
       allowedSwapsCount: _readCount(json['allowedSwapsCount']),
       accommodation: json['accommodation'] is Map
@@ -60,11 +62,13 @@ class TripDto {
               Map<String, dynamic>.from(json['accommodation'] as Map),
             )
           : null,
-      days:
-          (json['days'] as List<dynamic>?)
-              ?.map((e) => TripDayDto.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      days: json['days'] is List
+          ? [
+              for (final day in json['days'] as List)
+                if (day is Map)
+                  TripDayDto.fromJson(Map<String, dynamic>.from(day)),
+            ]
+          : const [],
     );
   }
 
@@ -132,4 +136,10 @@ int? _readCount(dynamic raw) {
   if (raw is int) return raw;
   if (raw is num) return raw.toInt();
   return null;
+}
+
+String? _readText(dynamic raw) {
+  if (raw == null) return null;
+  final text = raw.toString().trim();
+  return text.isEmpty ? null : text;
 }

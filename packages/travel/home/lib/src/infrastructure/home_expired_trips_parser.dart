@@ -1,15 +1,15 @@
 import '../domain/models/home_expired_trip.dart';
 
-/// Maps `GET /trips` into expired paid trips.
+/// Maps `GET /trips` into itineraries whose travel dates are already past.
 ///
-/// A trip is expired when `premiumUnlockedAt` is set and `endDate` is before
-/// the start of [now]'s calendar day. Unpaid drafts stay out. No discount
-/// field exists on this response.
+/// A saved trip expires when its end date is before today. Payment unlock is
+/// not required: a claimed trip with a past date still belongs on this list.
+/// No discount field exists on this response.
 class HomeExpiredTripsParser {
   const HomeExpiredTripsParser();
 
   List<HomeExpiredTrip> parse(dynamic raw, {DateTime? now}) {
-    final today = _dateOnly(now ?? DateTime.now());
+    final today = _today(now ?? DateTime.now());
     final items = _asList(raw);
     final out = <HomeExpiredTrip>[];
     for (final item in items) {
@@ -20,20 +20,18 @@ class HomeExpiredTripsParser {
   }
 
   HomeExpiredTrip? _parseOne(Map<String, dynamic> map, DateTime today) {
-    final id = (map['id'] as String?)?.trim() ?? '';
+    final id = map['id']?.toString().trim() ?? '';
     if (id.isEmpty) return null;
 
-    final unlocked = map['premiumUnlockedAt'];
-    if (unlocked == null || unlocked.toString().trim().isEmpty) return null;
-
-    final end = _parseDate(map['endDate']);
+    final end =
+        _calendarDay(map['endDate']) ?? _calendarDay(map['departureDateTime']);
     if (end == null) return null;
-    if (!_dateOnly(end).isBefore(today)) return null;
+    if (!end.isBefore(today)) return null;
 
-    final destination = (map['destination'] as String?)?.trim() ?? '';
+    final destination = map['destination']?.toString().trim() ?? '';
     if (destination.isEmpty) return null;
 
-    final cover = (map['coverImage'] as String?)?.trim();
+    final cover = map['coverImage']?.toString().trim();
     return HomeExpiredTrip(
       id: id,
       destination: destination,
@@ -45,9 +43,10 @@ class HomeExpiredTripsParser {
   int? _dayCount(Map<String, dynamic> map, DateTime end) {
     final days = map['days'];
     if (days is List && days.isNotEmpty) return days.length;
-    final start = _parseDate(map['startDate']) ?? _parseDate(map['arrivalDateTime']);
+    final start =
+        _calendarDay(map['startDate']) ?? _calendarDay(map['arrivalDateTime']);
     if (start == null) return null;
-    final span = _dateOnly(end).difference(_dateOnly(start)).inDays + 1;
+    final span = end.difference(start).inDays + 1;
     return span > 0 ? span : null;
   }
 
@@ -71,14 +70,25 @@ class HomeExpiredTripsParser {
     return const [];
   }
 
-  DateTime? _parseDate(dynamic raw) {
+  /// UTC midnight is how Core stores a calendar day. Use that date, not the
+  /// previous evening in Brazil.
+  DateTime? _calendarDay(dynamic raw) {
     if (raw == null) return null;
-    if (raw is DateTime) return raw;
-    return DateTime.tryParse(raw.toString());
+    final parsed = raw is DateTime ? raw : DateTime.tryParse(raw.toString());
+    if (parsed == null) return null;
+    final utc = parsed.toUtc();
+    if (utc.hour == 0 &&
+        utc.minute == 0 &&
+        utc.second == 0 &&
+        utc.millisecond == 0) {
+      return DateTime(utc.year, utc.month, utc.day);
+    }
+    final local = parsed.toLocal();
+    return DateTime(local.year, local.month, local.day);
   }
 
-  DateTime _dateOnly(DateTime value) {
-    final local = value.toLocal();
+  DateTime _today(DateTime now) {
+    final local = now.toLocal();
     return DateTime(local.year, local.month, local.day);
   }
 }

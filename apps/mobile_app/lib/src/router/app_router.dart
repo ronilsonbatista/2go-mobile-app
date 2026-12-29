@@ -177,9 +177,7 @@ class AppRouter {
                         Text(
                           'Gerando seu roteiro...',
                           style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              ?.copyWith(fontWeight: FontWeight.bold),
                           textAlign: TextAlign.center,
                         ),
                         const Spacer(flex: 3),
@@ -248,22 +246,13 @@ class AppRouter {
                   );
                 },
                 onActivityTap: (activity) {
-                  interactions.openActivityDetails(
-                    context,
-                    activity: activity,
-                  );
+                  interactions.openActivityDetails(context, activity: activity);
                 },
                 onMealRecommendationsTap: (activity) {
-                  interactions.openActivityDetails(
-                    context,
-                    activity: activity,
-                  );
+                  interactions.openActivityDetails(context, activity: activity);
                 },
                 onItemMenuTap: (activity) {
-                  interactions.openActivityDetails(
-                    context,
-                    activity: activity,
-                  );
+                  interactions.openActivityDetails(context, activity: activity);
                 },
                 onShare: () {
                   context.push(
@@ -548,8 +537,7 @@ class AppRouter {
                         : int.tryParse(dayRaw.trim());
                     final inviteAccepted =
                         state.uri.queryParameters['inviteAccepted'] == '1';
-                    final interactions =
-                        PreviewDay1Interactions(dependencies);
+                    final interactions = PreviewDay1Interactions(dependencies);
                     return TripsPage(
                       tripsRepository: dependencies.tripsRepository,
                       tripId: tripId,
@@ -565,7 +553,8 @@ class AppRouter {
                           'name': trip.destination.isNotEmpty
                               ? trip.destination
                               : trip.title,
-                          if (trip.coverImage != null) 'cover': trip.coverImage!,
+                          if (trip.coverImage != null)
+                            'cover': trip.coverImage!,
                           if (trip.startDate != null)
                             'start': trip.startDate!.toIso8601String(),
                           if (trip.endDate != null)
@@ -606,7 +595,13 @@ class AppRouter {
                   routes: [
                     GoRoute(
                       path: '/app/profile',
-                      builder: (context, state) => const ProfilePage(),
+                      builder: (context, state) => ProfilePage(
+                        onPhotoRemoved: () {
+                          dependencies.homeCubit.applyProfileLocally(
+                            clearPhotoUrl: true,
+                          );
+                        },
+                      ),
                       routes: [
                         GoRoute(
                           path: 'personal-data',
@@ -622,16 +617,15 @@ class AppRouter {
                         ),
                         GoRoute(
                           path: 'saved-cards',
-                          builder: (context, state) => SavedCardsPage(
-                            onBack: () => context.pop(),
-                          ),
+                          builder: (context, state) =>
+                              SavedCardsPage(onBack: () => context.pop()),
                         ),
                         GoRoute(
                           path: 'expired-itineraries',
                           builder: (context, state) =>
                               ExpiredItinerariesRoutePage(
-                            repository: dependencies.tripsRepository,
-                          ),
+                                repository: dependencies.tripsRepository,
+                              ),
                         ),
                         GoRoute(
                           path: 'change-photo',

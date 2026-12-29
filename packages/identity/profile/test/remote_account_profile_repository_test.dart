@@ -14,6 +14,8 @@ void main() {
       'user-usr_3.jpg',
       'user-usr_owner.jpg',
       'user-usr_other.jpg',
+      'user-usr_owner.removed',
+      'user-usr_1.removed',
     };
     for (final file in LocalAvatarStore.candidates()) {
       final name = file.uri.pathSegments.isEmpty
@@ -318,8 +320,9 @@ void main() {
         expect(url.contains('user-usr_owner.jpg'), isTrue);
         expect(url.contains('?v='), isTrue);
         expect(
-          File(Uri(scheme: 'file', path: Uri.parse(url).path).toFilePath())
-              .existsSync(),
+          File(
+            Uri(scheme: 'file', path: Uri.parse(url).path).toFilePath(),
+          ).existsSync(),
           isTrue,
         );
 
