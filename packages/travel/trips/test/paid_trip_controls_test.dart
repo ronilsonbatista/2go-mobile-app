@@ -717,6 +717,75 @@ void main() {
     expect(find.text('Duração'), findsNothing);
   });
 
+  testWidgets('café sem estabelecimento mostra o aviso do Core e mantém o título', (
+    tester,
+  ) async {
+    const notice =
+        'Este horário é um ponto de refeição no mapa. Ainda não há estabelecimento nem descrição gravados.';
+    final repository = _ScriptedTripsRepository([
+      _trip(
+        items: [
+          _item(
+            id: 'cafe',
+            title: 'Café da manhã',
+            period: 'Manhã',
+            category: ItineraryCategory.cafe,
+          ),
+        ],
+      ),
+    ]);
+    repository.details = const VerifiedPlaceDetails(
+      name: 'Antico Caffè Greco',
+      editorialSummary: 'Não deve aparecer.',
+    );
+    await _pumpHandoff(tester, repository);
+    await tester.tap(find.text('Café da manhã'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text(notice), findsNothing);
+    expect(find.text('Café da manhã'), findsWidgets);
+    expect(find.text('Antico Caffè Greco'), findsNothing);
+    expect(find.text('Mostrar sugestões'), findsOneWidget);
+  });
+
+  testWidgets('café com aviso do Core mostra o texto e não inventa nome', (
+    tester,
+  ) async {
+    const notice =
+        'Este horário é um ponto de refeição no mapa. Ainda não há estabelecimento nem descrição gravados.';
+    final repository = _ScriptedTripsRepository([
+      _trip(
+        items: [
+          ItineraryItemEntity(
+            id: 'cafe',
+            tripDayId: 'day-1',
+            title: 'Café da manhã',
+            description: notice,
+            category: ItineraryCategory.cafe,
+            order: 1,
+            period: 'Manhã',
+            timeLabel: '09:00',
+          ),
+        ],
+      ),
+    ]);
+    repository.details = const VerifiedPlaceDetails(
+      name: 'Antico Caffè Greco',
+      editorialSummary: 'Não deve aparecer.',
+    );
+    await _pumpHandoff(tester, repository);
+    await tester.tap(find.text('Café da manhã'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text(notice), findsOneWidget);
+    expect(find.text('Café da manhã'), findsWidgets);
+    expect(find.text('Antico Caffè Greco'), findsNothing);
+    expect(find.text('Não deve aparecer.'), findsNothing);
+    expect(find.text('Mostrar detalhes'), findsOneWidget);
+  });
+
   testWidgets('edit itinerary shows reorder handles', (tester) async {
     final repository = _ScriptedTripsRepository([
       _trip(items: [_item(id: 'sight', title: 'Panteão')]),
@@ -832,11 +901,13 @@ ItineraryItemEntity _item({
   ItineraryCategory category = ItineraryCategory.touristAttraction,
   String? providerPlaceId,
   String? notes,
+  String? description,
 }) {
   return ItineraryItemEntity(
     id: id,
     tripDayId: 'day-1',
     title: title,
+    description: description,
     order: order,
     timeLabel: timeLabel,
     duration: duration,

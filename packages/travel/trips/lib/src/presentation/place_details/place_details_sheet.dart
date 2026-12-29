@@ -141,6 +141,18 @@ class _PlaceDetailsSheetState extends State<PlaceDetailsSheet> {
               data: data,
               imageProviderBuilder: widget.imageProviderBuilder,
             ),
+            if (data.description != null &&
+                data.description!.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                data.description!,
+                style: TwoGoTypography.bodyMedium.copyWith(
+                  fontSize: 14,
+                  color: PlaceDetailsTokens.muted,
+                  height: 1.45,
+                ),
+              ),
+            ],
             PlacePhotoCreditLine(
               credit: data.photoCredits.isEmpty ? null : data.photoCredits.first,
               onOpenUrl: widget.onOpenUrl,

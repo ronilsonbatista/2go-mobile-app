@@ -365,7 +365,9 @@ class PreviewDay1Interactions {
       'lanche',
       'pausa',
     };
-    if (slots.contains(title)) return true;
+    if (slots.contains(title)) {
+      return (activity.description?.trim() ?? '').isEmpty;
+    }
     final desc = activity.description?.trim() ?? '';
     return desc.isEmpty && activity.latitude == null && activity.imageUrl == null;
   }

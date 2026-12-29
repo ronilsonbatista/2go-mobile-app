@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/trip_share_models.dart';
 
 /// Member details sheet: pending vs accepted, resend + exclude.
-class TripShareMemberSheet extends StatelessWidget {
+class TripShareMemberSheet extends StatefulWidget {
   const TripShareMemberSheet({
     super.key,
     required this.participant,
@@ -38,7 +39,33 @@ class TripShareMemberSheet extends StatelessWidget {
   }
 
   @override
+  State<TripShareMemberSheet> createState() => _TripShareMemberSheetState();
+}
+
+class _TripShareMemberSheetState extends State<TripShareMemberSheet> {
+  var _resending = false;
+  String? _resendError;
+
+  Future<void> _resend() async {
+    setState(() {
+      _resending = true;
+      _resendError = null;
+    });
+    try {
+      await widget.onResend();
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _resending = false;
+        _resendError = _shareErrorMessage(error);
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final participant = widget.participant;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,12 +120,19 @@ class TripShareMemberSheet extends StatelessWidget {
         TwoGoButton(
           text: 'Reenviar roteiro',
           variant: TwoGoButtonVariant.secondary,
-          loading: resending,
-          onPressed: () async {
-            await onResend();
-            if (context.mounted) Navigator.of(context).pop();
-          },
+          loading: widget.resending || _resending,
+          onPressed: _resending ? null : _resend,
         ),
+        if (_resendError != null) ...[
+          const SizedBox(height: TwoGoSpacing.md),
+          Text(
+            _resendError!,
+            textAlign: TextAlign.center,
+            style: TwoGoTypography.bodyMedium.copyWith(
+              color: TwoGoColors.error,
+            ),
+          ),
+        ],
         const SizedBox(height: TwoGoSpacing.md),
         TextButton(
           onPressed: () async {
@@ -125,7 +159,7 @@ class TripShareMemberSheet extends StatelessWidget {
               ),
             );
             if (confirmed != true) return;
-            await onExclude();
+            await widget.onExclude();
             if (context.mounted) Navigator.of(context).pop();
           },
           child: Text(
@@ -139,4 +173,13 @@ class TripShareMemberSheet extends StatelessWidget {
       ],
     );
   }
+}
+
+String _shareErrorMessage(Object error) {
+  if (error is AppFailure) {
+    final message = error.message.trim();
+    if (message.isNotEmpty) return message;
+  }
+  final text = error.toString().trim();
+  return text.isEmpty ? 'Não foi possível reenviar o convite.' : text;
 }

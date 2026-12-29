@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_design_system/design_system.dart';
+
+String _coreErrorMessage(Object error) {
+  if (error is AppFailure) {
+    final message = error.message.trim();
+    if (message.isNotEmpty) return message;
+  }
+  final text = error.toString().trim();
+  return text.isEmpty ? 'Não foi possível enviar o convite.' : text;
+}
 
 /// Bottom sheet: Nome + E-mail → Enviar roteiro (Core invite uses email only).
 class TripShareInviteSheet extends StatefulWidget {
@@ -41,6 +51,7 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
   late final TextEditingController _emailController;
   String? _nameError;
   String? _emailError;
+  String? _submitError;
   bool _submitting = false;
 
   @override
@@ -60,10 +71,11 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
   }
 
   void _onChanged() {
-    if (_nameError != null || _emailError != null) {
+    if (_nameError != null || _emailError != null || _submitError != null) {
       setState(() {
         _nameError = null;
         _emailError = null;
+        _submitError = null;
       });
     } else {
       setState(() {});
@@ -95,13 +107,21 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
       return;
     }
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+    });
     try {
       await widget.onSubmit(name: name, email: email);
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
-      // Caller presents TwoGoErrorFeedback; keep sheet open for retry.
-      if (mounted) setState(() => _submitting = false);
+    } catch (error) {
+      // O toast pode ficar atrás do modal. O texto do Core fica no próprio sheet.
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _submitError = _coreErrorMessage(error);
+        });
+      }
     }
   }
 
@@ -132,6 +152,13 @@ class _TripShareInviteSheetState extends State<TripShareInviteSheet> {
             if (_canSubmit) _submit();
           },
         ),
+        if (_submitError != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _submitError!,
+            style: const TextStyle(fontSize: 14, color: Color(0xFFC62F1B)),
+          ),
+        ],
         const SizedBox(height: TwoGoSpacing.lg),
         TwoGoButton(
           text: 'Enviar roteiro',

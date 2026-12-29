@@ -38,6 +38,12 @@ void main() {
     expect(find.textContaining('R\$ 99,90'), findsWidgets);
     expect(find.text('Sáb 25/07'), findsOneWidget);
     expect(find.text('Adicionar hospedagem'), findsOneWidget);
+    expect(
+      find.text(
+        'Na prévia sem conta, hotel e restaurante escolhidos ficam só nesta tela. Eles entram no roteiro quando ele estiver na sua conta.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Café da manhã'), findsOneWidget);
     expect(find.text('Ver recomendações'), findsWidgets);
     expect(find.text('Piazza Venezia'), findsOneWidget);

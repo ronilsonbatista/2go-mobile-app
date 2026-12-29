@@ -5,6 +5,7 @@ import 'package:twogo_design_system/design_system.dart';
 
 import '../../domain/entities/itinerary_item_entity.dart';
 import '../../domain/place_details_view_data.dart';
+import '../../domain/place_photo_cache.dart';
 
 /// Shared meal-slot / selected-restaurant timeline cards (preview + paid).
 class MealTimelineCard extends StatelessWidget {
@@ -53,7 +54,7 @@ class MealTimelineCard extends StatelessWidget {
       timeLabel: item.timeLabel,
       rating: meta?.rating,
       priceRange: meta?.priceRange,
-      imageUrl: item.externalLink,
+      imageUrl: photoUrlForItem(item),
       category: item.category.name,
       period: item.period,
       selected: selected,

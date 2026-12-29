@@ -323,6 +323,33 @@ void main() {
       expect(view.isMealSlot, isTrue);
       expect(view.kind, PlaceDetailsKind.mealSlot);
     });
+
+    test('aviso do Core no café sem estabelecimento aparece sem trocar o título', () {
+      const notice =
+          'Este horário é um ponto de refeição no mapa. Ainda não há estabelecimento nem descrição gravados.';
+      const item = ItineraryItemEntity(
+        id: 'cafe-1',
+        tripDayId: 'day-1',
+        title: 'Café da manhã',
+        description: notice,
+        category: ItineraryCategory.cafe,
+        order: 0,
+        period: 'Manhã',
+      );
+
+      final view = PlaceDetailsViewData.merge(
+        item: item,
+        verified: const VerifiedPlaceDetails(
+          name: 'Antico Caffè Greco',
+          editorialSummary: 'Café histórico.',
+        ),
+        mode: PlaceDetailsMode.edit,
+      );
+
+      expect(view.isMealSlot, isFalse);
+      expect(view.displayName, 'Café da manhã');
+      expect(view.description, notice);
+    });
   });
 
   group('PlaceDetailsViewData.fromAccommodation', () {

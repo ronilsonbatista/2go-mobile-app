@@ -107,6 +107,31 @@ void main() {
       expect(validation.errorFor('email'), TwoGoCoreFieldMessages.invalid);
     });
 
+    test('keeps Core 409 TRIP_CAPACITY_EXCEEDED message', () {
+      final dioError = DioException(
+        requestOptions: RequestOptions(path: '/trips/t1/participants'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/trips/t1/participants'),
+          statusCode: 409,
+          data: {
+            'success': false,
+            'code': 'TRIP_CAPACITY_EXCEEDED',
+            'message':
+                'O roteiro aceita no máximo 8 pessoas, contando o dono e os convidados.',
+            'statusCode': 409,
+          },
+        ),
+      );
+
+      final failure = ErrorMapper.mapDioError(dioError);
+      expect(failure, isA<UnknownFailure>());
+      expect(failure.code, 'TRIP_CAPACITY_EXCEEDED');
+      expect(
+        failure.message,
+        'O roteiro aceita no máximo 8 pessoas, contando o dono e os convidados.',
+      );
+    });
+
     test('maps Nest order Min(1) message into destinations field error', () {
       final dioError = DioException(
         requestOptions: RequestOptions(path: '/planning-sessions/x'),

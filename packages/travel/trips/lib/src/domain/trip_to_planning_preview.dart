@@ -128,12 +128,33 @@ PlanningVisibleActivity _mapItem(ItineraryItemEntity item) {
     latitude: item.latitude,
     longitude: item.longitude,
     providerPlaceId: item.providerPlaceId,
-    imageUrl: categoryIsFood(item.category) ? null : item.imageUrl,
+    imageUrl: _cardImageUrl(item),
     reservationUrl: item.externalLink,
     ticketUrl: null,
     sourceType: 'TRIP_ITEM',
     sourceId: item.id,
   );
+}
+
+/// Card do roteiro salvo. Refeição genérica sem foto própria fica na arte local.
+String? _cardImageUrl(ItineraryItemEntity item) {
+  final url = item.imageUrl?.trim();
+  if (url == null || url.isEmpty) return null;
+  if (!categoryIsFood(item.category)) return url;
+  final hasPlace = item.providerPlaceId?.trim().isNotEmpty ?? false;
+  if (!hasPlace && _genericMealTitle(item.title)) return null;
+  return url;
+}
+
+bool _genericMealTitle(String title) {
+  final text = title.trim().toLowerCase();
+  return text == 'café da manhã' ||
+      text == 'cafe da manha' ||
+      text == 'almoço' ||
+      text == 'almoco' ||
+      text == 'jantar' ||
+      text == 'lanche' ||
+      text == 'pausa';
 }
 
 String _categoryString(ItineraryCategory category) {

@@ -420,6 +420,14 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                               );
                             },
                           ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Na prévia sem conta, hotel e restaurante escolhidos ficam só nesta tela. Eles entram no roteiro quando ele estiver na sua conta.',
+                            style: TwoGoTypography.bodySmall.copyWith(
+                              color: TwoGoColors.contentSecondary,
+                              height: 1.35,
+                            ),
+                          ),
                         ],
                       ),
                     ),

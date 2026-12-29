@@ -322,7 +322,11 @@ bool _isMealSlot(ItineraryItemEntity item) {
     'lanche',
     'pausa',
   };
-  if (slots.contains(title)) return true;
+  // Aviso do Core fica na descrição. Com esse texto, o horário deixa de ser
+  // só um slot vazio e a ficha mostra o que a viagem trouxe.
+  if (slots.contains(title)) {
+    return item.description == null || item.description!.trim().isEmpty;
+  }
   final period = item.period?.trim().toLowerCase() ?? '';
   if ((period == 'almoço' ||
           period == 'almoco' ||
@@ -469,8 +473,20 @@ bool _verifiedMatchesItem(
   final name = _normalizePlaceName(verified.name);
   if (title == null || name == null) return true;
   if (title == name) return true;
+  // Título genérico de refeição não herda o nome de outro estabelecimento.
+  if (_isGenericMealTitle(item.title)) return false;
   if (title.contains(name) || name.contains(title)) return true;
   return false;
+}
+
+bool _isGenericMealTitle(String? title) {
+  final text = _normalizePlaceName(title);
+  if (text == null) return false;
+  return text == 'cafe da manha' ||
+      text == 'almoco' ||
+      text == 'jantar' ||
+      text == 'lanche' ||
+      text == 'pausa';
 }
 
 String? _normalizePlaceName(String? raw) {

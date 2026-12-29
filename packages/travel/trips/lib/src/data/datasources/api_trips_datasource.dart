@@ -273,6 +273,13 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
     if (_detailsComplete(verified) && _detailsMatchItem(data, verified)) {
       return knownImage == null ? verified : _withKnownPhoto(verified, knownImage);
     }
+    // Horário sem estabelecimento: a ficha fica no título salvo e no aviso
+    // da viagem. Não busca outro café para inventar um nome.
+    if (_genericMealWithoutPlace(data)) {
+      final kept = _detailsMatchItem(data, verified) ? verified : null;
+      if (knownImage != null) return _withKnownPhoto(kept, knownImage);
+      return kept;
+    }
     try {
       final resolved = await _resolvePlaceDetails(data);
       if (resolved != null) {
@@ -405,7 +412,44 @@ class ApiTripsDataSource implements TripsRemoteDataSource {
     final title = _text(item['title']);
     final name = details?.name?.trim();
     if (title == null || name == null || name.isEmpty) return true;
+    if (_isGenericMealTitle(title)) {
+      return _normalizeName(title) == _normalizeName(name);
+    }
     return _nameFits(title, name);
+  }
+
+  bool _genericMealWithoutPlace(Map<String, dynamic> item) {
+    return _isMealSlotTitle(_text(item['title'])) &&
+        _text(item['providerPlaceId']) == null;
+  }
+
+  bool _isGenericMealTitle(String? title) => _isMealSlotTitle(title);
+
+  bool _isMealSlotTitle(String? title) {
+    final text = _normalizeName(title);
+    return text == 'cafe da manha' ||
+        text == 'almoco' ||
+        text == 'jantar' ||
+        text == 'lanche' ||
+        text == 'pausa';
+  }
+
+  String _normalizeName(String? raw) {
+    return (raw ?? '')
+        .trim()
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('à', 'a')
+        .replaceAll('ã', 'a')
+        .replaceAll('â', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('ê', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ô', 'o')
+        .replaceAll('õ', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ç', 'c');
   }
 
   bool _nameFits(String expected, String actual) {
