@@ -54,9 +54,7 @@ class _ExpiredItinerariesRoutePageState
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_error != null) {
       return Scaffold(
@@ -78,15 +76,13 @@ List<ExpiredItinerary> expiredItinerariesFromTrips(
   List<TripEntity> trips, {
   required DateTime now,
 }) {
-    final localNow = now.toLocal();
-    final today = DateTime(localNow.year, localNow.month, localNow.day);
+  final localNow = now.toLocal();
+  final today = DateTime(localNow.year, localNow.month, localNow.day);
   final items = <ExpiredItinerary>[];
   for (final trip in trips) {
-    if (trip.premiumUnlockedAt == null) continue;
-    final end = trip.endDate;
+    final end = trip.endDate ?? trip.departureDateTime;
     if (end == null) continue;
-    final localEnd = end.toLocal();
-    final endDay = DateTime(localEnd.year, localEnd.month, localEnd.day);
+    final endDay = _calendarDay(end);
     if (!endDay.isBefore(today)) continue;
     final destination = trip.destination.trim();
     if (destination.isEmpty) continue;
@@ -109,9 +105,20 @@ String? _daysLabel(TripEntity trip, DateTime endDay) {
   }
   final start = trip.startDate ?? trip.arrivalDateTime;
   if (start == null) return null;
-  final localStart = start.toLocal();
-  final startDay = DateTime(localStart.year, localStart.month, localStart.day);
+  final startDay = _calendarDay(start);
   final count = endDay.difference(startDay).inDays + 1;
   if (count <= 0) return null;
   return count == 1 ? '1 dia' : '$count dias';
+}
+
+DateTime _calendarDay(DateTime value) {
+  final utc = value.toUtc();
+  if (utc.hour == 0 &&
+      utc.minute == 0 &&
+      utc.second == 0 &&
+      utc.millisecond == 0) {
+    return DateTime(utc.year, utc.month, utc.day);
+  }
+  final local = value.toLocal();
+  return DateTime(local.year, local.month, local.day);
 }

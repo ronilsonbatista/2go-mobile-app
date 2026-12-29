@@ -356,10 +356,13 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   }
 
   void _showReorderSoon() {
-    final day = findTripDay(widget.trip, _selectedDay);
-    if (day == null || day.items.isEmpty) return;
-    final items = [...day.items]..sort((a, b) => a.order.compareTo(b.order));
-    _moveItem(day, items.first, 1);
+    // Delete already reloads the day with the remaining items compacted.
+    // Closing the slot shows that reorganized timeline.
+    setState(() {
+      _deletedSlotIndex = null;
+      _deletedSlotDayId = null;
+      _deletedSlotOrder = null;
+    });
   }
 
   void _insertAtDeletedSlot(TripDayEntity tripDay) {
@@ -547,9 +550,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     final details = widget.controls?.getPlaceDetails;
     final textSearch = widget.controls?.searchPlaceText;
     final autocomplete = widget.controls?.searchPlaces;
-    final search = textSearch != null
-        ? textSearch.call
-        : autocomplete?.call;
+    final search = textSearch != null ? textSearch.call : autocomplete?.call;
     if (details == null && search == null) return preview;
 
     final days = <PlanningVisibleDay>[];
@@ -595,7 +596,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     required String destination,
     required GetPlaceDetailsUseCase? details,
     required Future<Result<List<PlaceSearchResult>>> Function(String query)?
-        search,
+    search,
   }) async {
     double? latitude;
     double? longitude;
@@ -903,7 +904,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       );
 
       if (item != null && widget.controls != null && !activity.isTransport) {
-        card = _SwipeDeleteItem(
+        card = TwoGoSwipeDelete(
+          keyPrefix: 'paid',
           itemId: item.id,
           onDelete: () => _deleteItem(item, slotIndex: i),
           child: card,
@@ -1446,83 +1448,6 @@ class _DashedSlotBorder extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Swipe left → trash (Excluir.pdf).
-class _SwipeDeleteItem extends StatefulWidget {
-  final Widget child;
-  final String itemId;
-  final Future<void> Function() onDelete;
-
-  const _SwipeDeleteItem({
-    required this.child,
-    required this.itemId,
-    required this.onDelete,
-  });
-
-  @override
-  State<_SwipeDeleteItem> createState() => _SwipeDeleteItemState();
-}
-
-class _SwipeDeleteItemState extends State<_SwipeDeleteItem> {
-  var _deletedLabel = false;
-  var _busy = false;
-
-  Future<void> _confirmAndDelete() async {
-    if (_busy) return;
-    setState(() {
-      _deletedLabel = true;
-      _busy = true;
-    });
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    if (!mounted) return;
-    try {
-      await widget.onDelete();
-    } finally {
-      if (mounted) {
-        setState(() {
-          _deletedLabel = false;
-          _busy = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dismissible(
-      key: ValueKey('paid-swipe-delete-${widget.itemId}'),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (_) async {
-        await _confirmAndDelete();
-        return false;
-      },
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        decoration: BoxDecoration(
-          color: _deletedLabel
-              ? const Color(0xFFFFA496)
-              : const Color(0xFFFFDCD6),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: _deletedLabel
-            ? Text(
-                'Excluído',
-                style: TwoGoTypography.titleSmall.copyWith(
-                  color: const Color(0xFF000000),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              )
-            : const Icon(
-                Icons.delete_outline_rounded,
-                color: Color(0xFFC62F1B),
-              ),
-      ),
-      child: widget.child,
-    );
-  }
-}
-
 bool _placeNameFits(String expected, String? actual) {
   final left = _normalizePlaceToken(expected);
   final right = _normalizePlaceToken(actual);
@@ -1533,5 +1458,8 @@ bool _placeNameFits(String expected, String? actual) {
 String? _normalizePlaceToken(String? raw) {
   final text = raw?.trim().toLowerCase();
   if (text == null || text.isEmpty) return null;
-  return text.replaceAll(RegExp(r'[^a-z0-9\s]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return text
+      .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }

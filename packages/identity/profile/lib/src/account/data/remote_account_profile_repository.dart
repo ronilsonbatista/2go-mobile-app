@@ -34,6 +34,9 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
         response.data,
         fallbackEmail: fallbackEmail,
       );
+      if (_avatarStore.isRemoved(profile.id)) {
+        return profile.copyWith(clearPhotoUrl: true);
+      }
       if (profile.photoUrl == null || profile.photoUrl!.trim().isEmpty) {
         final local = _avatarStore.readUrl(profile.id);
         if (local != null) return profile.copyWith(photoUrl: local);
@@ -87,18 +90,31 @@ class RemoteAccountProfileRepository implements AccountProfileRepository {
       if (url == null || url.isEmpty) {
         throw StateError('Avatar upload response missing url');
       }
+      final userId = await _currentUserId();
+      if (userId != null && userId.isNotEmpty) {
+        _avatarStore.clearRemoved(userId);
+      }
       return url;
     } on DioException catch (e) {
       final status = e.response?.statusCode ?? 0;
-      if (status >= 500) {
-        final userId = await _currentUserId();
-        if (userId == null || userId.isEmpty) {
-          throw ErrorMapper.mapDioError(e);
-        }
-        return _avatarStore.save(bytes, userId: userId);
+      // Keep the photo on this device when Core rejects or cannot store it.
+      // Validation of a bad file stays an error.
+      if (status == 400 || status == 415 || status == 422) {
+        throw ErrorMapper.mapDioError(e);
       }
-      throw ErrorMapper.mapDioError(e);
+      final userId = await _currentUserId();
+      if (userId == null || userId.isEmpty) {
+        throw ErrorMapper.mapDioError(e);
+      }
+      return _avatarStore.save(bytes, userId: userId);
     }
+  }
+
+  @override
+  Future<void> removeAvatar() async {
+    final userId = await _currentUserId();
+    if (userId == null || userId.isEmpty) return;
+    _avatarStore.remove(userId);
   }
 
   Future<String?> _currentUserId() async {

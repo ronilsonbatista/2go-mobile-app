@@ -13,8 +13,8 @@ class PreviewDay1Interactions {
   final AppDependencies dependencies;
 
   Future<List<PreviewCoverCatalogEntry>> loadCoverCatalog() async {
-    final destinations =
-        await dependencies.homeContentRepository.fetchDestinations();
+    final destinations = await dependencies.homeContentRepository
+        .fetchDestinations();
     final fromHome = destinations
         .map(
           (d) => PreviewCoverCatalogEntry(
@@ -306,14 +306,14 @@ class PreviewDay1Interactions {
     final kind = mealSlot
         ? PlaceDetailsKind.mealSlot
         : (activity.isMeal
-            ? PlaceDetailsKind.restaurant
-            : (category == ItineraryCategory.touristAttraction ||
-                    category == ItineraryCategory.museum ||
-                    category == ItineraryCategory.park ||
-                    category == ItineraryCategory.paidActivity ||
-                    category == ItineraryCategory.freeActivity
-                ? PlaceDetailsKind.attraction
-                : PlaceDetailsKind.other));
+              ? PlaceDetailsKind.restaurant
+              : (category == ItineraryCategory.touristAttraction ||
+                        category == ItineraryCategory.museum ||
+                        category == ItineraryCategory.park ||
+                        category == ItineraryCategory.paidActivity ||
+                        category == ItineraryCategory.freeActivity
+                    ? PlaceDetailsKind.attraction
+                    : PlaceDetailsKind.other));
 
     final photos = <String>[];
     final image = activity.imageUrl?.trim();
@@ -369,7 +369,9 @@ class PreviewDay1Interactions {
       return (activity.description?.trim() ?? '').isEmpty;
     }
     final desc = activity.description?.trim() ?? '';
-    return desc.isEmpty && activity.latitude == null && activity.imageUrl == null;
+    return desc.isEmpty &&
+        activity.latitude == null &&
+        activity.imageUrl == null;
   }
 
   static ItineraryCategory _mapCategory(String raw) {
@@ -427,6 +429,43 @@ class PreviewDay1Interactions {
       return (place!.latitude, place.longitude);
     }
     return (null, null);
+  }
+
+  /// Preview has no trip item yet. The chosen place stays on this screen
+  /// until the itinerary is claimed.
+  Future<PlanningVisibleActivity?> insertPreviewActivity(
+    BuildContext context, {
+    required PlanningVisibleDay day,
+    required int order,
+  }) async {
+    final chosen = await showModalBottomSheet<PlaceSearchResult>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return _PreviewInsertSheet(
+          destinationHint: day.destination,
+          search: (query) async {
+            final result = await dependencies.searchPlacesUseCase(query);
+            return result.getOrNull() ?? const <PlaceSearchResult>[];
+          },
+        );
+      },
+    );
+    if (chosen == null) return null;
+    return PlanningVisibleActivity(
+      title: chosen.name,
+      description: chosen.formattedAddress,
+      category: 'TOURIST_ATTRACTION',
+      cost: 0,
+      order: order,
+      location: chosen.formattedAddress,
+      latitude: chosen.latitude,
+      longitude: chosen.longitude,
+      providerPlaceId: chosen.providerPlaceId,
+      imageUrl: chosen.iconUrl,
+      sourceType: 'MANUAL',
+      sourceId: 'preview-insert-$order-${chosen.providerPlaceId}',
+    );
   }
 
   static String? _firstDestinationPlaceId(PlanningPreview preview) {
@@ -527,8 +566,87 @@ class _GuestPlanningPreviewHostState extends State<GuestPlanningPreviewHost> {
       onItemMenuTap: (activity) {
         interactions.openActivityDetails(context, activity: activity);
       },
+      onInsertActivity: (day, order) =>
+          interactions.insertPreviewActivity(context, day: day, order: order),
       onShare: widget.onShare,
       onUnlockRequested: widget.onUnlockRequested,
+    );
+  }
+}
+
+class _PreviewInsertSheet extends StatefulWidget {
+  const _PreviewInsertSheet({required this.search, this.destinationHint});
+
+  final Future<List<PlaceSearchResult>> Function(String query) search;
+  final String? destinationHint;
+
+  @override
+  State<_PreviewInsertSheet> createState() => _PreviewInsertSheetState();
+}
+
+class _PreviewInsertSheetState extends State<_PreviewInsertSheet> {
+  final _controller = TextEditingController();
+  var _loading = false;
+  List<PlaceSearchResult> _results = const [];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run() async {
+    final hint = widget.destinationHint?.trim() ?? '';
+    final query = [
+      _controller.text.trim(),
+      if (hint.isNotEmpty) hint,
+    ].where((part) => part.isNotEmpty).join(' ');
+    if (query.isEmpty) return;
+    setState(() => _loading = true);
+    final results = await widget.search(query);
+    if (!mounted) return;
+    setState(() {
+      _results = results;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              labelText: 'Inserir nova atividade',
+            ),
+            onSubmitted: (_) => _run(),
+          ),
+          const SizedBox(height: 12),
+          if (_loading) const LinearProgressIndicator(),
+          SizedBox(
+            height: 240,
+            child: ListView(
+              children: [
+                for (final place in _results)
+                  ListTile(
+                    title: Text(place.name),
+                    subtitle: place.formattedAddress == null
+                        ? null
+                        : Text(place.formattedAddress!),
+                    onTap: () => Navigator.of(context).pop(place),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

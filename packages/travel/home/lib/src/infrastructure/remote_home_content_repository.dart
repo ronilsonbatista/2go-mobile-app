@@ -67,10 +67,18 @@ class RemoteHomeContentRepository implements HomeContentRepository {
       response.data,
       fallbackDisplayName: fallbackName,
     );
+    final resolvedUserId = _userIdFrom(response.data) ?? userId;
+    if (_avatarRemoved(resolvedUserId)) {
+      return HomeProfile.authenticated(
+        displayName: profile.displayName,
+        photoAssetPath: profile.photoAssetPath,
+        initials: profile.initials,
+      );
+    }
     if (profile.photoUrl != null && profile.photoUrl!.trim().isNotEmpty) {
       return profile;
     }
-    final local = _localAvatarUrl(_userIdFrom(response.data));
+    final local = _localAvatarUrl(resolvedUserId);
     if (local == null) return profile;
     return HomeProfile.authenticated(
       displayName: profile.displayName,
@@ -78,6 +86,22 @@ class RemoteHomeContentRepository implements HomeContentRepository {
       photoAssetPath: profile.photoAssetPath,
       initials: profile.initials,
     );
+  }
+
+  bool _avatarRemoved(String? userId) {
+    if (userId == null || userId.trim().isEmpty) return false;
+    final safe = userId.trim().replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final name = 'user-$safe.removed';
+    final paths = <String>[];
+    final home = Platform.environment['HOME'];
+    if (home != null && home.isNotEmpty) {
+      paths.add('$home/Documents/twogo-avatars/$name');
+    }
+    paths.add('${Directory.systemTemp.path}/twogo-avatars/$name');
+    for (final path in paths) {
+      if (File(path).existsSync()) return true;
+    }
+    return false;
   }
 
   /// Only the photo saved by this account. An unscoped `current.jpg` from a

@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:twogo_design_system/design_system.dart';
 
+import '../../data/local_avatar_store.dart';
 import '../../profile_tokens.dart';
 import '../account_profile_cubit.dart';
 import '../widgets/profile_back_button.dart';
+import '../widgets/profile_image.dart';
 
 /// Crop / Salvar screen for alterar foto.
 ///
@@ -20,7 +22,7 @@ class ChangePhotoPage extends StatefulWidget {
     this.onSaved,
   });
 
-  /// Local file path or http(s) URL.
+  /// Local file path, `file://` URL saved on this device, or http(s) URL.
   final String imagePath;
   final VoidCallback? onBack;
   final VoidCallback? onSaved;
@@ -43,9 +45,24 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
     super.dispose();
   }
 
+  String get _localFilePath {
+    final raw = widget.imagePath.trim();
+    if (raw.startsWith(LocalAvatarStore.urlPrefix)) {
+      final uri = Uri.parse(raw);
+      return Uri(scheme: 'file', path: uri.path).toFilePath();
+    }
+    return raw;
+  }
+
   ImageProvider get _provider {
-    if (_isNetwork) return NetworkImage(widget.imagePath);
-    return FileImage(File(widget.imagePath));
+    final raw = widget.imagePath.trim();
+    if (raw.startsWith('http://') ||
+        raw.startsWith('https://') ||
+        raw.startsWith('file://') ||
+        raw.startsWith('/')) {
+      return profileImageProvider(raw);
+    }
+    return FileImage(File(raw));
   }
 
   Future<void> _save() async {
@@ -63,21 +80,21 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
 
       final cubit = context.read<AccountProfileCubit>();
       final navigator = Navigator.of(context);
-      final file = File(widget.imagePath);
+      final file = File(_localFilePath);
       final bytes = await file.readAsBytes();
-      final name = widget.imagePath.split('/').last;
+      final name = _localFilePath.split('/').last;
       final lower = name.toLowerCase();
       final contentType = lower.endsWith('.png')
           ? 'image/png'
           : lower.endsWith('.webp')
-              ? 'image/webp'
-              : 'image/jpeg';
+          ? 'image/webp'
+          : 'image/jpeg';
 
       final ok = await cubit.uploadAvatarBytes(
-            bytes: bytes,
-            filename: name.isEmpty ? 'avatar.jpg' : name,
-            contentType: contentType,
-          );
+        bytes: bytes,
+        filename: name.isEmpty ? 'avatar.jpg' : name,
+        contentType: contentType,
+      );
 
       if (!mounted) return;
       if (ok) {
@@ -116,10 +133,7 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: TwoGoColors.backgroundPrimary,
-      appBar: profileAppBar(
-        title: 'Alterar foto',
-        onBack: widget.onBack,
-      ),
+      appBar: profileAppBar(title: 'Alterar foto', onBack: widget.onBack),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -152,9 +166,7 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
                         ),
                       ),
                       const IgnorePointer(
-                        child: CustomPaint(
-                          painter: _DashedCircleCropPainter(),
-                        ),
+                        child: CustomPaint(painter: _DashedCircleCropPainter()),
                       ),
                     ],
                   ),
@@ -171,8 +183,7 @@ class _ChangePhotoPageState extends State<ChangePhotoPage> {
               TextButton(
                 onPressed: _saving
                     ? null
-                    : (widget.onBack ??
-                        () => Navigator.of(context).maybePop()),
+                    : (widget.onBack ?? () => Navigator.of(context).maybePop()),
                 child: Text(
                   'Cancelar',
                   style: TwoGoTypography.titleMedium.copyWith(

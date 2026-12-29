@@ -70,6 +70,77 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+    'preview swipe reveals trash, deletes, and opens the empty slot',
+    (tester) async {
+      final repository = _PreviewRepository();
+      final bloc = PlanningPreviewBloc(
+        getPreviewUseCase: GetPlanningPreviewUseCase(repository),
+      );
+      addTearDown(bloc.close);
+
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlanningPreviewPage(
+            journeyId: 'journey-1',
+            bloc: bloc,
+            now: () => DateTime(2026, 7, 1, 12, 0),
+            onInsertActivity: (day, order) async {
+              return PlanningVisibleActivity(
+                title: 'Fontana di Trevi',
+                category: 'TOURIST_ATTRACTION',
+                cost: 0,
+                order: order,
+                sourceType: 'MANUAL',
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final swipe = find.byKey(
+        const ValueKey('preview-swipe-delete-1:2:Piazza Venezia'),
+      );
+      expect(swipe, findsOneWidget);
+      await tester.ensureVisible(swipe);
+      await tester.timedDrag(
+        swipe,
+        const Offset(-80, 0),
+        const Duration(milliseconds: 300),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const Key('preview-swipe-trash-1:2:Piazza Venezia')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const Key('preview-swipe-trash-1:2:Piazza Venezia')),
+      );
+      await tester.pump();
+      expect(find.text('Excluído'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+
+      expect(find.text('Piazza Venezia'), findsNothing);
+      expect(find.text('Reorganizar roteiro'), findsOneWidget);
+      expect(find.text('Inserir nova atividade'), findsOneWidget);
+
+      await tester.tap(find.text('Inserir nova atividade'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Fontana di Trevi'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   test('resolvedCoverImageUrl prefers summary then destination coverImage', () {
     const withSummary = PlanningPreviewSummary(
       destinations: [
@@ -78,7 +149,10 @@ void main() {
       totalDays: 3,
       coverImageUrl: 'https://cdn.example/summary.jpg',
     );
-    expect(withSummary.resolvedCoverImageUrl, 'https://cdn.example/summary.jpg');
+    expect(
+      withSummary.resolvedCoverImageUrl,
+      'https://cdn.example/summary.jpg',
+    );
 
     const destOnly = PlanningPreviewSummary(
       destinations: [
@@ -147,28 +221,30 @@ void main() {
     expect(fromThumb?.assetPackage, DestinationThumbCatalog.package);
   });
 
-  test('resolvePreviewCover keeps Lisboa thumb when Core cover URL is present',
-      () {
-    const withBrokenCore = PlanningPreviewSummary(
-      destinations: [
-        {'name': 'Lisboa'},
-      ],
-      totalDays: 4,
-      coverImageUrl: 'https://cdn.example/broken-lisboa.jpg',
-    );
+  test(
+    'resolvePreviewCover keeps Lisboa thumb when Core cover URL is present',
+    () {
+      const withBrokenCore = PlanningPreviewSummary(
+        destinations: [
+          {'name': 'Lisboa'},
+        ],
+        totalDays: 4,
+        coverImageUrl: 'https://cdn.example/broken-lisboa.jpg',
+      );
 
-    final resolution = resolvePreviewCover(summary: withBrokenCore);
-    expect(resolution?.networkUrl, 'https://cdn.example/broken-lisboa.jpg');
-    expect(resolution?.assetPath, contains('lisboa'));
-    expect(resolution?.assetPackage, DestinationThumbCatalog.package);
+      final resolution = resolvePreviewCover(summary: withBrokenCore);
+      expect(resolution?.networkUrl, 'https://cdn.example/broken-lisboa.jpg');
+      expect(resolution?.assetPath, contains('lisboa'));
+      expect(resolution?.assetPackage, DestinationThumbCatalog.package);
 
-    final withoutPayload = resolvePreviewCover(
-      summary: withBrokenCore,
-      includePayloadUrl: false,
-    );
-    expect(withoutPayload?.networkUrl, isNull);
-    expect(withoutPayload?.assetPath, contains('lisboa'));
-  });
+      final withoutPayload = resolvePreviewCover(
+        summary: withBrokenCore,
+        includePayloadUrl: false,
+      );
+      expect(withoutPayload?.networkUrl, isNull);
+      expect(withoutPayload?.assetPath, contains('lisboa'));
+    },
+  );
 
   testWidgets('Adicionar hospedagem and activity taps call callbacks', (
     tester,
@@ -214,56 +290,17 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets(
-    'Ver recomendações and item menu unlock Day-1 without paywall',
-    (tester) async {
-      final mealRecs = <String>[];
-      final menus = <String>[];
-      final bloc = PlanningPreviewBloc(
-        getPreviewUseCase: GetPlanningPreviewUseCase(_PreviewRepository()),
-      );
-      addTearDown(bloc.close);
-
-      tester.view.physicalSize = const Size(390, 1400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PlanningPreviewPage(
-            journeyId: 'journey-1',
-            bloc: bloc,
-            now: () => DateTime(2026, 7, 1, 12, 0),
-            onMealRecommendationsTap: (a) => mealRecs.add(a.title),
-            onItemMenuTap: (a) => menus.add(a.title),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-
-      await tester.tap(find.text('Ver recomendações').first);
-      await tester.pump();
-      expect(mealRecs, isNotEmpty);
-      expect(find.text('Aproveitar'), findsNothing);
-
-      await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
-      await tester.pump();
-      expect(menus, isNotEmpty);
-      expect(find.text('Aproveitar'), findsNothing);
-
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
-
-  testWidgets('header edit/pdf stay non-interactive; share blocked without onShare',
-      (tester) async {
+  testWidgets('Ver recomendações and item menu unlock Day-1 without paywall', (
+    tester,
+  ) async {
+    final mealRecs = <String>[];
+    final menus = <String>[];
     final bloc = PlanningPreviewBloc(
       getPreviewUseCase: GetPlanningPreviewUseCase(_PreviewRepository()),
     );
     addTearDown(bloc.close);
 
-    tester.view.physicalSize = const Size(390, 900);
+    tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -273,23 +310,63 @@ void main() {
           journeyId: 'journey-1',
           bloc: bloc,
           now: () => DateTime(2026, 7, 1, 12, 0),
+          onMealRecommendationsTap: (a) => mealRecs.add(a.title),
+          onItemMenuTap: (a) => menus.add(a.title),
         ),
       ),
     );
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.text('Ver recomendações').first);
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
-    await tester.pump();
-    await tester.tap(find.byIcon(Icons.ios_share_rounded));
-    await tester.pump();
+    expect(mealRecs, isNotEmpty);
+    expect(find.text('Aproveitar'), findsNothing);
 
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await tester.pump();
+    expect(menus, isNotEmpty);
     expect(find.text('Aproveitar'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'header edit/pdf stay non-interactive; share blocked without onShare',
+    (tester) async {
+      final bloc = PlanningPreviewBloc(
+        getPreviewUseCase: GetPlanningPreviewUseCase(_PreviewRepository()),
+      );
+      addTearDown(bloc.close);
+
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlanningPreviewPage(
+            journeyId: 'journey-1',
+            bloc: bloc,
+            now: () => DateTime(2026, 7, 1, 12, 0),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.ios_share_rounded));
+      await tester.pump();
+
+      expect(find.text('Aproveitar'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('header share calls onShare when unlocked', (tester) async {
     final bloc = PlanningPreviewBloc(
@@ -363,12 +440,10 @@ void main() {
     expect(countdown, findsOneWidget);
 
     var foundDigit = false;
-    for (final element in find
-        .descendant(
-          of: countdown,
-          matching: find.byType(Container),
-        )
-        .evaluate()) {
+    for (final element
+        in find
+            .descendant(of: countdown, matching: find.byType(Container))
+            .evaluate()) {
       final size = element.size;
       if (size != null &&
           (size.width - 24).abs() < 0.5 &&
@@ -418,12 +493,73 @@ void main() {
 
   testWidgets('activity image uses the parsed imageUrl', (tester) async {
     const pngBytes = <int>[
-      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
-      0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-      0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
-      0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
-      0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
-      0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+      0x00,
+      0x00,
+      0x00,
+      0x0D,
+      0x49,
+      0x48,
+      0x44,
+      0x52,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x08,
+      0x06,
+      0x00,
+      0x00,
+      0x00,
+      0x1F,
+      0x15,
+      0xC4,
+      0x89,
+      0x00,
+      0x00,
+      0x00,
+      0x0A,
+      0x49,
+      0x44,
+      0x41,
+      0x54,
+      0x78,
+      0x9C,
+      0x63,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x05,
+      0x00,
+      0x01,
+      0x0D,
+      0x0A,
+      0x2D,
+      0xB4,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x49,
+      0x45,
+      0x4E,
+      0x44,
+      0xAE,
+      0x42,
+      0x60,
+      0x82,
     ];
     await tester.pumpWidget(
       MaterialApp(
@@ -545,8 +681,7 @@ class _PreviewRepository implements PlanningRepository {
   Future<Result<CreatedGuestJourneyResult>> createJourney({
     int? answersVersion,
     int? initialStep,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Result<GuestJourney>> finalizeJourney(String journeyId) =>
@@ -555,8 +690,7 @@ class _PreviewRepository implements PlanningRepository {
   @override
   Future<Result<PlanningGenerationStatus>> getGenerationStatus(
     String journeyId,
-  ) =>
-      throw UnimplementedError();
+  ) => throw UnimplementedError();
 
   @override
   Future<Result<GuestJourney>> getJourney(String journeyId) =>
@@ -576,6 +710,5 @@ class _PreviewRepository implements PlanningRepository {
     PlanningActivityWindow? activityWindow,
     String? budgetLevel,
     String? travelStyle,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 }

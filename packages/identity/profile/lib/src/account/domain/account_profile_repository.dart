@@ -7,10 +7,7 @@ abstract class AccountProfileRepository {
   Future<AccountProfile> fetchMe({String? fallbackEmail});
 
   /// Core `PATCH /users/me`.
-  Future<AccountProfile> updateMe({
-    required String fullName,
-    String? phone,
-  });
+  Future<AccountProfile> updateMe({required String fullName, String? phone});
 
   /// Core `POST /media/upload/avatar` (multipart field `file`).
   Future<String> uploadAvatar({
@@ -18,12 +15,15 @@ abstract class AccountProfileRepository {
     required String filename,
     String? contentType,
   });
+
+  /// Clears the photo kept for this account on the device.
+  Future<void> removeAvatar();
 }
 
 /// No-op local repository used when Dio is unavailable (tests / guest).
 class LocalAccountProfileRepository implements AccountProfileRepository {
   LocalAccountProfileRepository({AccountProfile? seed})
-      : _profile = seed ?? AccountProfile.guest();
+    : _profile = seed ?? AccountProfile.guest();
 
   AccountProfile _profile;
 
@@ -63,6 +63,11 @@ class LocalAccountProfileRepository implements AccountProfileRepository {
     final url = 'local://avatar/$filename';
     _profile = _profile.copyWith(photoUrl: url);
     return url;
+  }
+
+  @override
+  Future<void> removeAvatar() async {
+    _profile = _profile.copyWith(clearPhotoUrl: true);
   }
 
   void seed(AccountProfile profile) => _profile = profile;
