@@ -474,7 +474,9 @@ void main() {
   testWidgets('Detalhes opens sheet then full page with verified fields', (
     tester,
   ) async {
-    final repository = _ScriptedTripsRepository([_trip()]);
+    final repository = _ScriptedTripsRepository([
+      _trip(items: [_item(title: 'Castelo de São Jorge')]),
+    ]);
     repository.details = const VerifiedPlaceDetails(
       name: 'Castelo de São Jorge',
       rating: 4.6,
@@ -682,6 +684,45 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Substituir por'), findsOneWidget);
+  });
+
+  testWidgets('dinner recommendations open the restaurant list', (tester) async {
+    final repository = _ScriptedTripsRepository([
+      _trip(
+        items: [
+          _item(
+            id: 'dinner',
+            title: 'Jantar',
+            period: 'Jantar',
+            category: ItineraryCategory.restaurant,
+          ),
+        ],
+      ),
+    ]);
+    repository.meals = MealRecommendationsResult(
+      destination: 'Roma',
+      period: 'Jantar',
+      recommendations: [
+        MealRecommendation.fromJson({
+          'name': 'Trattoria',
+          'address': 'Via A',
+          'providerPlaceId': 'place-dinner',
+        }),
+      ],
+    );
+    await _pumpHandoff(tester, repository);
+    await tester.tap(find.text('Ver recomendações'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trattoria'), findsOneWidget);
+    expect(find.text('Duração'), findsNothing);
+  });
+
+  testWidgets('edit itinerary shows reorder handles', (tester) async {
+    final repository = _ScriptedTripsRepository([
+      _trip(items: [_item(id: 'sight', title: 'Panteão')]),
+    ]);
+    await _pumpHandoff(tester, repository);
+    expect(find.byKey(const Key('reorder-handle-sight')), findsOneWidget);
   });
 
   testWidgets('swipe left deletes a selected meal and an attraction', (

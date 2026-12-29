@@ -4,6 +4,7 @@ import 'package:twogo_places/places.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 
 import '../../domain/entities/trip_entity.dart';
+import '../../domain/place_photo_cache.dart';
 import '../../domain/repositories/trips_repository.dart';
 import '../bloc/trips_cubit.dart';
 import 'paid_trip_preview_view.dart';
@@ -93,6 +94,7 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
 
   @override
   void dispose() {
+    PlacePhotoCache.instance.clear();
     _cubit.dispose();
     super.dispose();
   }

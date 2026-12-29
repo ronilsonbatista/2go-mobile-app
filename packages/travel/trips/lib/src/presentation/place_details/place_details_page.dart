@@ -120,6 +120,16 @@ class _PlaceDetailsPageState extends State<PlaceDetailsPage> {
                     photoUrls: data.photoUrls,
                     imageProviderBuilder: widget.imageProviderBuilder,
                     onPageChanged: (index) => setState(() => _photoIndex = index),
+                    fallbackAsset: data.photoUrls.isEmpty && data.isRestaurantLike
+                        ? MealTypeAssets.pathFor(
+                            MealTypeAssets.resolve(
+                              category: data.category.name,
+                              title: data.displayName,
+                              period: data.period,
+                            ),
+                          )
+                        : null,
+                    fallbackPackage: MealTypeAssets.package,
                   ),
                   PlacePhotoCreditLine(
                     credit: credit,

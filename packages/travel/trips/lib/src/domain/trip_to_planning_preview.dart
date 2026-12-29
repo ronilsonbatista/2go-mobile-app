@@ -93,7 +93,7 @@ PlanningVisibleDay _mapDay(
   List<Map<String, dynamic>> destinations,
 ) {
   final items = [...day.items]..sort((a, b) => a.order.compareTo(b.order));
-  final date = day.date?.toUtc().toIso8601String().split('T').first;
+  final date = _calendarDateKey(day.date);
   return PlanningVisibleDay(
     dayNumber: day.dayNumber,
     date: date,
@@ -104,6 +104,14 @@ PlanningVisibleDay _mapDay(
     description: day.description,
     activities: items.map(_mapItem).toList(growable: false),
   );
+}
+
+String? _calendarDateKey(DateTime? date) {
+  if (date == null) return null;
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
 }
 
 PlanningVisibleActivity _mapItem(ItineraryItemEntity item) {

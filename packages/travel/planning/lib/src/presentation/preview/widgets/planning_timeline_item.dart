@@ -174,9 +174,16 @@ class PlanningTimelineItem extends StatelessWidget {
 
 /// Static lodging CTA at the top of the day timeline (guest preview).
 class PlanningLodgingTimelineItem extends StatelessWidget {
-  const PlanningLodgingTimelineItem({super.key, this.onTap});
+  const PlanningLodgingTimelineItem({
+    super.key,
+    this.onTap,
+    this.title,
+    this.subtitle,
+  });
 
   final VoidCallback? onTap;
+  final String? title;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +244,9 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Adicionar hospedagem',
+                                  (title?.trim().isNotEmpty ?? false)
+                                      ? title!.trim()
+                                      : 'Adicionar hospedagem',
                                   style: _kActivityTitleStyle.copyWith(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -245,7 +254,9 @@ class PlanningLodgingTimelineItem extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'para estimar o deslocamento',
+                                  (subtitle?.trim().isNotEmpty ?? false)
+                                      ? subtitle!.trim()
+                                      : 'para estimar o deslocamento',
                                   style: TwoGoTypography.labelSmall.copyWith(
                                     color: const Color(0xFF848A89),
                                     fontSize: 12,
@@ -434,8 +445,11 @@ class _MealCard extends StatelessWidget {
         height: 60,
         child: remote != null && remote.isNotEmpty
             ? Image(
-                image:
-                    imageProviderBuilder?.call(remote) ?? NetworkImage(remote),
+                image: ResizeImage.resizeIfNeeded(
+                  (60 * MediaQuery.devicePixelRatioOf(context)).round(),
+                  (60 * MediaQuery.devicePixelRatioOf(context)).round(),
+                  imageProviderBuilder?.call(remote) ?? NetworkImage(remote),
+                ),
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Image.asset(
                   MealTypeAssets.pathFor(asset),
@@ -577,9 +591,15 @@ class _AttractionCard extends StatelessWidget {
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: Image(
-                            image: imageProviderBuilder != null
-                                ? imageProviderBuilder!(activity.imageUrl!)
-                                : NetworkImage(activity.imageUrl!),
+                            image: ResizeImage.resizeIfNeeded(
+                              (60 * MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                              (60 * MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                              imageProviderBuilder != null
+                                  ? imageProviderBuilder!(activity.imageUrl!)
+                                  : NetworkImage(activity.imageUrl!),
+                            ),
                             width: 60,
                             height: 60,
                             fit: BoxFit.cover,

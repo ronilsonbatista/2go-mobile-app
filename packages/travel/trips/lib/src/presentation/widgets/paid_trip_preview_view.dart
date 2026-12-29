@@ -10,6 +10,7 @@ import '../../domain/entities/trip_day_entity.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/paid_trip_controls.dart';
 import '../../domain/place_details_view_data.dart';
+import '../../domain/place_photo_cache.dart';
 import '../../domain/trip_to_planning_preview.dart';
 import '../insert/insert_activity_page.dart';
 import '../place_details/empty_lodging_details_sheet.dart';
@@ -94,9 +95,18 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
   }
 
   TripDayWeather? _weatherFor(TripDayEntity? day) {
-    final raw = day?.date?.toUtc().toIso8601String().split('T').first;
+    final raw = _calendarDateKey(day?.date);
     if (raw == null) return null;
     return _weatherByDate[raw];
+  }
+
+  /// Usa o dia civil gravado. `toUtc()` deslocava a data e escondia a previsão.
+  String? _calendarDateKey(DateTime? date) {
+    if (date == null) return null;
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
   }
 
   IconData _weatherIconFor(String icon) {
@@ -137,6 +147,9 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _resolveHeroCover(_preview.summary);
       });
+      PlacePhotoCache.instance.retainTrip([
+        for (final day in widget.trip.days) ...day.items,
+      ]);
     } else if (oldWidget.initialDayNumber != widget.initialDayNumber &&
         widget.initialDayNumber != null) {
       final next = _resolveInitialDay(widget.initialDayNumber, _preview);
@@ -161,7 +174,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
 
   Future<void> _resolveHeroCover(PlanningPreviewSummary summary) async {
     final key =
-        '${summary.coverImageUrl}|${summary.destinations}|${summary.totalDays}';
+        '${summary.coverImageUrl}|${summary.destinations}|${summary.totalDays}|$_destinationName';
     if (_heroResolutionKey == key &&
         (_resolvedHeroImage != null || _resolvedHeroFallback != null)) {
       return;
@@ -178,7 +191,11 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       }
     }
 
-    final resolution = resolvePreviewCover(summary: summary, catalog: catalog);
+    final resolution = resolvePreviewCover(
+      summary: summary,
+      catalog: catalog,
+      destinationName: _destinationName,
+    );
     if (!mounted) return;
 
     ImageProvider? primary;
@@ -376,6 +393,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     if (c == null) return;
     try {
       await c.repository.deleteItineraryItem(item.id);
+      PlacePhotoCache.instance.forget(item.id);
       await c.reloadTrip();
       if (!mounted) return;
       setState(() {
@@ -506,6 +524,10 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       (_) => const <PlaceSearchResult>[],
     );
     for (final hit in hits) {
+      final label = stay.name ?? stay.address ?? '';
+      if (label.trim().isNotEmpty && !_placeNameFits(label, hit.name)) {
+        continue;
+      }
       if (hit.latitude != null && hit.longitude != null) {
         return (hit.latitude, hit.longitude);
       }
@@ -597,6 +619,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           (_) => const <PlaceSearchResult>[],
         );
         for (final hit in hits) {
+          if (!_placeNameFits(activity.title, hit.name)) continue;
           if (hit.latitude != null && hit.longitude != null) {
             latitude = hit.latitude;
             longitude = hit.longitude;
@@ -607,7 +630,8 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
           final detail = await details(id);
           final place = detail.fold((value) => value, (_) => null);
           if (place?.latitude == null || place?.longitude == null) continue;
-          latitude = place!.latitude;
+          if (!_placeNameFits(activity.title, place!.name)) continue;
+          latitude = place.latitude;
           longitude = place.longitude;
           break;
         }
@@ -681,7 +705,10 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
         .firstWhere((d) => d?.dayNumber == _selectedDay, orElse: () => null);
     final tripDay = findTripDay(widget.trip, _selectedDay);
 
-    final syncCover = resolvePreviewCover(summary: summary);
+    final syncCover = resolvePreviewCover(
+      summary: summary,
+      destinationName: _destinationName,
+    );
     final heroImage = _resolvedHeroImage ?? syncCover?.toImageProvider();
     final heroFallback =
         _resolvedHeroFallback ?? syncCover?.toAssetImageProvider();
@@ -730,6 +757,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                             _selectedDay = day;
                             _selectedHalf = null;
                           });
+                          _resolveHeroCover(_preview.summary);
                         },
                         onSelectHalf: (day, half) {
                           setState(() => _selectedHalf = half);
@@ -1493,4 +1521,17 @@ class _SwipeDeleteItemState extends State<_SwipeDeleteItem> {
       child: widget.child,
     );
   }
+}
+
+bool _placeNameFits(String expected, String? actual) {
+  final left = _normalizePlaceToken(expected);
+  final right = _normalizePlaceToken(actual);
+  if (left == null || right == null) return false;
+  return left == right || left.contains(right) || right.contains(left);
+}
+
+String? _normalizePlaceToken(String? raw) {
+  final text = raw?.trim().toLowerCase();
+  if (text == null || text.isEmpty) return null;
+  return text.replaceAll(RegExp(r'[^a-z0-9\s]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 }

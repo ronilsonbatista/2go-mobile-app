@@ -42,6 +42,17 @@ class TripShareApiClient {
     }
   }
 
+  /// Reenvia o convite. O toast de sucesso só aparece se o Core aceitar.
+  Future<void> resendParticipant(String tripId, String participantId) async {
+    try {
+      await _dio.post<dynamic>(
+        '/trips/$tripId/participants/$participantId/resend',
+      );
+    } on DioException catch (e) {
+      throw ErrorMapper.mapDioError(e);
+    }
+  }
+
   Future<TripParticipant> removeParticipant(
     String tripId,
     String participantId,

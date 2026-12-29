@@ -211,6 +211,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Bairro'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final neighborhood = tester.getRect(find.text('Bairro'));
+    expect(neighborhood.right, lessThanOrEqualTo(402));
 
     await tester.enterText(find.byKey(const Key('manual-street')), 'Via Roma');
     await tester.enterText(find.byKey(const Key('manual-number')), '10');
