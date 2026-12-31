@@ -20,6 +20,7 @@ class ProfileHubPage extends StatefulWidget {
     required this.onExpiredItineraries,
     required this.onCropPhoto,
     this.onHelp,
+    this.onLogout,
     this.pickImage,
     this.onPhotoRemoved,
   });
@@ -30,6 +31,7 @@ class ProfileHubPage extends StatefulWidget {
   final VoidCallback onExpiredItineraries;
   final ValueChanged<String> onCropPhoto;
   final VoidCallback? onHelp;
+  final Future<void> Function()? onLogout;
   final ProfilePhotoPick? pickImage;
   final VoidCallback? onPhotoRemoved;
 
@@ -38,10 +40,32 @@ class ProfileHubPage extends StatefulWidget {
 }
 
 class _ProfileHubPageState extends State<ProfileHubPage> {
+  bool _signingOut = false;
+
   @override
   void initState() {
     super.initState();
     context.read<AccountProfileCubit>().load();
+  }
+
+  Future<void> _onLogoutTap() async {
+    final onLogout = widget.onLogout;
+    if (onLogout == null || _signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await onLogout();
+    } catch (_) {
+      if (!mounted) return;
+      TwoGoSnackbar.show(
+        context,
+        message: 'Não foi possível sair. Tente de novo.',
+        variant: TwoGoSnackbarVariant.error,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _signingOut = false);
+      }
+    }
   }
 
   Future<void> _onCameraTap() async {
@@ -133,6 +157,19 @@ class _ProfileHubPageState extends State<ProfileHubPage> {
                           onSavedCards: widget.onSavedCards,
                           onExpiredItineraries: widget.onExpiredItineraries,
                         ),
+                        if (widget.onLogout != null) ...[
+                          const SizedBox(height: ProfileTokens.avatarToMenuGap),
+                          TwoGoButton(
+                            text: 'Sair',
+                            variant: TwoGoButtonVariant.secondary,
+                            loading: _signingOut,
+                            onPressed: _signingOut
+                                ? null
+                                : () {
+                                    _onLogoutTap();
+                                  },
+                          ),
+                        ],
                       ],
                     ),
                   ),
