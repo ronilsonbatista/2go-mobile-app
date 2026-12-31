@@ -470,6 +470,8 @@ void main() {
       expect(find.text('Tip Roma 0'), findsOneWidget);
       expect(find.textContaining('Dia 1'), findsOneWidget);
       expect(find.text('Criar novo roteiro'), findsOneWidget);
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.backgroundColor, TwoGoColors.backgroundPrimary);
     });
   });
 }

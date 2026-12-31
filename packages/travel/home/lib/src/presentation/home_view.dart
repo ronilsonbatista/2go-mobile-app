@@ -115,10 +115,7 @@ class _HomeViewState extends State<HomeView> {
       child: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           return Scaffold(
-            backgroundColor: state.shellMode == HomeShellMode.crm &&
-                    state.crm.hasPaidTrip
-                ? TwoGoColors.backgroundPrimary
-                : const Color(0xFFEBE9E6),
+            backgroundColor: _scaffoldBackground(state),
             body: LayoutBuilder(
               builder: (context, constraints) {
                 if (state.status == HomeStatus.loading ||
@@ -200,6 +197,20 @@ class _HomeViewState extends State<HomeView> {
         },
       ),
     );
+  }
+
+  /// Guest discovery ends on the white destinations section. `#EBE9E6` is the
+  /// Home-8 empty CRM page color; using it as the discovery scaffold left a
+  /// cream band below the last sliver when content did not fill the viewport.
+  static Color _scaffoldBackground(HomeState state) {
+    if (state.status == HomeStatus.ready &&
+        state.shellMode == HomeShellMode.discovery) {
+      return TwoGoColors.backgroundPrimary;
+    }
+    if (state.shellMode == HomeShellMode.crm && state.crm.hasPaidTrip) {
+      return TwoGoColors.backgroundPrimary;
+    }
+    return const Color(0xFFEBE9E6);
   }
 
   /// Prefer Tokyo/Tóquio from API catalog; else local stub; else first dest.
@@ -290,23 +301,24 @@ class _HomeViewState extends State<HomeView> {
         SliverToBoxAdapter(
           child: ColoredBox(
             color: TwoGoColors.backgroundPrimary,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                HomeDestinationsStrip(
-                  destinations: state.destinations,
-                  onDestinationTap: (destination) {
-                    context.read<HomeCubit>().selectDestination(
-                          destination.id,
-                        );
-                    widget.onDestinationSelected?.call(destination);
-                  },
-                ),
-                SizedBox(
-                  height: TwoGoSpacing.xxl +
-                      MediaQuery.paddingOf(context).bottom,
-                ),
-              ],
+            child: HomeDestinationsStrip(
+              destinations: state.destinations,
+              onDestinationTap: (destination) {
+                context.read<HomeCubit>().selectDestination(
+                      destination.id,
+                    );
+                widget.onDestinationSelected?.call(destination);
+              },
+            ),
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: ColoredBox(
+            color: TwoGoColors.backgroundPrimary,
+            child: SizedBox(
+              height: TwoGoSpacing.xxl +
+                  MediaQuery.paddingOf(context).bottom,
             ),
           ),
         ),

@@ -99,6 +99,38 @@ void main() {
     expect(homeCubit.state.profile.isAuthenticated, isFalse);
   });
 
+  testWidgets(
+    'guest home fills leftover viewport with white, not the Home-8 cream',
+    (tester) async {
+      final homeCubit = HomeCubit(
+        repository: LocalHomeContentRepository(forceInitialsOnly: true),
+        autoAdvance: false,
+      );
+      addTearDown(homeCubit.close);
+      await homeCubit.load(isAuthenticated: false);
+
+      const size = Size(402, 874);
+      await _pumpHome(
+        tester,
+        size: size,
+        homeCubit: homeCubit,
+        sessionCubit: sessionCubit,
+      );
+
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.backgroundColor, TwoGoColors.backgroundPrimary);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xFFEBE9E6),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(SliverFillRemaining), findsOneWidget);
+      expect(find.textContaining('Destinos em alta'), findsOneWidget);
+    },
+  );
+
   testWidgets('logged-in initials profile chip', (tester) async {
     sessionCubit.onAuthenticated(
       const AuthTokens(accessToken: 'a', refreshToken: 'r'),
@@ -126,6 +158,10 @@ void main() {
     expect(homeCubit.state.profile.hasPhoto, isFalse);
     expect(find.text('GV'), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
+    expect(find.text('Criar novo roteiro'), findsOneWidget);
+    expect(find.textContaining('Procurando algo novo?'), findsOneWidget);
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.backgroundColor, const Color(0xFFEBE9E6));
   });
 
   testWidgets('logged-in photo profile uses chevron without initials text', (
