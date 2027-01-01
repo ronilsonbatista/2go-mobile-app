@@ -1,7 +1,29 @@
 import 'package:twogo_planning/twogo_planning.dart';
 import 'package:twogo_trips/trips.dart';
 
-/// Builds the new-dates seed from `GET /trips/:id`.
+/// Loads the trip for new dates from `GET /trips`.
+///
+/// The list already includes destination, dates and preferences. `GET /trips/:id`
+/// also repairs coordinates and attaches photos, and that detail read can exceed
+/// the app timeout on a long itinerary. The detail read stays as fallback when
+/// the trip is not in the owned list.
+Future<TripEntity> loadTripForNewDates(
+  TripsRepository repository,
+  String tripId,
+) async {
+  try {
+    final trips = await repository.getMyTrips();
+    for (final trip in trips) {
+      if (trip.id == tripId) return trip;
+    }
+  } catch (_) {
+    // Keep the detail read when the list is unavailable.
+  }
+  return repository.getTripById(tripId);
+}
+
+/// Builds the new-dates seed from a trip returned by `GET /trips` or
+/// `GET /trips/:id`.
 NewDatesSeed newDatesSeedFromTrip(TripEntity trip) {
   final prefs = trip.preferences ?? const <String, dynamic>{};
   final destinations = _destinations(trip, prefs);
