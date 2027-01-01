@@ -7,7 +7,7 @@ import 'package:twogo_places/places.dart';
 import '../di/app_dependencies.dart';
 import '../planning/new_dates_trip_seed.dart';
 
-/// Loads `GET /trips/:id` and opens the new-dates flow.
+/// Loads the saved trip and opens the new-dates flow.
 class NewDatesRoutePage extends StatefulWidget {
   const NewDatesRoutePage({
     super.key,
@@ -34,7 +34,8 @@ class _NewDatesRoutePageState extends State<NewDatesRoutePage> {
 
   Future<void> _load() async {
     try {
-      final trip = await widget.dependencies.tripsRepository.getTripById(
+      final trip = await loadTripForNewDates(
+        widget.dependencies.tripsRepository,
         widget.tripId,
       );
       if (!mounted) return;
