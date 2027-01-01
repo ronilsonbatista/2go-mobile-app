@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:twogo_authentication/twogo_authentication.dart';
 import 'package:twogo_checkout/twogo_checkout.dart';
-import 'package:twogo_home/twogo_home.dart';
 import 'package:twogo_planning/twogo_planning.dart';
 import 'package:twogo_profile/profile.dart';
 import 'package:twogo_session/twogo_session.dart';
@@ -16,6 +15,7 @@ import '../di/app_dependencies.dart';
 import '../pages/expired_itineraries_route_page.dart';
 import '../pages/home_page.dart';
 import '../pages/new_dates_route_page.dart';
+import '../pages/planning_wizard_route_page.dart';
 import '../pages/launch_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/profile_page.dart';
@@ -313,37 +313,7 @@ class AppRouter {
           path: '/planning/wizard',
           parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) {
-            return PlanningWizardPage(
-              bloc: dependencies.createPlanningWizardBloc(),
-              searchPlacesUseCase: dependencies.searchPlacesUseCase,
-              loadHighlightedDestinations: () async {
-                final destinations = await dependencies.homeContentRepository
-                    .fetchDestinations();
-                return [
-                  for (final destination in destinations)
-                    PlanningHighlightedDestination(
-                      name: destination.name,
-                      country: destination.country,
-                      providerPlaceId: destination.providerPlaceId,
-                      imageUrl:
-                          destination.resolvedCardUrl ??
-                          destination.resolvedHeroUrl,
-                      fallbackImageUrl: destination.resolvedHeroUrl,
-                      assetPath: destination.hasLocalCard
-                          ? destination.cardAssetPath
-                          : destination.heroAssetPath,
-                      assetPackage:
-                          destination.hasLocalCard || destination.hasLocalHero
-                          ? LocalHomeContentRepository.assetPackage
-                          : null,
-                    ),
-                ];
-              },
-              onExit: () => context.go('/app/home'),
-              onReadyToGenerate: (journeyId) {
-                context.go('/planning/generation/$journeyId');
-              },
-            );
+            return PlanningWizardRoutePage(dependencies: dependencies);
           },
         ),
         GoRoute(
@@ -400,6 +370,13 @@ class AppRouter {
                 // (post-claim). Same route works for paid trips.
                 context.push('/trips/$journeyId/share?$query');
               },
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/app/home');
+                }
+              },
               onUnlockRequested: (id, productId) async {
                 await dependencies.intentStorage.saveIntent(
                   PostAuthIntent(
@@ -430,7 +407,13 @@ class AppRouter {
               startDate: DateTime.tryParse(q['start'] ?? ''),
               endDate: DateTime.tryParse(q['end'] ?? ''),
               allowParticipantInvites: q['preview'] != '1',
-              onBack: () => context.pop(),
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/app/home');
+                }
+              },
             );
           },
         ),

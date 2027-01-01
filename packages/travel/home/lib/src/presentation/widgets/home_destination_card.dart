@@ -35,11 +35,9 @@ class HomeDestinationCard extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 HomeDestinationImage(
-                  imageUrl: destination.resolvedCardUrl,
+                  imageUrl: destination.stripImageUrl,
                   fallbackImageUrl: destination.resolvedHeroUrl,
-                  assetPath: destination.hasLocalCard
-                      ? destination.cardAssetPath
-                      : destination.heroAssetPath,
+                  assetPath: destination.stripAssetPath,
                 ),
                 const DecoratedBox(
                   decoration: BoxDecoration(

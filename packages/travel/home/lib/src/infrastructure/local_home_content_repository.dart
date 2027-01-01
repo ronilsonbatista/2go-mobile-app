@@ -48,20 +48,12 @@ class LocalHomeContentRepository implements HomeContentRepository {
       sortOrder: 2,
     ),
     HomeDestination(
-      id: 'lisboa',
-      name: 'Lisboa',
-      country: 'Portugal',
-      heroAssetPath: 'assets/destinations/lisboa.jpg',
-      cardAssetPath: 'assets/destinations/lisboa.jpg',
-      sortOrder: 3,
-    ),
-    HomeDestination(
       id: 'paris',
       name: 'Paris',
       country: 'França',
       heroAssetPath: 'assets/destinations/paris.jpg',
       cardAssetPath: 'assets/destinations/paris.jpg',
-      sortOrder: 4,
+      sortOrder: 3,
     ),
     HomeDestination(
       id: 'roma',
@@ -69,31 +61,15 @@ class LocalHomeContentRepository implements HomeContentRepository {
       country: 'Itália',
       heroAssetPath: 'assets/destinations/roma.jpg',
       cardAssetPath: 'assets/destinations/roma.jpg',
+      sortOrder: 4,
+    ),
+    HomeDestination(
+      id: 'lisboa',
+      name: 'Lisboa',
+      country: 'Portugal',
+      heroAssetPath: 'assets/destinations/lisboa.jpg',
+      cardAssetPath: 'assets/destinations/lisboa.jpg',
       sortOrder: 5,
-    ),
-    HomeDestination(
-      id: 'londres',
-      name: 'Londres',
-      country: 'Reino Unido',
-      heroAssetPath: 'assets/destinations/londres.jpg',
-      cardAssetPath: 'assets/destinations/londres.jpg',
-      sortOrder: 6,
-    ),
-    HomeDestination(
-      id: 'barcelona',
-      name: 'Barcelona',
-      country: 'Espanha',
-      heroAssetPath: 'assets/destinations/barcelona.jpg',
-      cardAssetPath: 'assets/destinations/barcelona.jpg',
-      sortOrder: 7,
-    ),
-    HomeDestination(
-      id: 'amsterdam',
-      name: 'Amsterdã',
-      country: 'Holanda',
-      heroAssetPath: 'assets/destinations/amsterdam.jpg',
-      cardAssetPath: 'assets/destinations/amsterdam.jpg',
-      sortOrder: 8,
     ),
     HomeDestination(
       id: 'toquio',
@@ -101,6 +77,30 @@ class LocalHomeContentRepository implements HomeContentRepository {
       country: 'Japão',
       heroAssetPath: 'assets/destinations/toquio.jpg',
       cardAssetPath: 'assets/destinations/toquio.jpg',
+      sortOrder: 6,
+    ),
+    HomeDestination(
+      id: 'londres',
+      name: 'Londres',
+      country: 'Reino Unido',
+      heroAssetPath: 'assets/destinations/londres.jpg',
+      cardAssetPath: 'assets/destinations/londres.jpg',
+      sortOrder: 7,
+    ),
+    HomeDestination(
+      id: 'barcelona',
+      name: 'Barcelona',
+      country: 'Espanha',
+      heroAssetPath: 'assets/destinations/barcelona.jpg',
+      cardAssetPath: 'assets/destinations/barcelona.jpg',
+      sortOrder: 8,
+    ),
+    HomeDestination(
+      id: 'amsterdam',
+      name: 'Amsterdã',
+      country: 'Holanda',
+      heroAssetPath: 'assets/destinations/amsterdam.jpg',
+      cardAssetPath: 'assets/destinations/amsterdam.jpg',
       sortOrder: 9,
     ),
   ];
@@ -173,9 +173,7 @@ HomeDestination attachLocalDestinationAsset(HomeDestination remote) {
   if (local == null) return remote;
 
   final usePackagedCappadocia = _isCappadocia(local);
-  if (remote.hasLocalHero &&
-      remote.hasLocalCard &&
-      !usePackagedCappadocia) {
+  if (remote.hasLocalHero && remote.hasLocalCard && !usePackagedCappadocia) {
     return remote;
   }
 

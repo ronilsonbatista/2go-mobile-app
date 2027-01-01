@@ -126,6 +126,8 @@ void main() {
         bloc.add(const PreviousStepEvent());
         await bloc.stream.firstWhere((s) => s.currentStep == 1);
         expect(bloc.state.currentStep, 1);
+        final afterBack = await draftStorage.readDraft();
+        expect(afterBack?.currentStep, 1);
       },
     );
 
@@ -249,10 +251,7 @@ void main() {
 
         expect(bloc.state.currentStep, 1);
         expect(bloc.state.journey, isNull);
-        expect(
-          bloc.state.destinations.any((d) => d.name == 'Roma'),
-          isFalse,
-        );
+        expect(bloc.state.destinations.any((d) => d.name == 'Roma'), isFalse);
       },
     );
 

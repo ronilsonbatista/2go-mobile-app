@@ -17,17 +17,38 @@ class FallbackHomeContentRepository implements HomeContentRepository {
   final HomeContentRepository _remote;
   final HomeContentRepository _fallback;
 
+  /// Last successful Core catalog. Home and the Onde strip share this list
+  /// so a later failed refresh does not swap photos or order.
+  List<HomeDestination>? _lastRemoteDestinations;
+
+  Future<List<HomeDestination>>? _destinationsInFlight;
+
   @override
-  Future<List<HomeDestination>> fetchDestinations() async {
+  Future<List<HomeDestination>> fetchDestinations() {
+    final pending = _destinationsInFlight;
+    if (pending != null) return pending;
+    final future = _fetchDestinations();
+    _destinationsInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_destinationsInFlight, future)) {
+        _destinationsInFlight = null;
+      }
+    });
+  }
+
+  Future<List<HomeDestination>> _fetchDestinations() async {
     try {
       final items = await _remote.fetchDestinations();
-      if (items.isEmpty) {
-        return await _fallback.fetchDestinations();
+      if (items.isNotEmpty) {
+        _lastRemoteDestinations = List<HomeDestination>.unmodifiable(items);
+        return _lastRemoteDestinations!;
       }
-      return items;
     } catch (_) {
-      return _fallback.fetchDestinations();
+      // Keep the last Core catalog when this refresh cannot reach Core.
     }
+    final cached = _lastRemoteDestinations;
+    if (cached != null && cached.isNotEmpty) return cached;
+    return _fallback.fetchDestinations();
   }
 
   @override

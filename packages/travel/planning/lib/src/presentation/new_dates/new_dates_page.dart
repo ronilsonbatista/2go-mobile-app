@@ -52,33 +52,39 @@ class _NewDatesPageState extends State<NewDatesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: FormCourseTokens.background,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-              child: PlanningStepHeader(
-                currentStep: _step,
-                totalSteps: 2,
-                title: _step == 1
-                    ? 'Defina as novas datas'
-                    : 'Confira as novas datas',
-                onBack: _onBack,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
+        backgroundColor: FormCourseTokens.background,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                child: PlanningStepHeader(
+                  currentStep: _step,
+                  totalSteps: 2,
+                  title: _step == 1
+                      ? 'Defina as novas datas'
+                      : 'Confira as novas datas',
+                  onBack: _onBack,
+                ),
               ),
-            ),
-            Expanded(
-              child: _step == 1 ? _buildDatesStep() : _buildReviewStep(),
-            ),
-            if (_picker == _DatePicker.none)
-              PlanningStepFooter(
-                enabled: _step == 1 ? _datesReady : !_submitting,
-                loading: _submitting,
-                onPressed: _step == 1 ? () => _goToReview() : _confirm,
+              Expanded(
+                child: _step == 1 ? _buildDatesStep() : _buildReviewStep(),
               ),
-          ],
+              if (_picker == _DatePicker.none)
+                PlanningStepFooter(
+                  enabled: _step == 1 ? _datesReady : !_submitting,
+                  loading: _submitting,
+                  onPressed: _step == 1 ? () => _goToReview() : _confirm,
+                ),
+            ],
+          ),
         ),
       ),
     );

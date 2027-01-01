@@ -490,6 +490,7 @@ class GuestPlanningPreviewHost extends StatefulWidget {
     required this.dependencies,
     required this.onShare,
     required this.onUnlockRequested,
+    this.onBack,
   });
 
   final String journeyId;
@@ -497,6 +498,7 @@ class GuestPlanningPreviewHost extends StatefulWidget {
   final AppDependencies dependencies;
   final VoidCallback onShare;
   final void Function(String journeyId, String? productId) onUnlockRequested;
+  final VoidCallback? onBack;
 
   @override
   State<GuestPlanningPreviewHost> createState() =>
@@ -570,6 +572,7 @@ class _GuestPlanningPreviewHostState extends State<GuestPlanningPreviewHost> {
           interactions.insertPreviewActivity(context, day: day, order: order),
       onShare: widget.onShare,
       onUnlockRequested: widget.onUnlockRequested,
+      onBack: widget.onBack,
     );
   }
 }
