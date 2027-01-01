@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:twogo_home/twogo_home.dart';
 import 'package:twogo_places/places.dart';
 import 'package:twogo_planning/twogo_planning.dart';
+import 'package:twogo_session/twogo_session.dart';
 import 'package:twogo_trips/trips.dart';
 
 import '../di/app_dependencies.dart';
@@ -515,6 +516,9 @@ class _GuestPlanningPreviewHostState extends State<GuestPlanningPreviewHost> {
     return PlanningPreviewPage(
       journeyId: widget.journeyId,
       bloc: widget.bloc,
+      accountLinked:
+          widget.dependencies.sessionCubit.state.status ==
+          SessionStatus.authenticated,
       loadCoverCatalog: interactions.loadCoverCatalog,
       lodgingTitle: _lodging?.name,
       lodgingAddress: _lodging?.address,

@@ -23,12 +23,14 @@ import 'trip_itinerary_view.dart';
 /// Paid / owned trip itinerary using the Day-1 **preview** layout
 /// (hero + countdown + day chips + timeline) — not the dense Viagens list.
 ///
-/// All days are unlocked. Home day chips open via [initialDayNumber].
+/// Paid trips unlock every day. Unpaid claimed trips keep Day 1 and lock
+/// the later days. Home day chips open via [initialDayNumber].
 class PaidTripPreviewView extends StatefulWidget {
   final TripEntity trip;
   final ValueChanged<Uri>? onOpenUrl;
   final TripControls? controls;
   final VoidCallback? onShare;
+  final VoidCallback? onUnlock;
   final int? initialDayNumber;
   final VoidCallback? onClose;
   final DateTime Function()? now;
@@ -41,6 +43,7 @@ class PaidTripPreviewView extends StatefulWidget {
     this.onOpenUrl,
     this.controls,
     this.onShare,
+    this.onUnlock,
     this.initialDayNumber,
     this.onClose,
     this.now,
@@ -166,6 +169,9 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
       for (final d in days) {
         if (d.dayNumber == requested) return requested;
       }
+      for (final d in preview.lockedDays) {
+        if (d.dayNumber == requested) return requested;
+      }
     }
     final sorted = [...days]
       ..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
@@ -220,6 +226,11 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
 
   String get _destinationName {
     for (final day in _preview.visibleDays) {
+      if (day.dayNumber != _selectedDay) continue;
+      final dayName = day.destination.trim();
+      if (dayName.isNotEmpty) return dayName;
+    }
+    for (final day in _preview.lockedDays) {
       if (day.dayNumber != _selectedDay) continue;
       final dayName = day.destination.trim();
       if (dayName.isNotEmpty) return dayName;
@@ -721,6 +732,10 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     final visibleDay = _preview.visibleDays
         .cast<PlanningVisibleDay?>()
         .firstWhere((d) => d?.dayNumber == _selectedDay, orElse: () => null);
+    final lockedDay = _preview.lockedDays.cast<PlanningLockedDay?>().firstWhere(
+      (d) => d?.dayNumber == _selectedDay,
+      orElse: () => null,
+    );
     final tripDay = findTripDay(widget.trip, _selectedDay);
 
     final syncCover = resolvePreviewCover(
@@ -788,7 +803,12 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (visibleDay != null && tripDay != null) ...[
+                          if (lockedDay != null)
+                            _LockedDayCard(
+                              day: lockedDay,
+                              onUnlock: widget.onUnlock,
+                            )
+                          else if (visibleDay != null && tripDay != null) ...[
                             if (_weatherFor(tripDay) != null)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
@@ -831,14 +851,15 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
               ),
             ],
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 28,
-            child: Center(
-              child: _MapFab(onPressed: () => _openMapForDay(visibleDay)),
+          if (lockedDay == null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 28,
+              child: Center(
+                child: _MapFab(onPressed: () => _openMapForDay(visibleDay)),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1508,6 +1529,43 @@ bool _placeNameFits(String expected, String? actual) {
   final right = _normalizePlaceToken(actual);
   if (left == null || right == null) return false;
   return left == right || left.contains(right) || right.contains(left);
+}
+
+class _LockedDayCard extends StatelessWidget {
+  const _LockedDayCard({required this.day, this.onUnlock});
+
+  final PlanningLockedDay day;
+  final VoidCallback? onUnlock;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 24),
+      child: Column(
+        children: [
+          const Icon(Icons.lock_rounded, size: 40, color: Color(0xFF111111)),
+          const SizedBox(height: 16),
+          Text(
+            day.title,
+            textAlign: TextAlign.center,
+            style: TwoGoTypography.titleLarge.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Desbloqueie o acesso completo para visualizar as atividades deste dia.',
+            textAlign: TextAlign.center,
+            style: TwoGoTypography.bodyMedium.copyWith(
+              color: TwoGoColors.contentSecondary,
+            ),
+          ),
+          const SizedBox(height: 20),
+          TwoGoButton(text: 'Aproveitar', onPressed: onUnlock),
+        ],
+      ),
+    );
+  }
 }
 
 String? _normalizePlaceToken(String? raw) {

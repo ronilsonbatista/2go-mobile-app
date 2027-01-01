@@ -44,6 +44,40 @@ void main() {
     );
   });
 
+  test('unpaid claimed trip locks every day after the first', () {
+    final preview = tripToPlanningPreview(
+      TripEntity(
+        id: 't-unpaid',
+        userId: 'u1',
+        title: 'Roma',
+        destination: 'Roma',
+        startDate: DateTime.utc(2027, 5, 10),
+        days: const [
+          TripDayEntity(
+            id: 'd1',
+            tripId: 't-unpaid',
+            dayNumber: 1,
+            items: [
+              ItineraryItemEntity(
+                id: 'i1',
+                tripDayId: 'd1',
+                title: 'Coliseu',
+                order: 1,
+                cost: 0,
+              ),
+            ],
+          ),
+          TripDayEntity(id: 'd2', tripId: 't-unpaid', dayNumber: 2),
+        ],
+      ),
+    );
+
+    expect(preview.visibleDays, hasLength(1));
+    expect(preview.lockedDays, hasLength(1));
+    expect(preview.lockedDays.single.dayNumber, 2);
+    expect(preview.unlockOffer.available, isTrue);
+  });
+
   test('tripToPlanningPreview names each day from the destination dates', () {
     final preview = tripToPlanningPreview(
       TripEntity(
@@ -51,6 +85,7 @@ void main() {
         userId: 'u1',
         title: 'Roma e Paris',
         destination: 'Roma',
+        premiumUnlockedAt: DateTime.utc(2026, 1, 1),
         preferences: const {
           'destinations': [
             {
@@ -238,6 +273,56 @@ void main() {
     expect(find.text(TripItineraryView.paywallMessage), findsNothing);
     expect(find.text('Piazza Venezia'), findsNothing);
     expect(find.text('Adicionar hospedagem'), findsOneWidget);
+  });
+
+  testWidgets('unpaid preview locks empty day 2 and offers checkout', (
+    tester,
+  ) async {
+    var unlocked = false;
+    final trip = TripEntity(
+      id: 'trip-unpaid',
+      userId: 'user-1',
+      title: 'Roma',
+      destination: 'Roma',
+      days: const [
+        TripDayEntity(
+          id: 'day-1',
+          tripId: 'trip-unpaid',
+          dayNumber: 1,
+          items: [
+            ItineraryItemEntity(
+              id: 'a1',
+              tripDayId: 'day-1',
+              title: 'Piazza Venezia',
+              order: 1,
+              cost: 0,
+            ),
+          ],
+        ),
+        TripDayEntity(
+          id: 'day-2',
+          tripId: 'trip-unpaid',
+          dayNumber: 2,
+          title: 'Dia 2',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PaidTripPreviewView(
+          trip: trip,
+          initialDayNumber: 2,
+          onUnlock: () => unlocked = true,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(TripItineraryView.paywallMessage), findsOneWidget);
+    expect(find.text('Adicionar hospedagem'), findsNothing);
+    await tester.tap(find.text('Aproveitar'));
+    expect(unlocked, isTrue);
   });
 
   testWidgets('transfer day splits into afternoon and night chips', (

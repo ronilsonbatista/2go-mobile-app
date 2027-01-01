@@ -14,6 +14,7 @@ class HomeCrmSnapshot extends Equatable {
     this.trip,
     this.tips = const [],
     this.expiredTrips = const [],
+    this.otherUpcomingTrips = const [],
   });
 
   static const empty = HomeCrmSnapshot();
@@ -27,14 +28,16 @@ class HomeCrmSnapshot extends Equatable {
   /// Paid trips whose end date is already past. Empty when `GET /trips` has none.
   final List<HomeExpiredTrip> expiredTrips;
 
+  /// Other saved itineraries whose end date is still ahead, excluding [trip].
+  final List<HomeTripSummary> otherUpcomingTrips;
+
   bool get hasPaidTrip => trip != null;
 
   /// Convenience: single-item list for PageView when a trip exists.
-  List<HomeTripSummary> get upcomingTrips =>
-      trip == null ? const [] : [trip!];
+  List<HomeTripSummary> get upcomingTrips => trip == null ? const [] : [trip!];
 
   bool get hasUpcoming => hasPaidTrip;
 
   @override
-  List<Object?> get props => [trip, tips, expiredTrips];
+  List<Object?> get props => [trip, tips, expiredTrips, otherUpcomingTrips];
 }

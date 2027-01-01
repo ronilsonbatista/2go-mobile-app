@@ -4,6 +4,7 @@ export 'src/application/home_cubit.dart';
 export 'src/domain/models/home_crm_cover.dart';
 export 'src/domain/models/home_expired_trip.dart';
 export 'src/infrastructure/home_expired_trips_parser.dart';
+export 'src/infrastructure/home_upcoming_trips_parser.dart';
 export 'src/domain/models/home_crm_snapshot.dart';
 export 'src/domain/models/home_destination.dart';
 export 'src/domain/models/home_profile.dart';

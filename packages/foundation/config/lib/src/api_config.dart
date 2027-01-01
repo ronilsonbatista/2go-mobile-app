@@ -14,8 +14,8 @@ class ApiConfig {
     this.environment = Environment.development,
     this.customBaseUrl,
     this.connectTimeout = const Duration(seconds: 15),
-    // Trip reads repair coordinates and can take longer than 15s.
-    this.receiveTimeout = const Duration(seconds: 45),
+    // A 10-day trip read on production Core measured about 52s.
+    this.receiveTimeout = const Duration(seconds: 90),
     this.sendTimeout = const Duration(seconds: 15),
   });
 

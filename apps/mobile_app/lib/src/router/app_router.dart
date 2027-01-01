@@ -449,6 +449,7 @@ class AppRouter {
             return CheckoutPage(
               tripId: tripId,
               paymentsRepository: dependencies.paymentsRepository,
+              tripsRepository: dependencies.tripsRepository,
               intentStorage: intentStorage,
               storage: TwoGoStorage(),
               cardTokenizer: dependencies.cardTokenizer,
@@ -522,6 +523,9 @@ class AppRouter {
                         state.uri.queryParameters['inviteAccepted'] == '1';
                     final interactions = PreviewDay1Interactions(dependencies);
                     return TripsPage(
+                      // The trips branch stays alive in the shell. A new key
+                      // drops the previous itinerary when Home opens another id.
+                      key: ValueKey('${tripId ?? ''}|${initialDay ?? ''}'),
                       tripsRepository: dependencies.tripsRepository,
                       tripId: tripId,
                       initialDayNumber: initialDay,

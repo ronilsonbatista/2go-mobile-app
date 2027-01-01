@@ -45,6 +45,9 @@ class TripsPage extends StatelessWidget {
       onShare: onShare,
       showInviteAcceptedToast: showInviteAcceptedToast,
       loadCoverCatalog: loadCoverCatalog,
+      onUnlock: hasTrip
+          ? () => context.go('/checkout?tripId=${tripId!.trim()}')
+          : null,
       onClose: () => context.go('/app/home'),
     );
 
