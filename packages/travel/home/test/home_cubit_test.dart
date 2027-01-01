@@ -2,10 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_home/twogo_home.dart';
 
 class _FakeHomeRepository implements HomeContentRepository {
-  _FakeHomeRepository({
-    required this.destinations,
-    required this.profile,
-  });
+  _FakeHomeRepository({required this.destinations, required this.profile});
 
   final List<HomeDestination> destinations;
   final HomeProfile profile;
@@ -26,8 +23,7 @@ class _FakeHomeRepository implements HomeContentRepository {
   Future<HomeCrmSnapshot> fetchCrmSnapshot({
     required bool isAuthenticated,
     String? userId,
-  }) async =>
-      HomeCrmSnapshot.empty;
+  }) async => HomeCrmSnapshot.empty;
 }
 
 HomeDestination _dest(String id, {int order = 0, String? providerPlaceId}) {
@@ -46,11 +42,16 @@ void main() {
   group('HomeDestination', () {
     test('hasPlacesId prefers real Core ids over catalog: / empty', () {
       expect(
-        _dest('roma', providerPlaceId: 'ChIJu46S-ZZhLxMROG5lkwZ3D7k')
-            .hasPlacesId,
+        _dest(
+          'roma',
+          providerPlaceId: 'ChIJu46S-ZZhLxMROG5lkwZ3D7k',
+        ).hasPlacesId,
         isTrue,
       );
-      expect(_dest('roma', providerPlaceId: 'catalog:roma').hasPlacesId, isFalse);
+      expect(
+        _dest('roma', providerPlaceId: 'catalog:roma').hasPlacesId,
+        isFalse,
+      );
       expect(_dest('roma').hasPlacesId, isFalse);
     });
   });
@@ -140,6 +141,23 @@ void main() {
 
       cubit.selectDestination('rio');
       expect(cubit.state.heroIndex, 1);
+      await cubit.close();
+    });
+
+    test('applyDestinations keeps the questionnaire catalog on Home', () async {
+      final cubit = HomeCubit(
+        repository: _FakeHomeRepository(
+          destinations: [_dest('lisboa', order: 0), _dest('paris', order: 1)],
+          profile: HomeProfile.guest(),
+        ),
+        autoAdvance: false,
+      );
+      await cubit.load(isAuthenticated: false);
+      cubit.applyDestinations([
+        _dest('paris', order: 0),
+        _dest('roma', order: 1),
+      ]);
+      expect(cubit.state.destinations.map((d) => d.id), ['paris', 'roma']);
       await cubit.close();
     });
 

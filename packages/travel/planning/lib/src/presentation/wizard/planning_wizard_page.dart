@@ -85,6 +85,7 @@ class _PlanningWizardView extends StatefulWidget {
 class _PlanningWizardViewState extends State<_PlanningWizardView> {
   List<PlanningHighlightedDestination> _highlighted = const [];
   var _datePickerOpen = false;
+  var _exited = false;
 
   @override
   void initState() {
@@ -127,7 +128,8 @@ class _PlanningWizardViewState extends State<_PlanningWizardView> {
   Widget build(BuildContext context) {
     return BlocConsumer<PlanningWizardBloc, PlanningWizardState>(
       listener: (context, state) {
-        if (state.status == PlanningWizardStatus.exit) {
+        if (state.status == PlanningWizardStatus.exit && !_exited) {
+          _exited = true;
           if (widget.onExit != null) {
             widget.onExit!();
           } else {

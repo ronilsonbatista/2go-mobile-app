@@ -343,16 +343,13 @@ class PlanningWizardBloc
     await _persistLocalDraft(currentStep: state.currentStep);
   }
 
-  void _onEditSection(
+  Future<void> _onEditSection(
     EditSectionEvent event,
     Emitter<PlanningWizardState> emit,
-  ) {
-    emit(
-      state.copyWith(
-        currentStep: event.targetStep.clamp(1, state.totalSteps),
-        returnToReview: true,
-      ),
-    );
+  ) async {
+    final targetStep = event.targetStep.clamp(1, state.totalSteps);
+    await _persistLocalDraft(currentStep: targetStep);
+    emit(state.copyWith(currentStep: targetStep, returnToReview: true));
   }
 
   PlanningTravelers _resolveTravelers({
@@ -499,15 +496,19 @@ class PlanningWizardBloc
     return null;
   }
 
-  void _onPreviousStep(
+  Future<void> _onPreviousStep(
     PreviousStepEvent event,
     Emitter<PlanningWizardState> emit,
-  ) {
+  ) async {
     if (state.currentStep > 1) {
+      final previous = state.currentStep - 1;
+      // Persist before the UI moves so a route rebuild restores this step,
+      // not the step the person just left.
+      await _persistLocalDraft(currentStep: previous);
       emit(
         state.copyWith(
           status: PlanningWizardStatus.editing,
-          currentStep: state.currentStep - 1,
+          currentStep: previous,
         ),
       );
     } else {
@@ -515,8 +516,12 @@ class PlanningWizardBloc
     }
   }
 
-  void _onGoToStep(GoToStepEvent event, Emitter<PlanningWizardState> emit) {
+  Future<void> _onGoToStep(
+    GoToStepEvent event,
+    Emitter<PlanningWizardState> emit,
+  ) async {
     final targetStep = event.step.clamp(1, state.totalSteps);
+    await _persistLocalDraft(currentStep: targetStep);
     emit(
       state.copyWith(
         status: PlanningWizardStatus.editing,

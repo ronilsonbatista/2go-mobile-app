@@ -71,13 +71,13 @@ class HomeState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        destinations,
-        heroIndex,
-        profile,
-        crm,
-        errorMessage,
-      ];
+    status,
+    destinations,
+    heroIndex,
+    profile,
+    crm,
+    errorMessage,
+  ];
 }
 
 /// View-model for Home layout: guest/auth chip + destination carousel + CRM.
@@ -94,11 +94,12 @@ class HomeCubit extends Cubit<HomeState> {
   final Duration autoAdvanceInterval;
   Timer? _timer;
 
-  Future<void> load({
-    required bool isAuthenticated,
-    String? userId,
-  }) async {
+  /// Bumped when the Onde strip publishes the catalog Home should keep.
+  int _destinationGeneration = 0;
+
+  Future<void> load({required bool isAuthenticated, String? userId}) async {
     emit(state.copyWith(status: HomeStatus.loading, errorMessage: null));
+    final generation = _destinationGeneration;
     try {
       final destinations = await _repository.fetchDestinations();
       final profile = await _repository.resolveProfile(
@@ -109,13 +110,18 @@ class HomeCubit extends Cubit<HomeState> {
         isAuthenticated: isAuthenticated,
         userId: userId,
       );
+      // A later Onde fetch may already have published the catalog the
+      // questionnaire is showing. Keep that order and those photos.
+      final keepApplied =
+          generation != _destinationGeneration && state.destinations.isNotEmpty;
+      final nextDestinations = keepApplied ? state.destinations : destinations;
       emit(
         state.copyWith(
           status: HomeStatus.ready,
-          destinations: destinations,
-          heroIndex: destinations.isEmpty
+          destinations: nextDestinations,
+          heroIndex: nextDestinations.isEmpty
               ? 0
-              : _rioHeroIndex(destinations, state.heroIndex),
+              : _rioHeroIndex(nextDestinations, state.heroIndex),
           profile: profile,
           crm: crm,
         ),
@@ -123,10 +129,7 @@ class HomeCubit extends Cubit<HomeState> {
       _restartAutoAdvance();
     } catch (e) {
       emit(
-        state.copyWith(
-          status: HomeStatus.failure,
-          errorMessage: e.toString(),
-        ),
+        state.copyWith(status: HomeStatus.failure, errorMessage: e.toString()),
       );
       _timer?.cancel();
     }
@@ -174,6 +177,29 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
+  /// Keeps Home on the same destination order and photos the Onde strip loaded.
+  void applyDestinations(List<HomeDestination> destinations) {
+    if (destinations.isEmpty) return;
+    _destinationGeneration++;
+    emit(
+      state.copyWith(
+        status:
+            state.status == HomeStatus.initial ||
+                state.status == HomeStatus.loading ||
+                state.status == HomeStatus.failure
+            ? HomeStatus.ready
+            : state.status,
+        destinations: destinations,
+        heroIndex: _rioHeroIndex(destinations, state.heroIndex),
+      ),
+    );
+    // Opening the questionnaire can publish destinations before Home has
+    // started its carousel. Do not start a timer the caller never asked for.
+    if (_timer != null) {
+      _restartAutoAdvance();
+    }
+  }
+
   /// Patches Home greeting/avatar after Dados pessoais / avatar save.
   ///
   /// Core has no PATCH `/users/me` for name — local AccountProfile is source
@@ -192,9 +218,7 @@ class HomeCubit extends Cubit<HomeState> {
           displayName: (nextName != null && nextName.isNotEmpty)
               ? nextName
               : state.profile.displayName,
-          photoUrl: clearPhotoUrl
-              ? null
-              : (photoUrl ?? state.profile.photoUrl),
+          photoUrl: clearPhotoUrl ? null : (photoUrl ?? state.profile.photoUrl),
           photoAssetPath: state.profile.photoAssetPath,
         ),
       ),

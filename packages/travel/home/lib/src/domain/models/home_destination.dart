@@ -67,6 +67,16 @@ class HomeDestination extends Equatable {
   bool get hasLocalHero => heroAssetPath.trim().isNotEmpty;
   bool get hasLocalCard => cardAssetPath.trim().isNotEmpty;
 
+  /// Card photo shared by Home "Destinos em alta" and the Onde strip.
+  String? get stripImageUrl => resolvedCardUrl ?? resolvedHeroUrl;
+
+  /// Packaged card JPEG used when the remote card photo is missing or fails.
+  String? get stripAssetPath {
+    if (hasLocalCard) return cardAssetPath;
+    if (hasLocalHero) return heroAssetPath;
+    return null;
+  }
+
   @override
   List<Object?> get props => [
     id,

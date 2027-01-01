@@ -38,50 +38,56 @@ class PlanningWizardScaffold extends StatelessWidget {
     // Plain Scaffold: course layout needs Expanded + pinned footer.
     // TwoGoKeyboardAwareScaffold wraps body in IntrinsicHeight/scroll and
     // cannot host Expanded (breaks goldens / course smoke).
-    return Scaffold(
-      backgroundColor: FormCourseTokens.background,
-      resizeToAvoidBottomInset: true,
-      // Product rule: Form Course has no app tab bar (Início/Viagens/…).
-      bottomNavigationBar: null,
-      body: SafeArea(
-        // Fixed ~24pt gutters via FormCourseTokens.pageGutter only.
-        // padding: EdgeInsets.zero avoids doubling with TwoGoCenteredContent's
-        // default horizontal lg. maxWidth is a soft cap — phones stay full-bleed
-        // with fixed gutters (no dynamic expansion).
-        child: TwoGoCenteredContent(
-          maxWidth: 600,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: FormCourseTokens.pageGutter,
-                  vertical: TwoGoSpacing.sm,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBack();
+      },
+      child: Scaffold(
+        backgroundColor: FormCourseTokens.background,
+        resizeToAvoidBottomInset: true,
+        // Product rule: Form Course has no app tab bar (Início/Viagens/…).
+        bottomNavigationBar: null,
+        body: SafeArea(
+          // Fixed ~24pt gutters via FormCourseTokens.pageGutter only.
+          // padding: EdgeInsets.zero avoids doubling with TwoGoCenteredContent's
+          // default horizontal lg. maxWidth is a soft cap — phones stay full-bleed
+          // with fixed gutters (no dynamic expansion).
+          child: TwoGoCenteredContent(
+            maxWidth: 600,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: FormCourseTokens.pageGutter,
+                    vertical: TwoGoSpacing.sm,
+                  ),
+                  child: PlanningStepHeader(
+                    currentStep: currentStep,
+                    totalSteps: totalSteps,
+                    title: title,
+                    subtitle: subtitle,
+                    onBack: onBack,
+                  ),
                 ),
-                child: PlanningStepHeader(
-                  currentStep: currentStep,
-                  totalSteps: totalSteps,
-                  title: title,
-                  subtitle: subtitle,
-                  onBack: onBack,
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: body,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: body,
-                ),
-              ),
-              if (showFooter)
-                PlanningStepFooter(
-                  buttonText: buttonText,
-                  loading: isSubmitting,
-                  enabled: isButtonEnabled,
-                  onPressed: onNext,
-                ),
-            ],
+                if (showFooter)
+                  PlanningStepFooter(
+                    buttonText: buttonText,
+                    loading: isSubmitting,
+                    enabled: isButtonEnabled,
+                    onPressed: onNext,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
