@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_places/places.dart';
+import '../../../domain/destination_picker_dates.dart';
 import '../../../domain/models/planning_destination.dart';
 import '../../../domain/models/planning_highlighted_destination.dart';
 import '../form_course_tokens.dart';
@@ -73,6 +74,10 @@ class _DestinationsStepContentState extends State<DestinationsStepContent> {
                 destination: dest,
                 canRemove: widget.destinations.length > 1,
                 searchPlacesUseCase: widget.searchPlacesUseCase,
+                previousDestinationEnd: previousDestinationEnd(
+                  widget.destinations,
+                  index,
+                ),
                 onChanged: (updated) => widget.onDestinationChanged(updated),
                 onRemove: () => widget.onRemoveDestination(index),
                 onPickerChanged: (open) {
