@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_places/places.dart';
+import '../../../domain/destination_picker_dates.dart';
 import '../../../domain/models/planning_destination.dart';
 import '../form_course_tokens.dart';
 import 'destination_datetime_sheet.dart';
@@ -21,6 +22,10 @@ class DestinationCardWidget extends StatefulWidget {
   final VoidCallback? onRemove;
   final ValueChanged<bool>? onPickerChanged;
 
+  /// End date of the previous destination. Later cards cannot pick this day
+  /// or any earlier day.
+  final DateTime? previousDestinationEnd;
+
   const DestinationCardWidget({
     super.key,
     required this.index,
@@ -30,6 +35,7 @@ class DestinationCardWidget extends StatefulWidget {
     required this.onChanged,
     this.onRemove,
     this.onPickerChanged,
+    this.previousDestinationEnd,
   });
 
   @override
@@ -353,24 +359,27 @@ class _DestinationCardWidgetState extends State<DestinationCardWidget> {
   DateTime _pickerFirstDate() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    if (_picker != _DatePicker.departure) return today;
-    final arrival = DateTime.tryParse(widget.destination.arrivalDate);
-    if (arrival == null) return today;
-    final arrivalDay = DateTime(arrival.year, arrival.month, arrival.day);
-    return arrivalDay.isBefore(today) ? today : arrivalDay;
+    final arrival = _picker == _DatePicker.departure
+        ? DateTime.tryParse(widget.destination.arrivalDate)
+        : null;
+    return destinationPickerFirstDate(
+      today: today,
+      destinationIndex: widget.index,
+      previousDestinationEnd: widget.previousDestinationEnd,
+      currentArrival: arrival,
+    );
   }
 
   DateTime _pickerInitialDate() {
-    final first = _pickerFirstDate();
     final raw = _picker == _DatePicker.arrival
         ? widget.destination.arrivalDate
         : widget.destination.departureDate;
-    final parsed = DateTime.tryParse(raw);
-    final fallback = _picker == _DatePicker.arrival
-        ? first.add(const Duration(days: 7))
-        : first.add(const Duration(days: 4));
-    final initial = parsed ?? fallback;
-    return initial.isBefore(first) ? first : initial;
+    return destinationPickerInitialDate(
+      firstDate: _pickerFirstDate(),
+      destinationIndex: widget.index,
+      pickingArrival: _picker == _DatePicker.arrival,
+      rawDate: raw,
+    );
   }
 
   /// Form - Onde-3.pdf: field 322×52 at x=40, focused #F8FBE3 / #8EA500.

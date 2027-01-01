@@ -163,10 +163,10 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedDate = DateTime(
-      widget.initialDate.year,
-      widget.initialDate.month,
-      widget.initialDate.day,
+    _selectedDate = _clampDay(
+      widget.initialDate,
+      widget.firstDate,
+      widget.lastDate,
     );
     _selectedTime = _normalizeHour(widget.initialTime);
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected());
@@ -176,6 +176,15 @@ class _DestinationDateTimeSheetState extends State<DestinationDateTimeSheet> {
   void dispose() {
     _hourScroll.dispose();
     super.dispose();
+  }
+
+  static DateTime _clampDay(DateTime value, DateTime first, DateTime last) {
+    final day = DateTime(value.year, value.month, value.day);
+    final min = DateTime(first.year, first.month, first.day);
+    final max = DateTime(last.year, last.month, last.day);
+    if (day.isBefore(min)) return min;
+    if (day.isAfter(max)) return max;
+    return day;
   }
 
   static String _normalizeHour(String raw) {

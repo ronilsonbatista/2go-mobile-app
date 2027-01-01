@@ -80,10 +80,19 @@ class PlanningWizardState {
       if (arr == null || dep == null) return false;
       if (arr.isAfter(dep)) return false;
 
-      // Chronology across multiple destinations
+      // Chronology across multiple destinations: the next stay starts the
+      // day after the previous destination ends.
       if (i > 0) {
         final prevDep = DateTime.tryParse(destinations[i - 1].departureDate);
-        if (prevDep != null && arr.isBefore(prevDep)) return false;
+        if (prevDep != null) {
+          final arrivalDay = DateTime(arr.year, arr.month, arr.day);
+          final previousEnd = DateTime(
+            prevDep.year,
+            prevDep.month,
+            prevDep.day,
+          );
+          if (!arrivalDay.isAfter(previousEnd)) return false;
+        }
       }
     }
     return true;

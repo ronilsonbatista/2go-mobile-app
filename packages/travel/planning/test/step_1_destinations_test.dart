@@ -103,18 +103,20 @@ void main() {
       expect(bloc.state.isStep1Valid, isFalse);
     });
 
-    test('adds destination empty (no city/dates) and re-indexes order 0..N',
-        () async {
-      bloc.add(const AddDestinationEvent());
-      await Future<void>.delayed(Duration.zero);
+    test(
+      'adds destination empty (no city/dates) and re-indexes order 0..N',
+      () async {
+        bloc.add(const AddDestinationEvent());
+        await Future<void>.delayed(Duration.zero);
 
-      expect(bloc.state.destinations.length, 2);
-      expect(bloc.state.destinations[0].order, 0);
-      expect(bloc.state.destinations[1].order, 1);
-      expect(bloc.state.destinations[1].name, isEmpty);
-      expect(bloc.state.destinations[1].arrivalDate, isEmpty);
-      expect(bloc.state.destinations[1].departureDate, isEmpty);
-    });
+        expect(bloc.state.destinations.length, 2);
+        expect(bloc.state.destinations[0].order, 0);
+        expect(bloc.state.destinations[1].order, 1);
+        expect(bloc.state.destinations[1].name, isEmpty);
+        expect(bloc.state.destinations[1].arrivalDate, isEmpty);
+        expect(bloc.state.destinations[1].departureDate, isEmpty);
+      },
+    );
 
     test(
       'removes destination safely and maintains minimum 1 destination',
@@ -163,6 +165,24 @@ void main() {
             providerPlaceId: 'place_rome_002',
             name: 'Roma',
             arrivalDate: '2026-09-03',
+            arrivalTime: '09:00',
+            departureDate: '2026-09-10',
+            departureTime: '18:00',
+            order: 1,
+          ),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.isStep1Valid, isFalse);
+
+      // Dest 2 arrival ON Dest 1 departure -> Invalid chronology
+      bloc.add(
+        const UpdateDestinationAtEvent(
+          1,
+          PlanningDestination(
+            providerPlaceId: 'place_rome_002',
+            name: 'Roma',
+            arrivalDate: '2026-09-05',
             arrivalTime: '09:00',
             departureDate: '2026-09-10',
             departureTime: '18:00',
