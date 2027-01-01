@@ -513,33 +513,50 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
     final autocomplete = widget.controls?.searchPlaces;
     final search = textSearch != null ? textSearch.call : autocomplete?.call;
     if (search == null) return (stay.latitude, stay.longitude);
-    final query = [
-      stay.name,
-      stay.address,
-      stay.neighborhood,
-      stay.zipCode,
-      _destinationName,
-    ].whereType<String>().where((part) => part.trim().isNotEmpty).join(', ');
-    if (query.isEmpty) return (stay.latitude, stay.longitude);
-    final result = await search(query);
-    final hits = result.fold(
-      (value) => value,
-      (_) => const <PlaceSearchResult>[],
-    );
-    for (final hit in hits) {
-      final label = stay.name ?? stay.address ?? '';
-      if (label.trim().isNotEmpty && !_placeNameFits(label, hit.name)) {
-        continue;
+    final queries = <String>[
+      [
+        stay.name,
+        stay.address,
+        stay.neighborhood,
+        stay.zipCode,
+        _destinationName,
+      ].whereType<String>().where((part) => part.trim().isNotEmpty).join(', '),
+      [
+        stay.address,
+        _destinationName,
+      ].whereType<String>().where((part) => part.trim().isNotEmpty).join(', '),
+    ].where((query) => query.trim().isNotEmpty).toSet();
+    if (queries.isEmpty) return (stay.latitude, stay.longitude);
+    for (final query in queries) {
+      final result = await search(query);
+      final hits = result.fold(
+        (value) => value,
+        (_) => const <PlaceSearchResult>[],
+      );
+      for (final hit in hits) {
+        if (!_lodgingHitFits(stay, hit)) continue;
+        if (hit.latitude != null && hit.longitude != null) {
+          return (hit.latitude, hit.longitude);
+        }
+        final id = hit.providerPlaceId.trim();
+        if (details == null || id.isEmpty) continue;
+        final detail = await details(id);
+        final place = detail.fold((value) => value, (_) => null);
+        if (place?.latitude == null || place?.longitude == null) continue;
+        if (!_lodgingHitFits(
+          stay,
+          PlaceSearchResult(
+            providerPlaceId: place!.providerPlaceId,
+            name: place.name,
+            formattedAddress: place.formattedAddress,
+            latitude: place.latitude,
+            longitude: place.longitude,
+          ),
+        )) {
+          continue;
+        }
+        return (place.latitude, place.longitude);
       }
-      if (hit.latitude != null && hit.longitude != null) {
-        return (hit.latitude, hit.longitude);
-      }
-      final id = hit.providerPlaceId.trim();
-      if (details == null || id.isEmpty) continue;
-      final detail = await details(id);
-      final place = detail.fold((value) => value, (_) => null);
-      if (place?.latitude == null || place?.longitude == null) continue;
-      return (place!.latitude, place.longitude);
     }
     return (stay.latitude, stay.longitude);
   }
@@ -805,7 +822,7 @@ class _PaidTripPreviewViewState extends State<PaidTripPreviewView> {
                                 color: TwoGoColors.contentSecondary,
                               ),
                             ),
-                          const SizedBox(height: 96),
+                          const SizedBox(height: 148),
                         ],
                       ),
                     ),
@@ -1446,6 +1463,44 @@ class _DashedSlotBorder extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+bool _lodgingHitFits(TripAccommodation stay, PlaceSearchResult hit) {
+  final name = stay.name?.trim() ?? '';
+  if (name.isNotEmpty && _placeNameFits(name, hit.name)) return true;
+  final address = stay.address?.trim() ?? '';
+  if (address.isNotEmpty &&
+      (_placeNameFits(address, hit.formattedAddress) ||
+          _placeNameFits(address, hit.name))) {
+    return true;
+  }
+  final street = _streetToken(address.isNotEmpty ? address : name);
+  if (street == null) return name.isEmpty && address.isEmpty;
+  final haystack = _normalizePlaceToken(
+    '${hit.name} ${hit.formattedAddress ?? ''}',
+  );
+  if (haystack == null) return false;
+  final parts = street.split(' ');
+  final number = parts.length > 1 ? parts.last : null;
+  final road = number != null && int.tryParse(number) != null
+      ? parts.sublist(0, parts.length - 1).join(' ')
+      : street;
+  if (!haystack.contains(road)) return false;
+  if (number == null || int.tryParse(number) == null) return true;
+  return RegExp(
+    '(?:^|\\s)${RegExp.escape(number)}(?:\\s|\$)',
+  ).hasMatch(haystack);
+}
+
+/// Rua e número do endereço salvo. O nome "Via Nazionale" casa com o hotel nesse endereço.
+String? _streetToken(String raw) {
+  final normalized = _normalizePlaceToken(raw);
+  if (normalized == null) return null;
+  final match = RegExp(
+    r'([a-z]+(?:\s+[a-z]+){0,3})\s+(\d+)',
+  ).firstMatch(normalized);
+  if (match == null) return normalized.length >= 6 ? normalized : null;
+  return '${match.group(1)} ${match.group(2)}';
 }
 
 bool _placeNameFits(String expected, String? actual) {

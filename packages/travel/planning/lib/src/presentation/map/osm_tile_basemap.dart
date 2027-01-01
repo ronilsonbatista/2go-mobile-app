@@ -13,15 +13,17 @@ class OsmTileBasemap extends StatelessWidget {
     required this.centerLat,
     required this.centerLng,
     required this.zoom,
+    this.pan = Offset.zero,
   });
 
   final double centerLat;
   final double centerLng;
   final int zoom;
 
-  static const _headers = {
-    'User-Agent': '2GO-mobile-app/1.0 (itinerary map)',
-  };
+  /// Deslocamento em pixels do gesto de arraste. Positivo move o mapa com o dedo.
+  final Offset pan;
+
+  static const _headers = {'User-Agent': '2GO-mobile-app/1.0 (itinerary map)'};
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +38,8 @@ class OsmTileBasemap extends StatelessWidget {
         final world = 256 * math.pow(2, zoom).toDouble();
         final centerX = (centerLng + 180) / 360 * world;
         final centerY = _mercatorY(centerLat) * world;
-        final left = centerX - width / 2;
-        final top = centerY - height / 2;
+        final left = centerX - width / 2 - pan.dx;
+        final top = centerY - height / 2 - pan.dy;
         final tileCount = math.pow(2, zoom).toInt();
         final minTileX = (left / 256).floor();
         final maxTileX = ((left + width - 1) / 256).floor();

@@ -183,16 +183,138 @@ void main() {
     }
   });
 
-  test('projection keeps the center coordinate in the middle of the canvas', () {
-    const view = DayMapProjection(
-      centerLat: 41.9,
-      centerLng: 12.5,
-      zoom: 14,
-      width: 400,
-      height: 300,
-    );
-    final point = view.project(41.9, 12.5);
-    expect(point.dx, closeTo(200, 0.01));
-    expect(point.dy, closeTo(150, 0.01));
+  test('day map fit keeps lodging, dinner and end of day inside the frame', () {
+    const stops = [
+      DayMapStop(title: 'Via Nazionale', latitude: 41.9008, longitude: 12.4936),
+      DayMapStop(title: 'Il Margutta', latitude: 41.9093, longitude: 12.4788),
+      DayMapStop(title: 'Fim do dia', latitude: 41.9008, longitude: 12.4936),
+    ];
+    final view = DayMapProjection.fit(stops: stops, width: 393, height: 300);
+    for (final stop in stops) {
+      final point = view.project(stop.latitude!, stop.longitude!);
+      expect(point.dx, greaterThanOrEqualTo(40));
+      expect(point.dx, lessThanOrEqualTo(393 - 40));
+      expect(point.dy, greaterThanOrEqualTo(40));
+      expect(point.dy, lessThanOrEqualTo(300 - 40));
+    }
   });
+
+  testWidgets('dragging the day map moves the pins', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: DayMapPage(
+          destinationName: 'Roma',
+          preview: _preview(withMeal: true),
+          initialDayNumber: 1,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final pin = find.byKey(const Key('day-map-pin-1'));
+    expect(pin, findsOneWidget);
+    final before = tester.getTopLeft(pin);
+    await tester.drag(
+      find.byKey(const Key('day-map-canvas')),
+      const Offset(-80, 40),
+    );
+    await tester.pump();
+    final after = tester.getTopLeft(pin);
+    expect(after.dx, isNot(closeTo(before.dx, 1)));
+    expect(after.dy, isNot(closeTo(before.dy, 1)));
+  });
+
+  testWidgets('day 2 lodging with coordinates is not an empty map', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TwoGoTheme.light,
+        home: DayMapPage(
+          destinationName: 'Roma',
+          preview: PlanningPreview(
+            id: 'trip',
+            status: GuestJourneyStatus.paid,
+            summary: const PlanningPreviewSummary(
+              destinations: [
+                {'name': 'Roma'},
+              ],
+              totalDays: 2,
+            ),
+            policy: const PlanningPreviewPolicy(
+              visibleDayCount: 2,
+              autoPaywallDelaySeconds: 0,
+            ),
+            visibleDays: const [
+              PlanningVisibleDay(
+                dayNumber: 2,
+                date: '2026-07-26',
+                destination: 'Roma',
+                title: 'Dia 2',
+                activities: [],
+              ),
+            ],
+            lockedDays: const [],
+            unlockOffer: const PlanningUnlockOffer(
+              code: 'PAID',
+              name: 'Roteiro',
+              price: 0,
+              amount: 0,
+              currency: 'BRL',
+              days: 0,
+              tier: '',
+              available: false,
+            ),
+          ),
+          initialDayNumber: 2,
+          lodgingStops: const [
+            DayMapStop(
+              title: 'Via Nazionale',
+              latitude: 41.9008,
+              longitude: 12.4936,
+              address: 'Via Nazionale, 22',
+            ),
+            DayMapStop(
+              title: 'Fim do dia',
+              latitude: 41.9008,
+              longitude: 12.4936,
+              address: 'Via Nazionale, 22',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Sem coordenadas para este dia.'), findsNothing);
+    expect(find.byKey(const Key('day-map-pin-1')), findsOneWidget);
+    expect(find.byKey(const Key('day-map-pin-2')), findsOneWidget);
+  });
+
+  test(
+    'projection keeps the center coordinate in the middle of the canvas',
+    () {
+      const view = DayMapProjection(
+        centerLat: 41.9,
+        centerLng: 12.5,
+        zoom: 14,
+        width: 400,
+        height: 300,
+      );
+      final point = view.project(41.9, 12.5);
+      expect(point.dx, closeTo(200, 0.01));
+      expect(point.dy, closeTo(150, 0.01));
+    },
+  );
 }

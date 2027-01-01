@@ -105,7 +105,8 @@ void main() {
                 title: 'Coliseu',
                 category: ItineraryCategory.touristAttraction,
                 order: 1,
-                imageUrl: 'https://core.example/uploads/place-photos/colosseo.jpg',
+                imageUrl:
+                    'https://core.example/uploads/place-photos/colosseo.jpg',
               ),
               ItineraryItemEntity(
                 id: 'm1',
@@ -140,6 +141,41 @@ void main() {
       'https://core.example/uploads/place-photos/food.jpg',
     );
     expect(activities.last.imageUrl, isNull);
+  });
+
+  test('saved dinner card uses the photo stored on the meal', () {
+    final preview = tripToPlanningPreview(
+      TripEntity(
+        id: 't-meal-photo',
+        userId: 'u1',
+        title: 'Roma',
+        destination: 'Roma',
+        days: [
+          TripDayEntity(
+            id: 'd1',
+            tripId: 't-meal-photo',
+            dayNumber: 1,
+            items: const [
+              ItineraryItemEntity(
+                id: 'dinner',
+                tripDayId: 'd1',
+                title: 'Ristorante Il Margutta RistorArte',
+                category: ItineraryCategory.restaurant,
+                order: 1,
+                providerPlaceId: 'fsq-margutta',
+                externalLink:
+                    'https://core.example/uploads/place-photos/margutta.jpg',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    expect(
+      preview.visibleDays.single.activities.single.imageUrl,
+      'https://core.example/uploads/place-photos/margutta.jpg',
+    );
   });
 
   testWidgets('paid preview shows hero chips and never paywalls empty day 2', (
@@ -285,5 +321,78 @@ void main() {
     await tester.pump();
     expect(find.text('Jantar no Trastevere'), findsOneWidget);
     expect(find.text('Panteão'), findsNothing);
+  });
+
+  testWidgets('map button leaves the end-of-day address visible', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    const address =
+        'Via Nazionale, 22 · Quartiere Monti Esquilino Viminale Castro Pretorio e dintorni del centro storico · 00184';
+    final trip = TripEntity(
+      id: 'trip-fab',
+      userId: 'user-1',
+      title: 'Roma',
+      destination: 'Roma',
+      premiumUnlockedAt: DateTime.utc(2026, 1, 1),
+      startDate: DateTime.utc(2027, 1, 5),
+      accommodation: const TripAccommodation(
+        id: 'stay-1',
+        name: 'Via Nazionale',
+        address: address,
+        latitude: 41.9008,
+        longitude: 12.4936,
+      ),
+      days: [
+        TripDayEntity(
+          id: 'day-1',
+          tripId: 'trip-fab',
+          dayNumber: 1,
+          date: DateTime.utc(2027, 1, 5),
+          items: const [
+            ItineraryItemEntity(
+              id: 'dinner',
+              tripDayId: 'day-1',
+              title: 'Ristorante Il Margutta RistorArte',
+              category: ItineraryCategory.restaurant,
+              order: 1,
+              cost: 0,
+              providerPlaceId: 'fsq-margutta',
+            ),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PaidTripPreviewView(
+          trip: trip,
+          initialDayNumber: 1,
+          now: () => DateTime.utc(2026, 12, 29, 20, 36),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('lodging-end-of-day')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+
+    final addressFinder = find.descendant(
+      of: find.byKey(const Key('lodging-end-of-day')),
+      matching: find.textContaining('Via Nazionale, 22'),
+    );
+    expect(addressFinder, findsOneWidget);
+    final addressBox = tester.getRect(addressFinder);
+    final mapBox = tester.getRect(find.text('Mapa'));
+    expect(addressBox.bottom, lessThanOrEqualTo(mapBox.top));
   });
 }

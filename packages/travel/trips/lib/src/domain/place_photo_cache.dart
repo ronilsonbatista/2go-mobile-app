@@ -205,6 +205,8 @@ bool _looksLikeImageUrl(String raw) {
   }
   return value.contains('place-photos') ||
       value.contains('/uploads/') ||
+      value.contains('4sqi.net') ||
+      value.contains('wikimedia.org') ||
       value.endsWith('.jpg') ||
       value.endsWith('.jpeg') ||
       value.endsWith('.png') ||

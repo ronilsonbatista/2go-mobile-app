@@ -40,8 +40,8 @@ class TripAccommodationDto {
       address: _text(json['address']),
       neighborhood: _text(json['neighborhood']),
       zipCode: _text(json['zipCode']),
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
+      latitude: _readCoord(json['latitude']),
+      longitude: _readCoord(json['longitude']),
       providerPlaceId: _text(json['providerPlaceId']),
       checkInDateTime: _text(json['checkInDateTime']),
       checkOutDateTime: _text(json['checkOutDateTime']),
@@ -76,6 +76,12 @@ String? _text(dynamic raw) {
   if (raw is! String) return null;
   final value = raw.trim();
   return value.isEmpty ? null : value;
+}
+
+double? _readCoord(dynamic raw) {
+  if (raw is num) return raw.toDouble();
+  if (raw is String) return double.tryParse(raw.trim());
+  return null;
 }
 
 DateTime? _date(String? raw) {

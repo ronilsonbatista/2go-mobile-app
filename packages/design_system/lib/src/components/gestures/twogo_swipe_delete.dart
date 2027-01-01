@@ -22,7 +22,8 @@ class TwoGoSwipeDelete extends StatefulWidget {
 
 class _TwoGoSwipeDeleteState extends State<TwoGoSwipeDelete> {
   static const double _reveal = 76;
-  static const double _commit = 112;
+  static const double _deletedReveal = 132;
+  static const double _commit = 148;
 
   double _dx = 0;
   var _deletedLabel = false;
@@ -33,7 +34,7 @@ class _TwoGoSwipeDeleteState extends State<TwoGoSwipeDelete> {
     setState(() {
       _busy = true;
       _deletedLabel = true;
-      _dx = -_reveal;
+      _dx = -_deletedReveal;
     });
     await Future<void>.delayed(const Duration(milliseconds: 450));
     if (!mounted) return;
@@ -53,7 +54,7 @@ class _TwoGoSwipeDeleteState extends State<TwoGoSwipeDelete> {
   void _onDragUpdate(DragUpdateDetails details) {
     if (_busy) return;
     setState(() {
-      _dx = (_dx + details.delta.dx).clamp(-_commit - 24, 0);
+      _dx = (_dx + details.delta.dx).clamp(-_commit - 24, 0.0);
     });
   }
 

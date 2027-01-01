@@ -3,6 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_trips/trips.dart';
 
 void main() {
+  test('accommodation coordinates survive a numeric string from Core', () {
+    final stay = TripAccommodationDto.fromJson({
+      'id': 'stay-1',
+      'name': 'Via Nazionale',
+      'address': 'Via Nazionale, 22',
+      'latitude': '41.9008',
+      'longitude': '12.4936',
+    }).toEntity();
+    expect(stay.latitude, 41.9008);
+    expect(stay.longitude, 12.4936);
+  });
+
   test('GET /trips/:id keeps phase 1 and 2 fields and leaves gaps null', () {
     final trip = TripDto.fromJson({
       'id': 'trip-1',
