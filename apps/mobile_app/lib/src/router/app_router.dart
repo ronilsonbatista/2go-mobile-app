@@ -601,6 +601,12 @@ class AppRouter {
                             clearPhotoUrl: true,
                           );
                         },
+                        onLogout: () async {
+                          // Revoke the refresh token on Core, then drop the
+                          // local session so routing returns to guest Home.
+                          await dependencies.authRepository.logout();
+                          await dependencies.sessionCubit.logout();
+                        },
                       ),
                       routes: [
                         GoRoute(

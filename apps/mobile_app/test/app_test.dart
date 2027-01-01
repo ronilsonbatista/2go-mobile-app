@@ -168,8 +168,10 @@ void main() {
       expect(find.text('Viagens'), findsNothing);
     });
 
-    testWidgets('Profile logout clears session', (tester) async {
-      dependencies.sessionCubit.onTokensReceived(
+    testWidgets('Profile logout clears session and returns to guest home', (
+      tester,
+    ) async {
+      await dependencies.sessionCubit.onTokensReceived(
         accessToken: 'access_token',
         refreshToken: 'refresh_token',
         email: 'passageiro@2go.com',
@@ -193,17 +195,28 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      final logoutButton = find.text('Sair / Encerrar Sessão');
-      if (logoutButton.evaluate().isNotEmpty) {
-        await tester.ensureVisible(logoutButton);
-        await tester.tap(logoutButton);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(
-          dependencies.sessionCubit.state.status,
-          equals(SessionStatus.unauthenticated),
-        );
+      expect(find.text('Seu perfil'), findsOneWidget);
+      expect(find.text('Sair'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Sair'));
+      await tester.tap(find.text('Sair'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        dependencies.sessionCubit.state.status,
+        equals(SessionStatus.unauthenticated),
+      );
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/app/home');
+
+      // Guest Home content loads after the session redirect.
+      for (var i = 0; i < 30; i++) {
+        if (find.textContaining('Criar').evaluate().isNotEmpty) break;
+        await tester.pump(const Duration(milliseconds: 100));
       }
+      expect(find.textContaining('Criar'), findsWidgets);
+
+      await tester.element(find.byType(HomeView)).read<HomeCubit>().close();
     });
   });
 }

@@ -5,10 +5,16 @@ import 'package:twogo_profile/profile.dart';
 
 /// Hub entry for `/app/profile` (cubit provided by [ProfileScope] shell).
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key, this.imagePicker, this.onPhotoRemoved});
+  const ProfilePage({
+    super.key,
+    this.imagePicker,
+    this.onPhotoRemoved,
+    this.onLogout,
+  });
 
   final ProfileImageSourcePicker? imagePicker;
   final VoidCallback? onPhotoRemoved;
+  final Future<void> Function()? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +40,13 @@ class ProfilePage extends StatelessWidget {
       onHelp: () {
         TwoGoSnackbar.show(context, message: 'Em breve: suporte no app.');
       },
+      onLogout: onLogout == null
+          ? null
+          : () async {
+              await onLogout!();
+              if (!context.mounted) return;
+              context.go('/app/home');
+            },
     );
   }
 }
