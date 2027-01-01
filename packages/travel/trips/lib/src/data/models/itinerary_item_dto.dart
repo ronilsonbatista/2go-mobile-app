@@ -84,7 +84,7 @@ class ItineraryItemDto {
       transitDurationMinutes: _readInt(json['transitDurationMinutes']),
       transitMode: _readText(json['transitMode']),
       ticketStatus: _readText(json['ticketStatus']),
-      imageUrl: _readText(json['imageUrl']),
+      imageUrl: _readText(json['imageUrl']) ?? _photoLink(json['externalLink']),
     );
   }
 
@@ -201,4 +201,25 @@ String? _readText(dynamic raw) {
   if (raw is! String) return null;
   final value = raw.trim();
   return value.isEmpty ? null : value;
+}
+
+/// Foto gravada em externalLink quando o item não traz imageUrl.
+String? _photoLink(dynamic raw) {
+  final value = _readText(raw);
+  if (value == null) return null;
+  final lower = value.toLowerCase();
+  if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+    return null;
+  }
+  if (lower.contains('place-photos') ||
+      lower.contains('/uploads/') ||
+      lower.contains('4sqi.net') ||
+      lower.contains('wikimedia.org') ||
+      lower.endsWith('.jpg') ||
+      lower.endsWith('.jpeg') ||
+      lower.endsWith('.png') ||
+      lower.endsWith('.webp')) {
+    return value;
+  }
+  return null;
 }

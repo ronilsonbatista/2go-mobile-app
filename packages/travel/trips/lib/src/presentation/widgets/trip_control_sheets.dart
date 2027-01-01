@@ -910,6 +910,17 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
     return 'Almoço';
   }
 
+  ItineraryItemEntity? _selectedMealForMap() {
+    final id = _targetId;
+    if (id == null) {
+      return widget.items.isEmpty ? null : widget.items.first;
+    }
+    for (final item in widget.items) {
+      if (item.id == id) return item;
+    }
+    return widget.items.isEmpty ? null : widget.items.first;
+  }
+
   String? _pickTargetId(String period) {
     if (widget.items.isEmpty) return null;
     if (widget.items.length == 1) return widget.items.first.id;
@@ -1032,6 +1043,36 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
   }
 
   PlanningPreview _mealMapPreview(List<MealRecommendation> meals) {
+    final selected = _selectedMealForMap();
+    final activities = meals.isNotEmpty
+        ? [
+            for (var i = 0; i < meals.length; i++)
+              PlanningVisibleActivity(
+                title: meals[i].name ?? 'Restaurante',
+                category: 'RESTAURANT',
+                cost: 0,
+                order: i,
+                location: meals[i].address,
+                latitude: meals[i].latitude,
+                longitude: meals[i].longitude,
+                sourceType: meals[i].source ?? 'PLACES',
+              ),
+          ]
+        : [
+            if (selected != null)
+              PlanningVisibleActivity(
+                title: selected.title,
+                category: 'RESTAURANT',
+                cost: 0,
+                order: 0,
+                location: selected.location,
+                latitude: selected.latitude,
+                longitude: selected.longitude,
+                providerPlaceId: selected.providerPlaceId,
+                sourceType: 'TRIP_ITEM',
+                sourceId: selected.id,
+              ),
+          ];
     return PlanningPreview(
       id: widget.dayId,
       status: GuestJourneyStatus.paid,
@@ -1050,19 +1091,7 @@ class _MealRecommendationsPageState extends State<MealRecommendationsPage> {
           dayNumber: 1,
           destination: _result?.destination ?? '',
           title: _periodLabel,
-          activities: [
-            for (var i = 0; i < meals.length; i++)
-              PlanningVisibleActivity(
-                title: meals[i].name ?? 'Restaurante',
-                category: 'RESTAURANT',
-                cost: 0,
-                order: i,
-                location: meals[i].address,
-                latitude: meals[i].latitude,
-                longitude: meals[i].longitude,
-                sourceType: meals[i].source ?? 'PLACES',
-              ),
-          ],
+          activities: activities,
         ),
       ],
       lockedDays: const [],

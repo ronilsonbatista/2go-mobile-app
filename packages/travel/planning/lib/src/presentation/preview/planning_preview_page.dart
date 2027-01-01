@@ -480,7 +480,7 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                             )
                           else
                             _buildLockedDayCard(lockedDayMatch),
-                          const SizedBox(height: 96),
+                          const SizedBox(height: 148),
                         ],
                       ),
                     ),

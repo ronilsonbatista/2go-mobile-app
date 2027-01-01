@@ -120,17 +120,21 @@ class _DayMapPageState extends State<DayMapPage> {
       if (lodging.length > 1) lodging.last,
     ];
     final mapped = [
-      ...stops.where((s) => s.hasCoordinates),
+      for (var i = 0; i < stops.length; i++)
+        if (stops[i].hasCoordinates) _IndexedStop(index: i + 1, stop: stops[i]),
       if (stops.every((s) => !s.hasCoordinates) &&
           widget.anchorLatitude != null &&
           widget.anchorLongitude != null)
-        DayMapStop(
-          title: widget.anchorTitle?.trim().isNotEmpty == true
-              ? widget.anchorTitle!.trim()
-              : widget.destinationName,
-          latitude: widget.anchorLatitude,
-          longitude: widget.anchorLongitude,
-          address: widget.anchorAddress,
+        _IndexedStop(
+          index: 1,
+          stop: DayMapStop(
+            title: widget.anchorTitle?.trim().isNotEmpty == true
+                ? widget.anchorTitle!.trim()
+                : widget.destinationName,
+            latitude: widget.anchorLatitude,
+            longitude: widget.anchorLongitude,
+            address: widget.anchorAddress,
+          ),
         ),
     ];
 
@@ -304,20 +308,55 @@ class _StopRow extends StatelessWidget {
   }
 }
 
-class _DayMapCanvas extends StatelessWidget {
+class _IndexedStop {
+  const _IndexedStop({required this.index, required this.stop});
+
+  final int index;
+  final DayMapStop stop;
+}
+
+class _DayMapCanvas extends StatefulWidget {
   const _DayMapCanvas({required this.stops, required this.emptyLabel});
 
-  final List<DayMapStop> stops;
+  final List<_IndexedStop> stops;
   final String emptyLabel;
 
   @override
+  State<_DayMapCanvas> createState() => _DayMapCanvasState();
+}
+
+class _DayMapCanvasState extends State<_DayMapCanvas> {
+  Offset _pan = Offset.zero;
+
+  @override
+  void didUpdateWidget(covariant _DayMapCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_sameStops(oldWidget.stops, widget.stops)) {
+      _pan = Offset.zero;
+    }
+  }
+
+  bool _sameStops(List<_IndexedStop> a, List<_IndexedStop> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].index != b[i].index ||
+          a[i].stop.latitude != b[i].stop.latitude ||
+          a[i].stop.longitude != b[i].stop.longitude) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final stops = widget.stops;
     if (stops.isEmpty) {
       return ColoredBox(
         color: const Color(0xFFE7E4E0),
         child: Center(
           child: Text(
-            emptyLabel,
+            widget.emptyLabel,
             style: const TextStyle(fontSize: 14, color: Color(0xFF5C6160)),
           ),
         ),
@@ -329,39 +368,72 @@ class _DayMapCanvas extends StatelessWidget {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
         final view = DayMapProjection.fit(
-          stops: stops,
+          stops: [for (final item in stops) item.stop],
           width: width,
           height: height,
         );
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            OsmTileBasemap(
-              centerLat: view.centerLat,
-              centerLng: view.centerLng,
-              zoom: view.zoom,
+        return GestureDetector(
+          key: const Key('day-map-canvas'),
+          behavior: HitTestBehavior.opaque,
+          onPanUpdate: (details) {
+            setState(() => _pan += details.delta);
+          },
+          child: ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                OsmTileBasemap(
+                  centerLat: view.centerLat,
+                  centerLng: view.centerLng,
+                  zoom: view.zoom,
+                  pan: _pan,
+                ),
+                CustomPaint(
+                  painter: _RoutePainter(
+                    points: [
+                      for (final item in stops)
+                        view.project(
+                              item.stop.latitude!,
+                              item.stop.longitude!,
+                            ) +
+                            _pan,
+                    ],
+                  ),
+                ),
+                for (final item in stops)
+                  _pin(
+                    _spread(
+                      view.project(item.stop.latitude!, item.stop.longitude!) +
+                          _pan,
+                      item,
+                      stops,
+                    ),
+                    item.index,
+                  ),
+              ],
             ),
-            CustomPaint(
-              painter: _RoutePainter(
-                points: [
-                  for (final stop in stops)
-                    view.project(stop.latitude!, stop.longitude!),
-                ],
-              ),
-            ),
-            for (var i = 0; i < stops.length; i++)
-              _pin(
-                view.project(stops[i].latitude!, stops[i].longitude!),
-                i + 1,
-              ),
-          ],
+          ),
         );
       },
     );
   }
 
+  /// Início e fim do dia caem no mesmo ponto. Afasta o pino seguinte para os dois números aparecerem.
+  Offset _spread(Offset point, _IndexedStop item, List<_IndexedStop> stops) {
+    final earlier = stops.where(
+      (other) =>
+          other.index < item.index &&
+          other.stop.latitude == item.stop.latitude &&
+          other.stop.longitude == item.stop.longitude,
+    );
+    if (earlier.isEmpty) return point;
+    final step = 12.0 * earlier.length;
+    return point + Offset(step, -step);
+  }
+
   Widget _pin(Offset point, int index) {
     return Positioned(
+      key: Key('day-map-pin-$index'),
       left: point.dx - 17,
       top: point.dy - 17,
       child: Container(
@@ -497,12 +569,12 @@ class DayMapProjection {
       );
       final fits = stops.every((stop) {
         final point = probe.project(stop.latitude!, stop.longitude!);
-        // O pino tem 34 pt. A margem guarda o círculo inteiro dentro do mapa.
+        // O pino tem 34 pt. A margem guarda o círculo inteiro, inclusive a borda.
         const margin = 40.0;
-        return point.dx > margin &&
-            point.dx < width - margin &&
-            point.dy > margin &&
-            point.dy < height - margin;
+        return point.dx >= margin &&
+            point.dx <= width - margin &&
+            point.dy >= margin &&
+            point.dy <= height - margin;
       });
       if (fits) {
         zoom = candidate;

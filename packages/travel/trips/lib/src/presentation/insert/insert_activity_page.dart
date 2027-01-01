@@ -98,9 +98,12 @@ class _InsertActivityPageState extends State<InsertActivityPage> {
     final result = await search(query);
     if (!mounted || _query.text.trim() != q) return;
     if (result.isFailure) {
+      final message = result.exceptionOrNull()?.message.trim() ?? '';
       setState(() {
         _searching = false;
-        _error = 'Não foi possível buscar atividades.';
+        _error = message.isNotEmpty
+            ? message
+            : 'Não foi possível buscar atividades.';
         _hits = const [];
       });
       return;

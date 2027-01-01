@@ -4,6 +4,7 @@ import 'entities/itinerary_item_entity.dart';
 import 'entities/trip_day_entity.dart';
 import 'entities/trip_entity.dart';
 import 'place_details_view_data.dart';
+import 'place_photo_cache.dart';
 
 /// Maps an owned/paid [TripEntity] into a [PlanningPreview] shell so the
 /// Day-1 preview widgets can render the paid itinerary (all days visible).
@@ -138,7 +139,7 @@ PlanningVisibleActivity _mapItem(ItineraryItemEntity item) {
 
 /// Card do roteiro salvo. Refeição genérica sem foto própria fica na arte local.
 String? _cardImageUrl(ItineraryItemEntity item) {
-  final url = item.imageUrl?.trim();
+  final url = photoUrlForItem(item);
   if (url == null || url.isEmpty) return null;
   if (!categoryIsFood(item.category)) return url;
   final hasPlace = item.providerPlaceId?.trim().isNotEmpty ?? false;

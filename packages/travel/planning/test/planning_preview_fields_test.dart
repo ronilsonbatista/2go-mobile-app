@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twogo_core/twogo_core.dart';
 import 'package:twogo_planning/twogo_planning.dart';
@@ -418,6 +419,37 @@ void main() {
     },
   );
 
+  testWidgets('countdown label stays whole on an iPhone 16 width', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: PlanningPreviewCountdown(
+              startDate: '2027-01-05',
+              now: () => DateTime(2026, 12, 29, 20, 36),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Faltam apenas'), findsOneWidget);
+    expect(find.textContaining('Faltam ape'), findsOneWidget);
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Faltam apenas'),
+    );
+    expect(label.didExceedMaxLines, isFalse);
+    expect(label.size.width, greaterThan(90));
+  });
+
   testWidgets('countdown digit tiles match Roma PDF at 24x32', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -432,6 +464,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('Faltam apenas'), findsOneWidget);
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Faltam apenas'),
+    );
+    expect(label.didExceedMaxLines, isFalse);
     expect(find.text('dias'), findsOneWidget);
     expect(find.text('minutos'), findsOneWidget);
     expect(find.text('minutes'), findsNothing);

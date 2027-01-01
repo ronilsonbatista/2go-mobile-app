@@ -87,7 +87,7 @@ class _PlanningPreviewCountdownState extends State<PlanningPreviewCountdown> {
     return Container(
       width: double.infinity,
       height: 80,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFEBE9E6),
         borderRadius: BorderRadius.circular(16),
@@ -95,19 +95,19 @@ class _PlanningPreviewCountdownState extends State<PlanningPreviewCountdown> {
       ),
       child: Row(
         children: [
-          Flexible(
+          Expanded(
             child: Text(
               'Faltam apenas',
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: TwoGoTypography.bodyMedium.copyWith(
                 color: const Color(0xFF000000),
                 fontWeight: FontWeight.w600,
-                fontSize: 18,
+                fontSize: 16,
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
