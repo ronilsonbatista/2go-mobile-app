@@ -56,6 +56,9 @@ class PlanningPreviewPage extends StatefulWidget {
   /// Unlocks Share in the hero header (Edit/PDF stay blocked).
   final VoidCallback? onShare;
 
+  /// Logged-in preview already belongs to the account; hide the guest note.
+  final bool accountLinked;
+
   /// Preview-only insert after a deletion. Returns the activity to place
   /// in the empty slot. Null cancels.
   final Future<PlanningVisibleActivity?> Function(
@@ -84,6 +87,7 @@ class PlanningPreviewPage extends StatefulWidget {
     this.onItemMenuTap,
     this.onShare,
     this.onInsertActivity,
+    this.accountLinked = false,
   });
 
   @override
@@ -435,14 +439,16 @@ class _PlanningPreviewPageState extends State<PlanningPreviewPage> {
                               );
                             },
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Na prévia sem conta, hotel e restaurante escolhidos ficam só nesta tela. Eles entram no roteiro quando ele estiver na sua conta.',
-                            style: TwoGoTypography.bodySmall.copyWith(
-                              color: TwoGoColors.contentSecondary,
-                              height: 1.35,
+                          if (!widget.accountLinked) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              'Na prévia sem conta, hotel e restaurante escolhidos ficam só nesta tela. Eles entram no roteiro quando ele estiver na sua conta.',
+                              style: TwoGoTypography.bodySmall.copyWith(
+                                color: TwoGoColors.contentSecondary,
+                                height: 1.35,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),

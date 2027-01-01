@@ -7,11 +7,12 @@ import '../domain/models/home_trip_summary.dart';
 import 'home_expired_trips_parser.dart';
 import 'home_tips_parser.dart';
 import 'home_trip_summary_parser.dart';
+import 'home_upcoming_trips_parser.dart';
 
 /// Loads paid-trip Home CRM from Core:
 /// - `GET /home/trip` (Bearer) — next unlocked paid trip or `trip: null`
 /// - `GET /home/tips` (Bearer) — max 3 per destination (fallback if trip tips empty)
-/// - `GET /trips` (Bearer) — paid trips whose `endDate` is already past
+/// - `GET /trips` (Bearer) — expired trips and other upcoming itineraries
 class HomeCrmRemote {
   HomeCrmRemote({
     required Dio dio,
@@ -21,11 +22,13 @@ class HomeCrmRemote {
     HomeTripSummaryParser tripParser = const HomeTripSummaryParser(),
     HomeTipsParser tipsParser = const HomeTipsParser(),
     HomeExpiredTripsParser expiredParser = const HomeExpiredTripsParser(),
+    HomeUpcomingTripsParser upcomingParser = const HomeUpcomingTripsParser(),
     DateTime Function()? now,
   }) : _dio = dio,
        _tripParser = tripParser,
        _tipsParser = tipsParser,
        _expiredParser = expiredParser,
+       _upcomingParser = upcomingParser,
        _now = now ?? DateTime.now;
 
   final Dio _dio;
@@ -35,6 +38,7 @@ class HomeCrmRemote {
   final HomeTripSummaryParser _tripParser;
   final HomeTipsParser _tipsParser;
   final HomeExpiredTripsParser _expiredParser;
+  final HomeUpcomingTripsParser _upcomingParser;
   final DateTime Function() _now;
 
   Future<HomeCrmSnapshot> fetch({required bool isAuthenticated}) async {
@@ -43,11 +47,14 @@ class HomeCrmRemote {
     try {
       final response = await _dio.get<dynamic>(tripPath);
       final trip = _tripParser.parseHomeTripResponse(response.data);
-      final expired = await _fetchExpiredTrips();
+      final listed = await _fetchTripLists(excludeTripId: trip?.id);
       if (trip == null) {
         final guestTrip = await _fetchSharedGuestTrip();
         if (guestTrip == null) {
-          return HomeCrmSnapshot(expiredTrips: expired);
+          return HomeCrmSnapshot(
+            expiredTrips: listed.expired,
+            otherUpcomingTrips: listed.upcoming,
+          );
         }
         var tips = guestTrip.tips;
         if (tips.isEmpty) {
@@ -59,16 +66,27 @@ class HomeCrmRemote {
         return HomeCrmSnapshot(
           trip: guestTrip,
           tips: tips,
-          expiredTrips: expired,
+          expiredTrips: listed.expired,
+          otherUpcomingTrips: listed.upcoming
+              .where((item) => item.id != guestTrip.id)
+              .toList(growable: false),
         );
       }
 
       var tips = trip.tips;
       if (tips.isEmpty) {
-        tips = await _fetchTipsForTrip(trip.destinationKeys, trip.destinationNames);
+        tips = await _fetchTipsForTrip(
+          trip.destinationKeys,
+          trip.destinationNames,
+        );
       }
 
-      return HomeCrmSnapshot(trip: trip, tips: tips, expiredTrips: expired);
+      return HomeCrmSnapshot(
+        trip: trip,
+        tips: tips,
+        expiredTrips: listed.expired,
+        otherUpcomingTrips: listed.upcoming,
+      );
     } on DioException catch (e) {
       // 401/403 → treat as no CRM (discovery). Other errors bubble to fallback.
       if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
@@ -93,7 +111,8 @@ class HomeCrmRemote {
         final parsed = _tripParser.parseTripObject(map);
         if (parsed == null) continue;
         final end = parsed.endDate;
-        if (end != null && end.isBefore(DateTime(now.year, now.month, now.day))) {
+        if (end != null &&
+            end.isBefore(DateTime(now.year, now.month, now.day))) {
           continue;
         }
         return parsed;
@@ -117,13 +136,24 @@ class HomeCrmRemote {
     ];
   }
 
-  Future<List<HomeExpiredTrip>> _fetchExpiredTrips() async {
+  Future<({List<HomeExpiredTrip> expired, List<HomeTripSummary> upcoming})>
+  _fetchTripLists({String? excludeTripId}) async {
     try {
       final response = await _dio.get<dynamic>(tripsPath);
-      return _expiredParser.parse(response.data, now: _now());
+      return (
+        expired: _expiredParser.parse(response.data, now: _now()),
+        upcoming: _upcomingParser.parse(
+          response.data,
+          now: _now(),
+          excludeTripId: excludeTripId,
+        ),
+      );
     } catch (_) {
       // Home still renders when the trip list fails.
-      return const [];
+      return (
+        expired: const <HomeExpiredTrip>[],
+        upcoming: const <HomeTripSummary>[],
+      );
     }
   }
 
@@ -136,9 +166,7 @@ class HomeCrmRemote {
 
     Future<void> load({String? key, String? name}) async {
       try {
-        final query = <String, dynamic>{
-          'limit': HomeTipsParser.defaultMaxTips,
-        };
+        final query = <String, dynamic>{'limit': HomeTipsParser.defaultMaxTips};
         if (key != null && key.isNotEmpty) {
           query['destinationKey'] = key;
         } else if (name != null && name.isNotEmpty) {

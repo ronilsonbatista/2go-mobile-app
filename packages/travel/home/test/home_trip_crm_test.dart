@@ -58,7 +58,8 @@ Map<String, dynamic> _sampleTripJson({
   List<Map<String, dynamic>>? tips,
   int tipCountRoma = 3,
 }) {
-  final dests = destinations ??
+  final dests =
+      destinations ??
       [
         {
           'name': 'Roma',
@@ -75,7 +76,8 @@ Map<String, dynamic> _sampleTripJson({
         },
       ];
 
-  final tipList = tips ??
+  final tipList =
+      tips ??
       List.generate(tipCountRoma, (i) {
         return {
           'id': 'roma-tip-$i',
@@ -140,10 +142,10 @@ void main() {
         HomeTripDestinationLabel.format(['Roma', 'Paris', 'Lisboa', 'Londres']),
         'Roma e Paris e mais 2',
       );
-      expect(
-        HomeTripDestinationLabel.stackedLines(['Roma', 'Paris']),
-        ['Roma', 'e Paris'],
-      );
+      expect(HomeTripDestinationLabel.stackedLines(['Roma', 'Paris']), [
+        'Roma',
+        'e Paris',
+      ]);
     });
   });
 
@@ -273,39 +275,35 @@ void main() {
       expect(snap.hasPaidTrip, isTrue);
       expect(snap.trip!.destinationNames, ['Roma', 'Paris']);
       expect(snap.tips, hasLength(3));
+      expect(snap.otherUpcomingTrips, isEmpty);
     });
 
-    test('guest home lists accepted shared trip when home trip is null', () async {
+    test('lists another upcoming saved trip beside the next trip', () async {
       final dio = Dio();
       dio.interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
-            if (options.path == '/home/trip') {
+            if (options.path == '/trips') {
               handler.resolve(
                 Response(
                   requestOptions: options,
                   data: {
                     'success': true,
-                    'data': {'trip': null},
+                    'data': [
+                      {
+                        'id': 'trip-1',
+                        'destination': 'Roma',
+                        'startDate': '2027-01-05T00:00:00.000Z',
+                        'endDate': '2027-01-08T00:00:00.000Z',
+                      },
+                      {
+                        'id': 'italy-10',
+                        'destination': 'Roma, Lácio, Itália',
+                        'startDate': '2027-05-10T00:00:00.000Z',
+                        'endDate': '2027-05-19T00:00:00.000Z',
+                      },
+                    ],
                   },
-                  statusCode: 200,
-                ),
-              );
-              return;
-            }
-            if (options.path == '/users/me/shared-trips') {
-              handler.resolve(
-                Response(
-                  requestOptions: options,
-                  data: [
-                    {
-                      'id': 'trip-guest',
-                      'destination': 'Roma',
-                      'title': 'Roma',
-                      'startDate': '2027-05-10',
-                      'endDate': '2027-05-13',
-                    },
-                  ],
                   statusCode: 200,
                 ),
               );
@@ -314,7 +312,7 @@ void main() {
             handler.resolve(
               Response(
                 requestOptions: options,
-                data: {'success': true, 'data': <dynamic>[]},
+                data: _sampleTripJson(),
                 statusCode: 200,
               ),
             );
@@ -322,13 +320,69 @@ void main() {
         ),
       );
 
-      final snap = await HomeCrmRemote(
-        dio: dio,
-        now: () => DateTime(2026, 12, 29),
-      ).fetch(isAuthenticated: true);
-      expect(snap.trip?.id, 'trip-guest');
-      expect(snap.trip?.destinationNames, ['Roma']);
+      final remote = HomeCrmRemote(dio: dio, now: () => DateTime(2027, 1, 1));
+      final snap = await remote.fetch(isAuthenticated: true);
+      expect(snap.otherUpcomingTrips, hasLength(1));
+      expect(snap.otherUpcomingTrips.single.id, 'italy-10');
     });
+
+    test(
+      'guest home lists accepted shared trip when home trip is null',
+      () async {
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/home/trip') {
+                handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    data: {
+                      'success': true,
+                      'data': {'trip': null},
+                    },
+                    statusCode: 200,
+                  ),
+                );
+                return;
+              }
+              if (options.path == '/users/me/shared-trips') {
+                handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    data: [
+                      {
+                        'id': 'trip-guest',
+                        'destination': 'Roma',
+                        'title': 'Roma',
+                        'startDate': '2027-05-10',
+                        'endDate': '2027-05-13',
+                      },
+                    ],
+                    statusCode: 200,
+                  ),
+                );
+                return;
+              }
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  data: {'success': true, 'data': <dynamic>[]},
+                  statusCode: 200,
+                ),
+              );
+            },
+          ),
+        );
+
+        final snap = await HomeCrmRemote(
+          dio: dio,
+          now: () => DateTime(2026, 12, 29),
+        ).fetch(isAuthenticated: true);
+        expect(snap.trip?.id, 'trip-guest');
+        expect(snap.trip?.destinationNames, ['Roma']);
+      },
+    );
 
     test('404 soft-empty for staging before deploy', () async {
       final dio = Dio();
@@ -351,48 +405,51 @@ void main() {
   });
 
   group('HomeCubit CRM shell', () {
-    test('paid trip → crm shell; authenticated null trip → empty crm', () async {
-      final trip = const HomeTripSummaryParser().parseHomeTripResponse(
-        _sampleTripJson(),
-      )!;
+    test(
+      'paid trip → crm shell; authenticated null trip → empty crm',
+      () async {
+        final trip = const HomeTripSummaryParser().parseHomeTripResponse(
+          _sampleTripJson(),
+        )!;
 
-      final withTrip = HomeCubit(
-        repository: _FakeCrmRepo(
-          destinations: [
-            const HomeDestination(
-              id: 'capadocia',
-              name: 'Capadócia',
-              country: 'Turquia',
-            ),
-          ],
-          profile: HomeProfile.authenticated(displayName: 'Gustavo Vieira'),
-          crm: HomeCrmSnapshot(trip: trip, tips: trip.tips),
-        ),
-        autoAdvance: false,
-      );
-      await withTrip.load(isAuthenticated: true, userId: 'u1');
-      expect(withTrip.state.shellMode, HomeShellMode.crm);
-      expect(withTrip.state.crm.hasPaidTrip, isTrue);
-      await withTrip.close();
+        final withTrip = HomeCubit(
+          repository: _FakeCrmRepo(
+            destinations: [
+              const HomeDestination(
+                id: 'capadocia',
+                name: 'Capadócia',
+                country: 'Turquia',
+              ),
+            ],
+            profile: HomeProfile.authenticated(displayName: 'Gustavo Vieira'),
+            crm: HomeCrmSnapshot(trip: trip, tips: trip.tips),
+          ),
+          autoAdvance: false,
+        );
+        await withTrip.load(isAuthenticated: true, userId: 'u1');
+        expect(withTrip.state.shellMode, HomeShellMode.crm);
+        expect(withTrip.state.crm.hasPaidTrip, isTrue);
+        await withTrip.close();
 
-      final noTrip = HomeCubit(
-        repository: _FakeCrmRepo(
-          destinations: [
-            const HomeDestination(
-              id: 'capadocia',
-              name: 'Capadócia',
-              country: 'Turquia',
-            ),
-          ],
-          profile: HomeProfile.authenticated(displayName: 'Gustavo Vieira'),
-        ),
-        autoAdvance: false,
-      );
-      await noTrip.load(isAuthenticated: true, userId: 'u1');
-      expect(noTrip.state.shellMode, HomeShellMode.crm);
-      expect(noTrip.state.crm.hasPaidTrip, isFalse);
-      await noTrip.close();
-    });
+        final noTrip = HomeCubit(
+          repository: _FakeCrmRepo(
+            destinations: [
+              const HomeDestination(
+                id: 'capadocia',
+                name: 'Capadócia',
+                country: 'Turquia',
+              ),
+            ],
+            profile: HomeProfile.authenticated(displayName: 'Gustavo Vieira'),
+          ),
+          autoAdvance: false,
+        );
+        await noTrip.load(isAuthenticated: true, userId: 'u1');
+        expect(noTrip.state.shellMode, HomeShellMode.crm);
+        expect(noTrip.state.crm.hasPaidTrip, isFalse);
+        await noTrip.close();
+      },
+    );
   });
 
   group('HomeView CRM widgets', () {

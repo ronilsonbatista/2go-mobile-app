@@ -23,6 +23,7 @@ class HandoffTripsView extends StatefulWidget {
   final SearchPlacesUseCase? searchPlaces;
   final SearchPlaceTextUseCase? searchPlaceText;
   final ValueChanged<TripEntity>? onShare;
+  final VoidCallback? onUnlock;
   final VoidCallback? onClose;
   final bool showInviteAcceptedToast;
   final Future<List<PreviewCoverCatalogEntry>> Function()? loadCoverCatalog;
@@ -38,6 +39,7 @@ class HandoffTripsView extends StatefulWidget {
     this.searchPlaces,
     this.searchPlaceText,
     this.onShare,
+    this.onUnlock,
     this.onClose,
     this.showInviteAcceptedToast = false,
     this.loadCoverCatalog,
@@ -134,6 +136,7 @@ class _HandoffTripsViewState extends State<HandoffTripsView> {
               onShare: widget.onShare == null
                   ? null
                   : () => widget.onShare!(trip),
+              onUnlock: widget.onUnlock,
               controls: TripControls(
                 repository: widget.tripsRepository,
                 reloadTrip: () => _cubit.loadTrip(widget.tripId),

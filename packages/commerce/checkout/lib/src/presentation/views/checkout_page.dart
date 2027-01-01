@@ -4,6 +4,7 @@ import 'package:twogo_storage/twogo_storage.dart';
 import 'package:twogo_design_system/design_system.dart';
 import 'package:twogo_payments/twogo_payments.dart';
 import 'package:twogo_planning/twogo_planning.dart';
+import 'package:twogo_trips/trips.dart';
 
 import '../../domain/checkout_buyer_mode.dart';
 import '../../domain/checkout_invite_prefill.dart';
@@ -34,16 +35,14 @@ class CheckoutPage extends StatelessWidget {
   final PostAuthIntentStorage intentStorage;
   final TwoGoStorage storage;
   final CardTokenizer? cardTokenizer;
+  final TripsRepository? tripsRepository;
   final String publicKey;
   final CheckoutBuyerMode buyerMode;
   final CheckoutTripPreview tripPreview;
   final CheckoutSavedCard? savedCard;
   final CheckoutInvitePrefill? invitePrefill;
-  final void Function(
-    String tripId,
-    String paymentMethod,
-    String? couponCode,
-  )? onPaymentRequested;
+  final void Function(String tripId, String paymentMethod, String? couponCode)?
+  onPaymentRequested;
   final void Function(CardReadyForPaymentState state)? onCardReadyForPayment;
   final void Function(String purchaseId, String tripId)? onPaymentConfirmed;
   final VoidCallback? onCancelled;
@@ -56,6 +55,7 @@ class CheckoutPage extends StatelessWidget {
     required this.intentStorage,
     required this.storage,
     this.cardTokenizer,
+    this.tripsRepository,
     this.publicKey = 'APP_USR-TEST-DEVELOPMENT-PUBLIC-KEY',
     this.buyerMode = CheckoutBuyerMode.firstPurchase,
     this.tripPreview = CheckoutTripPreview.demoRoma,
@@ -91,11 +91,14 @@ class CheckoutPage extends StatelessWidget {
         publicKey: publicKey,
         buyerMode: buyerMode,
         tripPreview: tripPreview,
-        savedCard: savedCard ??
+        tripsRepository: tripsRepository,
+        savedCard:
+            savedCard ??
             (buyerMode == CheckoutBuyerMode.returning
                 ? CheckoutSavedCard.demoMastercard4405
                 : null),
-        invitePrefill: invitePrefill ??
+        invitePrefill:
+            invitePrefill ??
             (buyerMode == CheckoutBuyerMode.invite
                 ? CheckoutInvitePrefill.demoJoao
                 : null),
@@ -114,13 +117,11 @@ class CheckoutView extends StatefulWidget {
   final String publicKey;
   final CheckoutBuyerMode buyerMode;
   final CheckoutTripPreview tripPreview;
+  final TripsRepository? tripsRepository;
   final CheckoutSavedCard? savedCard;
   final CheckoutInvitePrefill? invitePrefill;
-  final void Function(
-    String tripId,
-    String paymentMethod,
-    String? couponCode,
-  )? onPaymentRequested;
+  final void Function(String tripId, String paymentMethod, String? couponCode)?
+  onPaymentRequested;
   final void Function(CardReadyForPaymentState state)? onCardReadyForPayment;
   final void Function(String purchaseId, String tripId)? onPaymentConfirmed;
   final VoidCallback? onCancelled;
@@ -132,6 +133,7 @@ class CheckoutView extends StatefulWidget {
     required this.publicKey,
     required this.buyerMode,
     required this.tripPreview,
+    this.tripsRepository,
     this.savedCard,
     this.invitePrefill,
     this.onPaymentRequested,
@@ -153,6 +155,7 @@ class _CheckoutViewState extends State<CheckoutView> {
   _CheckoutUiStep _step = _CheckoutUiStep.cart;
   bool _termsAccepted = false;
   bool _handledPixExpire = false;
+  CheckoutTripPreview? _loadedTripPreview;
   String? _pendingToast;
   TwoGoSnackbarVariant _pendingToastVariant = TwoGoSnackbarVariant.info;
 
@@ -163,6 +166,28 @@ class _CheckoutViewState extends State<CheckoutView> {
     if (prefill != null) {
       _nameController.text = prefill.fullName;
       _phoneController.text = prefill.phone;
+    }
+    _loadTripPreview();
+  }
+
+  Future<void> _loadTripPreview() async {
+    final repository = widget.tripsRepository;
+    if (repository == null) return;
+    try {
+      final trips = await repository.getMyTrips();
+      TripEntity? match;
+      for (final trip in trips) {
+        if (trip.id == widget.tripId) {
+          match = trip;
+          break;
+        }
+      }
+      if (!mounted || match == null) return;
+      setState(() {
+        _loadedTripPreview = CheckoutTripPreview.fromTrip(match!);
+      });
+    } catch (_) {
+      // Keep the passed preview when the trip list is unavailable.
     }
   }
 
@@ -269,9 +294,7 @@ class _CheckoutViewState extends State<CheckoutView> {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: TwoGoColors.surfacePrimary,
-      shape: const RoundedRectangleBorder(
-        borderRadius: TwoGoRadius.sheetTop,
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: TwoGoRadius.sheetTop),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -307,8 +330,8 @@ class _CheckoutViewState extends State<CheckoutView> {
                   onPressed: () {
                     Navigator.of(ctx).pop();
                     context.read<CheckoutCubit>().requestPayment(
-                          publicKey: widget.publicKey,
-                        );
+                      publicKey: widget.publicKey,
+                    );
                   },
                 ),
                 const SizedBox(height: TwoGoSpacing.xs),
@@ -536,20 +559,24 @@ class _CheckoutViewState extends State<CheckoutView> {
                   isSubmitting: state.isTokenizing,
                   errorMessage: state.cardTokenError,
                   onBack: () => setState(() => _step = _CheckoutUiStep.cart),
-                  onPay: ({
-                    required cardNumber,
-                    required holderName,
-                    required expiry,
-                    required cvv,
-                    required saveCard,
-                    required usingSavedCard,
-                  }) {
-                    // Layout-first: tokenization still via existing cubit path.
-                    checkoutCubit.requestPayment(
-                      publicKey: widget.publicKey,
-                      cpf: _cpfController.text.replaceAll(RegExp(r'\D'), ''),
-                    );
-                  },
+                  onPay:
+                      ({
+                        required cardNumber,
+                        required holderName,
+                        required expiry,
+                        required cvv,
+                        required saveCard,
+                        required usingSavedCard,
+                      }) {
+                        // Layout-first: tokenization still via existing cubit path.
+                        checkoutCubit.requestPayment(
+                          publicKey: widget.publicKey,
+                          cpf: _cpfController.text.replaceAll(
+                            RegExp(r'\D'),
+                            '',
+                          ),
+                        );
+                      },
                 );
               }
 
@@ -557,7 +584,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                 onClose: () => checkoutCubit.cancelCheckout(),
                 child: _CartBody(
                   summary: state.summary,
-                  tripPreview: widget.tripPreview,
+                  tripPreview: _loadedTripPreview ?? widget.tripPreview,
                   buyerMode: widget.buyerMode,
                   nameController: _nameController,
                   phoneController: _phoneController,

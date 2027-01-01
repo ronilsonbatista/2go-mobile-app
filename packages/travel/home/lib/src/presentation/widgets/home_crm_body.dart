@@ -116,6 +116,16 @@ class HomeCrmBody extends StatelessWidget {
             onDayTap: onDayTap,
           ),
         ),
+        if (crm.otherUpcomingTrips.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: TwoGoSpacing.xl),
+              child: _OtherTripsSection(
+                trips: crm.otherUpcomingTrips,
+                onTripTap: onTripTap,
+              ),
+            ),
+          ),
         if (tips.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -430,6 +440,79 @@ class _ExpiredPeek extends StatelessWidget {
                 },
               ),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Other saved itineraries that are not the next trip and not expired.
+class _OtherTripsSection extends StatelessWidget {
+  const _OtherTripsSection({required this.trips, this.onTripTap});
+
+  final List<HomeTripSummary> trips;
+  final ValueChanged<HomeTripSummary>? onTripTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: TwoGoSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Outros roteiros',
+            style: TwoGoTypography.titleMedium.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: TwoGoSpacing.sm),
+          for (final trip in trips) ...[
+            Material(
+              color: TwoGoColors.neutral100,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onTripTap == null ? null : () => onTripTap!(trip),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TwoGoSpacing.md,
+                    vertical: TwoGoSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              trip.destinationLabel.isNotEmpty
+                                  ? trip.destinationLabel
+                                  : (trip.title ?? 'Roteiro'),
+                              style: TwoGoTypography.labelLarge.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (trip.dateRangeInline.isNotEmpty) ...[
+                              const SizedBox(height: TwoGoSpacing.xxs),
+                              Text(
+                                trip.dateRangeInline,
+                                style: TwoGoTypography.bodySmall.copyWith(
+                                  color: TwoGoColors.contentSecondary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: TwoGoSpacing.sm),
           ],
         ],
       ),

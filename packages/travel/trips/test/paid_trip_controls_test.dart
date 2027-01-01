@@ -293,6 +293,7 @@ void main() {
   ) async {
     final repository = _ScriptedTripsRepository([
       _trip(
+        premiumUnlockedAt: DateTime.utc(2026, 1, 1),
         days: [
           TripDayEntity(
             id: 'day-1',
@@ -921,12 +922,14 @@ TripEntity _trip({
   TripAccommodation? accommodation,
   List<TripDayEntity>? days,
   List<ItineraryItemEntity>? items,
+  DateTime? premiumUnlockedAt,
 }) {
   return TripEntity(
     id: 'trip-1',
     userId: 'user-1',
     title: 'Lisboa',
     destination: 'Lisboa',
+    premiumUnlockedAt: premiumUnlockedAt,
     accommodation: accommodation,
     days:
         days ??

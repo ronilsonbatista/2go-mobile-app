@@ -6,21 +6,32 @@ import 'entities/trip_entity.dart';
 import 'place_details_view_data.dart';
 import 'place_photo_cache.dart';
 
-/// Maps an owned/paid [TripEntity] into a [PlanningPreview] shell so the
-/// Day-1 preview widgets can render the paid itinerary (all days visible).
+/// Maps an owned [TripEntity] into a [PlanningPreview] shell so the
+/// Day-1 preview widgets can render the itinerary.
+///
+/// Paid trips keep every day visible. A claimed trip that is still unpaid
+/// keeps Day 1 and marks the later days locked, matching Core, which
+/// returns those days with `items: []` until `premiumUnlockedAt` is set.
 PlanningPreview tripToPlanningPreview(TripEntity trip) {
   final days = [...trip.days]
     ..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
   final destinations = _preferenceDestinations(trip);
+  final unpaid = !trip.isPremium;
   final visible = [
-    for (final day in days) _mapDay(day, trip, destinations),
+    for (final day in days)
+      if (!unpaid || day.dayNumber <= 1) _mapDay(day, trip, destinations),
+  ];
+  final locked = [
+    if (unpaid)
+      for (final day in days)
+        if (day.dayNumber > 1) _mapLockedDay(day, trip, destinations),
   ];
   final start = trip.arrivalDateTime ?? trip.startDate;
   final end = trip.departureDateTime ?? trip.endDate;
 
   return PlanningPreview(
     id: trip.id,
-    status: GuestJourneyStatus.paid,
+    status: unpaid ? GuestJourneyStatus.previewReady : GuestJourneyStatus.paid,
     summary: PlanningPreviewSummary(
       destinations: destinations.isEmpty
           ? [
@@ -38,20 +49,20 @@ PlanningPreview tripToPlanningPreview(TripEntity trip) {
       coverImageUrl: trip.coverImage,
     ),
     policy: PlanningPreviewPolicy(
-      visibleDayCount: days.isEmpty ? 1 : days.length,
+      visibleDayCount: unpaid ? 1 : (days.isEmpty ? 1 : days.length),
       autoPaywallDelaySeconds: 0,
     ),
     visibleDays: visible,
-    lockedDays: const [],
-    unlockOffer: const PlanningUnlockOffer(
-      code: 'PAID',
+    lockedDays: locked,
+    unlockOffer: PlanningUnlockOffer(
+      code: unpaid ? 'LOCKED' : 'PAID',
       name: 'Roteiro completo',
       price: 0,
       amount: 0,
       currency: 'BRL',
-      days: 0,
+      days: days.length,
       tier: '',
-      available: false,
+      available: unpaid,
     ),
   );
 }
@@ -76,16 +87,34 @@ String _destinationForDate(
       final arrival = dayDateKey(destination['arrivalDate']?.toString());
       final departure = dayDateKey(destination['departureDate']?.toString());
       if (arrival == null || departure == null) continue;
-      if (dateKey.compareTo(arrival) >= 0 && dateKey.compareTo(departure) <= 0) {
+      if (dateKey.compareTo(arrival) >= 0 &&
+          dateKey.compareTo(departure) <= 0) {
         match = destination;
       }
     }
-    final name = match?['name']?.toString().trim() ??
+    final name =
+        match?['name']?.toString().trim() ??
         match?['city']?.toString().trim() ??
         '';
     if (name.isNotEmpty) return name;
   }
   return trip.destination.trim();
+}
+
+PlanningLockedDay _mapLockedDay(
+  TripDayEntity day,
+  TripEntity trip,
+  List<Map<String, dynamic>> destinations,
+) {
+  final date = _calendarDateKey(day.date);
+  return PlanningLockedDay(
+    dayNumber: day.dayNumber,
+    date: date,
+    destination: _destinationForDate(trip, date, destinations),
+    title: day.title?.trim().isNotEmpty == true
+        ? day.title!.trim()
+        : 'Dia ${day.dayNumber}',
+  );
 }
 
 PlanningVisibleDay _mapDay(
@@ -206,10 +235,7 @@ ItineraryItemEntity? findTripItemForActivity(
   return null;
 }
 
-TripDayEntity? findTripDay(
-  TripEntity trip,
-  int dayNumber,
-) {
+TripDayEntity? findTripDay(TripEntity trip, int dayNumber) {
   for (final day in trip.days) {
     if (day.dayNumber == dayNumber) return day;
   }
